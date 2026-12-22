@@ -12,7 +12,7 @@ if not exist "%CSC%" (
 )
 
 "%CSC%" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ ^
-    /win32icon:"%ASSETS%\setup-icon.ico" ^
+    /win32icon:"%ASSETS%\gta6.ico" ^
     /out:"%OUT%" ^
     /r:"%WPF%\PresentationCore.dll" ^
     /r:"%WPF%\PresentationFramework.dll" ^
@@ -29,7 +29,7 @@ if not exist "%CSC%" (
     /resource:"%ASSETS%\coast-pair.png",coast-pair.png ^
     /resource:"%ASSETS%\vice-sunset.jpg",vice-sunset.jpg ^
     /resource:"%ASSETS%\gta6_hero.jpg",gta6_hero.jpg ^
-    /resource:"%ASSETS%\setup-icon.png",revi-icon.png ^
+    /resource:"%ASSETS%\revi-icon.png",revi-icon.png ^
     /resource:"%ASSETS%\gta6_bg.jpg",gta6_bg.jpg ^
     /resource:"%ASSETS%\tabs\tab_host.jpg",tab_host.jpg ^
     /resource:"%ASSETS%\tabs\tab_split.jpg",tab_split.jpg ^

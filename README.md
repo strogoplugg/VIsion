@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">
-  <img src="assets/setup-icon.png" alt="VIsion Icon" width="38" valign="middle" />
+  <img src="assets/revi-icon.png" alt="VIsion Icon" width="38" valign="middle" />
   &nbsp;VIsion Launcher
 </h1>
 
@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Скачать-VIsion%20Setup-ff5ea8?style=for-the-badge&logo=windows" alt="Download VIsion Setup" />
   </a>
   <a href="https://github.com/strogoplugg/VIsion/releases/tag/VIsion">
-    <img src="https://img.shields.io/badge/Версия-v3.0.2-38bdf8?style=for-the-badge" alt="Version" />
+    <img src="https://img.shields.io/badge/Версия-v3.0.3-38bdf8?style=for-the-badge" alt="Version" />
   </a>
   <img src="https://img.shields.io/badge/Платформа-Windows%2010%2F11%20x64-191d34?style=for-the-badge" alt="Windows x64" />
 </p>

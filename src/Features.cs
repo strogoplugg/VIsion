@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.3",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Исправлена иконка лаунчера VIsion",
+                    Details = "Для VIsion.exe возвращена иконка лаунчера (VI без стрелки), а иконка установщика (V↓) оставлена только для VIsion-Setup.exe."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.2",
                     Date = "2026-12-23",
                     Source = "local",
