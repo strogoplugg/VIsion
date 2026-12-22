@@ -41,6 +41,7 @@ namespace ReVIvedRadmin
         public Dictionary<string, string> PeerBios { get; set; }
         public Dictionary<string, string> PeerBanners { get; set; }
         public Dictionary<string, long> PeerEventTs { get; set; }
+        public List<string> ProcessedCloudIds { get; set; }
 
         public UserAccount()
         {
@@ -54,6 +55,7 @@ namespace ReVIvedRadmin
             PeerBios = new Dictionary<string, string>();
             PeerBanners = new Dictionary<string, string>();
             PeerEventTs = new Dictionary<string, long>();
+            ProcessedCloudIds = new List<string>();
             Status = "offline";
             HostAddress = "";
             HostServerName = "";
@@ -152,8 +154,9 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.0.4";
+        public const string AppVersion = "3.0.5";
         public Action<string> OnPublicProfileUpdated;
+        public Action OnSocialStateChanged;
         public const int DefaultHubPort = 7778;
         public const int DiscoveryUdpPort = 7779;
         private const string CloudProfileAppKey = "w42ajkj8";
@@ -169,6 +172,7 @@ namespace ReVIvedRadmin
         private readonly HashSet<string> _cloudFetching = new HashSet<string>();
         private bool _cloudInboxFetching = false;
         private long _cloudInboxLastUnix = 0;
+        private readonly Dictionary<string, long> _cloudOutRetryLastUnix = new Dictionary<string, long>();
 
         private static string ComputeShortHash(string s)
         {
@@ -449,17 +453,19 @@ namespace ReVIvedRadmin
         /// <summary>
         /// Sends a friend request / accept / remove event over HTTPS via ntfy.sh
         /// so users can add and accept friends without Radmin VPN or Tailscale.
+        /// Returns true if delivered to the cloud relay.
         /// </summary>
-        public void PublishCloudFriendEventAsync(string targetUsername, string op, string fromUsername, string fromDisplay, string fromIp)
+        public bool PublishCloudFriendEvent(string targetUsername, string op, string fromUsername, string fromDisplay, string fromIp)
         {
             string tKey = CleanUsername(targetUsername);
             string fKey = CleanUsername(fromUsername);
-            if (string.IsNullOrEmpty(tKey) || string.IsNullOrEmpty(fKey) || tKey == fKey) return;
-            ThreadPool.QueueUserWorkItem(_ =>
+            if (string.IsNullOrEmpty(tKey) || string.IsNullOrEmpty(fKey) || tKey == fKey) return false;
+            for (int attempt = 1; attempt <= 2; attempt++)
             {
                 try
                 {
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    ServicePointManager.Expect100Continue = false;
                     var js = new JavaScriptSerializer();
                     var payload = new Dictionary<string, object>
                     {
@@ -475,19 +481,29 @@ namespace ReVIvedRadmin
                     req.Method = "POST";
                     req.ContentType = "text/plain; charset=utf-8";
                     req.ContentLength = body.Length;
-                    req.Timeout = 6000;
-                    req.ReadWriteTimeout = 6000;
+                    req.Timeout = 8000;
+                    req.ReadWriteTimeout = 8000;
                     req.UserAgent = "VIsion/" + AppVersion;
                     using (var s = req.GetRequestStream()) s.Write(body, 0, body.Length);
-                    using (var r = (HttpWebResponse)req.GetResponse()) { }
+                    using (var r = (HttpWebResponse)req.GetResponse())
+                    {
+                        if ((int)r.StatusCode >= 200 && (int)r.StatusCode < 300) return true;
+                    }
                 }
                 catch { }
-            });
+            }
+            return false;
+        }
+
+        public void PublishCloudFriendEventAsync(string targetUsername, string op, string fromUsername, string fromDisplay, string fromIp)
+        {
+            ThreadPool.QueueUserWorkItem(_ => PublishCloudFriendEvent(targetUsername, op, fromUsername, fromDisplay, fromIp));
         }
 
         /// <summary>
         /// Polls the user's HTTPS cloud friend inbox on ntfy.sh so incoming requests,
         /// acceptances, and removals arrive automatically even without Radmin VPN.
+        /// Uses ntfy server-assigned event IDs & timestamps (immune to PC clock skew).
         /// </summary>
         public void PollCloudFriendInboxAsync(string myUsername)
         {
@@ -497,7 +513,7 @@ namespace ReVIvedRadmin
             lock (_lock)
             {
                 if (_cloudInboxFetching) return;
-                if ((now - _cloudInboxLastUnix) < 5) return;
+                if ((now - _cloudInboxLastUnix) < 4) return;
                 _cloudInboxFetching = true;
                 _cloudInboxLastUnix = now;
             }
@@ -506,11 +522,12 @@ namespace ReVIvedRadmin
                 try
                 {
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    ServicePointManager.Expect100Continue = false;
                     string topic = "vision_friends_v1_" + Uri.EscapeDataString(myKey);
-                    var req = (HttpWebRequest)WebRequest.Create("https://ntfy.sh/" + topic + "/json?poll=1&since=24h");
+                    var req = (HttpWebRequest)WebRequest.Create("https://ntfy.sh/" + topic + "/json?poll=1&since=12h");
                     req.Method = "GET";
-                    req.Timeout = 5000;
-                    req.ReadWriteTimeout = 5000;
+                    req.Timeout = 7000;
+                    req.ReadWriteTimeout = 7000;
                     req.UserAgent = "VIsion/" + AppVersion;
                     using (var r = (HttpWebResponse)req.GetResponse())
                     using (var sr = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
@@ -519,13 +536,16 @@ namespace ReVIvedRadmin
                         if (string.IsNullOrWhiteSpace(raw)) return;
 
                         var js = new JavaScriptSerializer();
-                        var events = new List<Tuple<long, string, string, string, string>>();
+                        var events = new List<Tuple<long, string, string, string, string, string>>();
                         foreach (string line in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                         {
                             try
                             {
                                 var env = js.Deserialize<Dictionary<string, object>>(line);
                                 if (env == null || !env.ContainsKey("message") || env["message"] == null) continue;
+                                string evId = env.ContainsKey("id") && env["id"] != null ? env["id"].ToString().Trim() : "";
+                                long srvTime = 0;
+                                if (env.ContainsKey("time") && env["time"] != null) long.TryParse(env["time"].ToString(), out srvTime);
                                 var ev = js.Deserialize<Dictionary<string, object>>(env["message"].ToString());
                                 if (ev == null) continue;
                                 Func<string, string> gs = k => ev.ContainsKey(k) && ev[k] != null ? ev[k].ToString().Trim() : "";
@@ -533,10 +553,13 @@ namespace ReVIvedRadmin
                                 string from = gs("from");
                                 string disp = gs("disp");
                                 string ip = gs("ip");
-                                long ticks = 0;
-                                if (ev.ContainsKey("u") && ev["u"] != null) long.TryParse(ev["u"].ToString(), out ticks);
-                                if (string.IsNullOrEmpty(op) || string.IsNullOrEmpty(from) || ticks <= 0) continue;
-                                events.Add(Tuple.Create(ticks, op, from, disp, ip));
+                                if (string.IsNullOrEmpty(evId))
+                                {
+                                    string uStr = gs("u");
+                                    evId = op + ":" + CleanUsername(from) + ":" + uStr;
+                                }
+                                if (string.IsNullOrEmpty(op) || string.IsNullOrEmpty(from)) continue;
+                                events.Add(Tuple.Create(srvTime, evId, op, from, disp, ip));
                             }
                             catch { }
                         }
@@ -549,22 +572,25 @@ namespace ReVIvedRadmin
                         {
                             var acc = FindUser(myUsername);
                             if (acc == null) return;
-                            if (acc.PeerEventTs == null) acc.PeerEventTs = new Dictionary<string, long>();
+                            if (acc.ProcessedCloudIds == null) acc.ProcessedCloudIds = new List<string>();
                             if (acc.PeerDisplayNames == null) acc.PeerDisplayNames = new Dictionary<string, string>();
                             if (acc.PeerIps == null) acc.PeerIps = new Dictionary<string, string>();
 
                             foreach (var ev in events)
                             {
-                                long evTicks = ev.Item1;
-                                string op = ev.Item2;
-                                string fromUser = ev.Item3;
-                                string fromDisp = ev.Item4;
-                                string fromIp = ev.Item5;
+                                string evId = ev.Item2;
+                                string op = ev.Item3;
+                                string fromUser = ev.Item4;
+                                string fromDisp = ev.Item5;
+                                string fromIp = ev.Item6;
                                 string fKey = CleanUsername(fromUser);
                                 if (string.IsNullOrEmpty(fKey) || fKey == myKey) continue;
-                                if (acc.PeerEventTs.ContainsKey(fKey) && evTicks <= acc.PeerEventTs[fKey]) continue;
+                                if (acc.ProcessedCloudIds.Contains(evId)) continue;
 
-                                acc.PeerEventTs[fKey] = evTicks;
+                                acc.ProcessedCloudIds.Add(evId);
+                                if (acc.ProcessedCloudIds.Count > 250)
+                                    acc.ProcessedCloudIds.RemoveRange(0, acc.ProcessedCloudIds.Count - 250);
+
                                 if (!string.IsNullOrEmpty(fromDisp)) acc.PeerDisplayNames[fKey] = fromDisp;
                                 if (!string.IsNullOrEmpty(fromIp)) acc.PeerIps[fKey] = fromIp;
 
@@ -603,6 +629,11 @@ namespace ReVIvedRadmin
 
                         foreach (string u in toFetchProfiles)
                             FetchPublicProfileAsync(u);
+                        if (changed)
+                        {
+                            var cb = OnSocialStateChanged;
+                            if (cb != null) { try { cb(); } catch { } }
+                        }
                     }
                 }
                 catch { }
@@ -1020,6 +1051,7 @@ namespace ReVIvedRadmin
                                 if (u.PeerIps == null) u.PeerIps = new Dictionary<string, string>();
                                 if (u.PeerDisplayNames == null) u.PeerDisplayNames = new Dictionary<string, string>();
                                 if (u.PeerEventTs == null) u.PeerEventTs = new Dictionary<string, long>();
+                                if (u.ProcessedCloudIds == null) u.ProcessedCloudIds = new List<string>();
                             }
                         }
                     }
@@ -1073,6 +1105,7 @@ namespace ReVIvedRadmin
                 string pubBio = acc.ProfileBio;
                 string pubAv = acc.AvatarBase64 ?? "";
                 PublishPublicProfileAsync(pubUser, pubDisp, pubTheme, pubBio, pubAv);
+                PollCloudFriendInboxAsync(pubUser);
                 return BuildStateLocked(acc);
             }
         }
@@ -1095,6 +1128,7 @@ namespace ReVIvedRadmin
                 string pubBio = acc.ProfileBio;
                 string pubAv = acc.AvatarBase64 ?? "";
                 PublishPublicProfileAsync(pubUser, pubDisp, pubTheme, pubBio, pubAv);
+                PollCloudFriendInboxAsync(pubUser);
                 return BuildStateLocked(acc);
             }
         }
@@ -1119,6 +1153,32 @@ namespace ReVIvedRadmin
             BroadcastPresence(username, myDisplay, status, hostAddr, serverName);
             // Poll HTTPS cloud friend inbox so requests/accepts work without Radmin VPN
             PollCloudFriendInboxAsync(username);
+            // Periodically re-send pending outgoing requests over cloud (every 90s) so offline/newly-updated friends receive them
+            try
+            {
+                List<string> pendingCloud = new List<string>();
+                long nowSec = NowUnix();
+                lock (_lock)
+                {
+                    var acc = FindUser(username);
+                    if (acc != null && acc.OutgoingRequests != null)
+                    {
+                        foreach (string outReq in acc.OutgoingRequests)
+                        {
+                            string k = CleanUsername(outReq);
+                            if (string.IsNullOrEmpty(k)) continue;
+                            if (!_cloudOutRetryLastUnix.ContainsKey(k) || (nowSec - _cloudOutRetryLastUnix[k]) >= 90)
+                            {
+                                _cloudOutRetryLastUnix[k] = nowSec;
+                                pendingCloud.Add(outReq);
+                            }
+                        }
+                    }
+                }
+                foreach (string t in pendingCloud)
+                    PublishCloudFriendEventAsync(t, "req", username, myDisplay, LocalRadminIp);
+            }
+            catch { }
 
             lock (_lock)
             {
@@ -1181,7 +1241,15 @@ namespace ReVIvedRadmin
                 string cloudOp = action == "add" ? "req"
                                : (action == "accept" ? "acc" : "rem");
 
-                PublishCloudFriendEventAsync(targetUsername, cloudOp, meName, meDisplay, LocalRadminIp);
+                bool cloudOk = PublishCloudFriendEvent(targetUsername, cloudOp, meName, meDisplay, LocalRadminIp);
+                if (action == "add" && !cloudOk && string.IsNullOrEmpty(peerIp))
+                {
+                    return new SocialStateResponse
+                    {
+                        Ok = false,
+                        Error = "Не удалось отправить заявку через интернет (ntfy.sh недоступен). Проверьте интернет-соединение или подключитесь к Radmin VPN."
+                    };
+                }
 
                 SocialStateResponse p2pResp = null;
                 if (!string.IsNullOrEmpty(peerIp))

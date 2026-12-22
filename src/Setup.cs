@@ -18,7 +18,7 @@ namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "3.0.4";
+        public const string SetupVersion = "3.0.5";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");
@@ -802,6 +802,9 @@ namespace ReVIvedRadminSetup
             }
         }
 
+        [System.Runtime.InteropServices.DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
         public static void CreateDesktopShortcut(string exePath)
         {
             try
@@ -817,6 +820,7 @@ namespace ReVIvedRadminSetup
                 sc.Description = "GTA VI • VIsion";
                 sc.Save();
                 // Refresh Explorer icon cache so the new exe icon shows immediately
+                try { SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero); } catch { }
                 try { Process.Start(new ProcessStartInfo { FileName = "ie4uinit.exe", Arguments = "-show", UseShellExecute = false, CreateNoWindow = true }); } catch { }
             }
             catch { }

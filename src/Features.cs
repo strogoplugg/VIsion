@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.5",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Инкрементальные обновления и единая иконка VIsion",
+                    Details = "Автообновление теперь проверяет SHA-256 через update-manifest.json и скачивает только изменённые файлы вместо полного установщика на 35 МБ; для VIsion-Setup.exe установлена иконка VI без стрелки и добавлен сброс кэша иконок Windows."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.4",
                     Date = "2026-12-23",
                     Source = "local",

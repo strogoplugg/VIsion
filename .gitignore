@@ -1,6 +1,7 @@
 # Build outputs & temporary staging
 VIsion.exe
 VIsion-Setup.exe
+update-manifest.json
 ReVIved-Radmin-Launcher.exe
 ReVIved-Radmin-Setup.exe
 .stage-*

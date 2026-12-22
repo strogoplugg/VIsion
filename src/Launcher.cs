@@ -486,6 +486,10 @@ namespace ReVIvedRadmin
                     }
                 }));
             };
+            _social.OnSocialStateChanged = () =>
+            {
+                Dispatcher.BeginInvoke(new Action(() => RefreshSocialState(true)));
+            };
             try { _social.ExePath = Process.GetCurrentProcess().MainModule.FileName; } catch { }
             // Ensure current working launcher binary is backed up for rollback (preserves all user data)
             ThreadPool.QueueUserWorkItem(_ => UpdateHistoryManager.SaveVersionBackup(_dataDir, _social.ExePath, SocialService.AppVersion));
@@ -7280,7 +7284,10 @@ namespace ReVIvedRadmin
                                             string aname = ad.ContainsKey("name") && ad["name"] != null ? ad["name"].ToString() : "";
                                             string adl = ad.ContainsKey("browser_download_url") && ad["browser_download_url"] != null ? ad["browser_download_url"].ToString() : "";
                                             if (aname.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(adl))
-                                            { rUrl = adl; break; }
+                                            {
+                                                if (string.IsNullOrEmpty(rUrl) || aname.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                                                    rUrl = adl;
+                                            }
                                         }
                                     }
                                 }
@@ -7336,6 +7343,23 @@ namespace ReVIvedRadmin
             });
         }
 
+        private static string ComputeFileSha256(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return "";
+            try
+            {
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (var fs = File.OpenRead(filePath))
+                {
+                    byte[] h = sha.ComputeHash(fs);
+                    var sb = new StringBuilder(h.Length * 2);
+                    foreach (byte b in h) sb.Append(b.ToString("x2"));
+                    return sb.ToString();
+                }
+            }
+            catch { return ""; }
+        }
+
         private void DownloadAndInstallUpdate()
         {
             if (_updateBusy || string.IsNullOrEmpty(_availUpdateUrl)) return;
@@ -7373,6 +7397,160 @@ namespace ReVIvedRadmin
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
                 ServicePointManager.Expect100Continue = false;
 
+                // 1) Try incremental delta update via update-manifest.json (downloads ONLY changed/missing files!)
+                bool deltaDone = false;
+                int deltaUpdatedCount = 0;
+                string installDirRoot = Path.GetDirectoryName(curExe).TrimEnd('\\');
+                string finalTargetExe = Path.Combine(installDirRoot, "VIsion.exe");
+                try
+                {
+                    string repoSlug = ResolveUpdateRepo();
+                    bool isGhRepo = !repoSlug.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                                    !repoSlug.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                                    repoSlug.Contains("/");
+                    if (isGhRepo)
+                    {
+                        string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json";
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            _updStatusText.Foreground = AccentWarn;
+                            _updStatusText.Text = "Проверка изменённых файлов для v" + targetVer + "...";
+                        }));
+                        var mreq = (HttpWebRequest)WebRequest.Create(manifestUrl);
+                        mreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                        mreq.AllowAutoRedirect = true;
+                        mreq.Timeout = 10000;
+                        mreq.ReadWriteTimeout = 10000;
+                        string manifestJson = "";
+                        using (var mresp = (HttpWebResponse)mreq.GetResponse())
+                        using (var msr = new StreamReader(mresp.GetResponseStream(), Encoding.UTF8))
+                            manifestJson = msr.ReadToEnd();
+
+                        var mdict = _json.Deserialize<Dictionary<string, object>>(manifestJson);
+                        if (mdict != null && mdict.ContainsKey("files") && mdict["files"] is System.Collections.IEnumerable)
+                        {
+                            var toDownload = new List<Tuple<string, string, string, long>>();
+                            foreach (var item in (System.Collections.IEnumerable)mdict["files"])
+                            {
+                                var fd = item as Dictionary<string, object>;
+                                if (fd == null) continue;
+                                string fPath = fd.ContainsKey("path") && fd["path"] != null ? fd["path"].ToString().Trim() : "";
+                                string fSha = fd.ContainsKey("sha256") && fd["sha256"] != null ? fd["sha256"].ToString().Trim() : "";
+                                string fUrl = fd.ContainsKey("url") && fd["url"] != null ? fd["url"].ToString().Trim() : "";
+                                long fSize = 0;
+                                if (fd.ContainsKey("size") && fd["size"] != null) long.TryParse(fd["size"].ToString(), out fSize);
+                                if (string.IsNullOrEmpty(fPath) || string.IsNullOrEmpty(fSha) || string.IsNullOrEmpty(fUrl)) continue;
+                                if (fPath.Contains("..") || Path.IsPathRooted(fPath)) continue;
+
+                                string localPath = string.Equals(fPath, "VIsion.exe", StringComparison.OrdinalIgnoreCase)
+                                    ? curExe
+                                    : Path.Combine(installDirRoot, fPath.Replace('/', '\\'));
+                                string localSha = ComputeFileSha256(localPath);
+                                if (!string.Equals(localSha, fSha, StringComparison.OrdinalIgnoreCase))
+                                    toDownload.Add(Tuple.Create(fPath, fSha, fUrl, fSize));
+                            }
+
+                            if (toDownload.Count == 0)
+                            {
+                                deltaDone = true;
+                                deltaUpdatedCount = 0;
+                            }
+                            else
+                            {
+                                int fileIdx = 0;
+                                int totalFiles = toDownload.Count;
+                                foreach (var f in toDownload)
+                                {
+                                    fileIdx++;
+                                    string relPath = f.Item1;
+                                    string expectedFileSha = f.Item2;
+                                    string fileUrl = f.Item3;
+                                    bool isMainExe = string.Equals(relPath, "VIsion.exe", StringComparison.OrdinalIgnoreCase);
+                                    string destPath = isMainExe
+                                        ? Path.Combine(installDirRoot, "VIsion.exe.new")
+                                        : Path.Combine(installDirRoot, relPath.Replace('/', '\\'));
+                                    string tmpPath = isMainExe ? destPath : (destPath + ".upd");
+                                    Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+
+                                    int curIdx = fileIdx;
+                                    string shortName = Path.GetFileName(relPath);
+                                    Dispatcher.BeginInvoke(new Action(() =>
+                                    {
+                                        _updStatusText.Foreground = AccentWarn;
+                                        _updStatusText.Text = string.Format("Обновление v{0}: файл {1}/{2} ({3})...", targetVer, curIdx, totalFiles, shortName);
+                                    }));
+
+                                    var dreq = (HttpWebRequest)WebRequest.Create(fileUrl);
+                                    dreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                                    dreq.AllowAutoRedirect = true;
+                                    dreq.AutomaticDecompression = DecompressionMethods.None;
+                                    dreq.Timeout = 25000;
+                                    dreq.ReadWriteTimeout = 60000;
+                                    using (var dresp = (HttpWebResponse)dreq.GetResponse())
+                                    using (var drs = dresp.GetResponseStream())
+                                    using (var dfs = File.Create(tmpPath))
+                                    {
+                                        long totalB = dresp.ContentLength > 0 ? dresp.ContentLength : f.Item4;
+                                        long readB = 0;
+                                        byte[] buf = new byte[32768];
+                                        int n;
+                                        long lastTick = Environment.TickCount;
+                                        while ((n = drs.Read(buf, 0, buf.Length)) > 0)
+                                        {
+                                            dfs.Write(buf, 0, n);
+                                            readB += n;
+                                            int nowTick = Environment.TickCount;
+                                            if (unchecked(nowTick - (int)lastTick) >= 250)
+                                            {
+                                                lastTick = nowTick;
+                                                long rSnap = readB, tSnap = totalB;
+                                                Dispatcher.BeginInvoke(new Action(() =>
+                                                {
+                                                    double rMb = rSnap / 1048576.0;
+                                                    if (tSnap > 0)
+                                                        _updStatusText.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                                            "Обновление v{0}: {1}/{2} {3} ({4:0.0} / {5:0.0} МБ)",
+                                                            targetVer, curIdx, totalFiles, shortName, rMb, tSnap / 1048576.0);
+                                                    else
+                                                        _updStatusText.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                                            "Обновление v{0}: {1}/{2} {3} ({4:0.0} МБ)",
+                                                            targetVer, curIdx, totalFiles, shortName, rMb);
+                                                }));
+                                            }
+                                        }
+                                    }
+
+                                    string gotSha = ComputeFileSha256(tmpPath);
+                                    if (!string.Equals(gotSha, expectedFileSha, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        try { File.Delete(tmpPath); } catch { }
+                                        throw new Exception("SHA-256 mismatch for " + relPath);
+                                    }
+
+                                    if (isMainExe)
+                                    {
+                                        downloadedPath = destPath;
+                                        isSetupPkg = false;
+                                    }
+                                    else
+                                    {
+                                        if (File.Exists(destPath)) File.Delete(destPath);
+                                        File.Move(tmpPath, destPath);
+                                    }
+                                    deltaUpdatedCount++;
+                                }
+                                deltaDone = true;
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    deltaDone = false;
+                    downloadedPath = "";
+                }
+
+                if (!deltaDone)
                 foreach (var src in sources)
                 {
                     string dlUrl = src.Item1;
@@ -7490,8 +7668,20 @@ namespace ReVIvedRadmin
                 }
 
                 string newExe = downloadedPath;
+                bool wasDeltaOnlyAssets = deltaDone && string.IsNullOrEmpty(newExe);
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (wasDeltaOnlyAssets)
+                    {
+                        _updateBusy = false;
+                        _btnUpdate.IsEnabled = true;
+                        _btnUpdate.Content = ActionCaption(L.T("upd_btn_check"));
+                        _updStatusText.Foreground = AccentGreen;
+                        _updStatusText.Text = deltaUpdatedCount > 0
+                            ? ("Обновлено файлов: " + deltaUpdatedCount + " (v" + targetVer + ")")
+                            : (L.T("upd_uptodate") + " (v" + SocialService.AppVersion + ")");
+                        return;
+                    }
                     if (err != null || string.IsNullOrEmpty(newExe))
                     {
                         _updateBusy = false;
@@ -7522,10 +7712,15 @@ namespace ReVIvedRadmin
                         else
                         {
                             string batPath = Path.Combine(_dataDir, "apply-update.cmd");
+                            string targetExe = finalTargetExe;
+                            string cleanOld = !string.Equals(curExe, targetExe, StringComparison.OrdinalIgnoreCase)
+                                ? ("del /f /q \"" + curExe + "\" >nul 2>&1\r\n")
+                                : "";
                             string bat = "@echo off\r\n" +
                                          "ping 127.0.0.1 -n 2 >nul\r\n" +
-                                         "move /y \"" + newExe + "\" \"" + curExe + "\" >nul\r\n" +
-                                         "start \"\" \"" + curExe + "\"\r\n" +
+                                         "move /y \"" + newExe + "\" \"" + targetExe + "\" >nul\r\n" +
+                                         cleanOld +
+                                         "start \"\" \"" + targetExe + "\"\r\n" +
                                          "del \"%~f0\" >nul 2>&1\r\n";
                             File.WriteAllText(batPath, bat, Encoding.Default);
                             Process.Start(new ProcessStartInfo

@@ -48,7 +48,7 @@ $wpf = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $outExe = Join-Path $rootDir "VIsion-Setup.exe"
 
 & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ `
-    "/win32icon:$assetsDir\setup-icon.ico" `
+    "/win32icon:$assetsDir\gta6.ico" `
     "/out:$outExe" `
     "/r:$wpf\PresentationCore.dll" `
     "/r:$wpf\PresentationFramework.dll" `
@@ -61,7 +61,7 @@ $outExe = Join-Path $rootDir "VIsion-Setup.exe"
     "/resource:$zipPath,payload.zip" `
     "/resource:$assetsDir\fonts\Bubble.g.resources,VIsion-Setup.g.resources" `
     "/resource:$assetsDir\coast-pair.png,coast-pair.png" `
-    "/resource:$assetsDir\setup-icon.png,revi-icon.png" `
+    "/resource:$assetsDir\revi-icon.png,revi-icon.png" `
     "$setupCs"
 
 if ($LASTEXITCODE -ne 0) { throw "Setup build failed ($LASTEXITCODE)" }
