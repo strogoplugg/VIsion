@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0",
+                    Date = "2026-12-22",
+                    Source = "local",
+                    Summary = "VIsion Launcher 3.0 — большой релиз на новом репозитории",
+                    Details = "Полностью обновлённый лаунчер VIsion 3.0: официальный репозиторий strogoplugg/VIsion, автообновление и скачивание релизов с нового репозитория (с автомиграцией со старого), поддержка Tailscale и Radmin VPN, ViceTwice 2P с прямым подключением, Split Screen, цвета окна компиляции шейдеров VODKA, MFG Unlocker и обновлённый дизайн."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "2.11.24",
                     Date = "2026-12-22",
                     Source = "local",

@@ -6277,7 +6277,7 @@ namespace ReVIvedRadmin
             if (_hostPort != null) int.TryParse((_hostPort.Text ?? "").Trim(), out hostPort);
             string forkDir = _setFork != null ? (_setFork.Text ?? "").Trim() : (_cfg.VodkaDir ?? "");
             string gameDir = _setGame != null ? (_setGame.Text ?? "").Trim() : (_cfg.GameDir ?? "");
-            string repo = string.IsNullOrWhiteSpace(_cfg.UpdateUrl) ? DefaultUpdateRepo : _cfg.UpdateUrl.Trim();
+            string repo = ResolveUpdateRepo();
             bool srvRunning = _serverProc != null && !_serverProc.HasExited;
 
             ThreadPool.QueueUserWorkItem(_ =>
@@ -6430,7 +6430,7 @@ namespace ReVIvedRadmin
         {
             if (_btnLoadGhNotes != null) _btnLoadGhNotes.IsEnabled = false;
             if (_updHistMsg != null) { _updHistMsg.Foreground = TextSub; _updHistMsg.Text = L.T("upd_checking"); }
-            string repo = string.IsNullOrWhiteSpace(_cfg.UpdateUrl) ? DefaultUpdateRepo : _cfg.UpdateUrl.Trim();
+            string repo = ResolveUpdateRepo();
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 bool ok; string msg;
@@ -7150,6 +7150,14 @@ namespace ReVIvedRadmin
             _btnUpdate.IsEnabled = true;
         }
 
+        private string ResolveUpdateRepo()
+        {
+            string u = (_cfg.UpdateUrl ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(u) || u.IndexOf("ReVIved-Radmin", StringComparison.OrdinalIgnoreCase) >= 0)
+                return DefaultUpdateRepo;
+            return u;
+        }
+
         private void CheckForUpdates(bool userInitiated)
         {
             if (_updateBusy) return;
@@ -7160,7 +7168,7 @@ namespace ReVIvedRadmin
                 _updStatusText.Text = L.T("upd_checking");
                 _btnUpdate.IsEnabled = false;
             }
-            string cfgUrl = string.IsNullOrWhiteSpace(_cfg.UpdateUrl) ? DefaultUpdateRepo : _cfg.UpdateUrl.Trim();
+            string cfgUrl = ResolveUpdateRepo();
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
