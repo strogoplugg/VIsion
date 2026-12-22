@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">
-  <img src="assets/revi-icon.png" alt="VIsion Icon" width="38" valign="middle" />
+  <img src="assets/setup-icon.png" alt="VIsion Icon" width="38" valign="middle" />
   &nbsp;VIsion Launcher
 </h1>
 

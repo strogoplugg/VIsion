@@ -18,7 +18,7 @@ namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "2.11.24";
+        public const string SetupVersion = "3.0";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");
