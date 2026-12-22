@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.6",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Автоподтверждение друзей после сброса базы",
+                    Details = "Если один из игроков сбросил кэш/social-db.json и снова отправил заявку другу, у которого он уже в друзьях, лаунчер друга теперь автоматически подтверждает дружбу в ответ."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.5",
                     Date = "2026-12-23",
                     Source = "local",

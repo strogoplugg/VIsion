@@ -154,7 +154,7 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.0.5";
+        public const string AppVersion = "3.0.6";
         public Action<string> OnPublicProfileUpdated;
         public Action OnSocialStateChanged;
         public const int DefaultHubPort = 7778;
@@ -567,11 +567,16 @@ namespace ReVIvedRadmin
                         events.Sort((a, b) => a.Item1.CompareTo(b.Item1));
 
                         var toFetchProfiles = new List<string>();
+                        var toAutoAccept = new List<string>();
+                        string myActualName = myUsername;
+                        string myActualDisp = myUsername;
                         bool changed = false;
                         lock (_lock)
                         {
                             var acc = FindUser(myUsername);
                             if (acc == null) return;
+                            myActualName = acc.Username;
+                            myActualDisp = string.IsNullOrWhiteSpace(acc.DisplayName) ? acc.Username : acc.DisplayName;
                             if (acc.ProcessedCloudIds == null) acc.ProcessedCloudIds = new List<string>();
                             if (acc.PeerDisplayNames == null) acc.PeerDisplayNames = new Dictionary<string, string>();
                             if (acc.PeerIps == null) acc.PeerIps = new Dictionary<string, string>();
@@ -600,8 +605,14 @@ namespace ReVIvedRadmin
                                     {
                                         acc.OutgoingRequests.RemoveAll(x => CleanUsername(x) == fKey);
                                         if (!acc.Friends.Any(x => CleanUsername(x) == fKey)) acc.Friends.Add(fromUser);
+                                        if (!toAutoAccept.Any(x => CleanUsername(x) == fKey)) toAutoAccept.Add(fromUser);
                                     }
-                                    else if (!acc.Friends.Any(x => CleanUsername(x) == fKey) && !acc.IncomingRequests.Any(x => CleanUsername(x) == fKey))
+                                    else if (acc.Friends.Any(x => CleanUsername(x) == fKey))
+                                    {
+                                        // Sender re-added us (e.g. after wiping social-db.json) — auto-confirm back!
+                                        if (!toAutoAccept.Any(x => CleanUsername(x) == fKey)) toAutoAccept.Add(fromUser);
+                                    }
+                                    else if (!acc.IncomingRequests.Any(x => CleanUsername(x) == fKey))
                                     {
                                         acc.IncomingRequests.Add(fromUser);
                                     }
@@ -627,6 +638,8 @@ namespace ReVIvedRadmin
                             if (changed) Save();
                         }
 
+                        foreach (string u in toAutoAccept)
+                            PublishCloudFriendEventAsync(u, "acc", myActualName, myActualDisp, LocalRadminIp);
                         foreach (string u in toFetchProfiles)
                             FetchPublicProfileAsync(u);
                         if (changed)
@@ -1353,11 +1366,16 @@ namespace ReVIvedRadmin
 
         private SocialStateResponse HandleIncomingP2P(string path, string fromUser, string fromDisplay, string fromIp, string targetUser)
         {
+            bool autoReplyAcc = false;
+            string replyName = targetUser, replyDisp = targetUser;
+            SocialStateResponse res;
             lock (_lock)
             {
                 var target = FindUser(targetUser);
                 if (target == null)
                     return new SocialStateResponse { Ok = false, Error = "На этом ПК нет аккаунта @" + targetUser };
+                replyName = target.Username;
+                replyDisp = string.IsNullOrWhiteSpace(target.DisplayName) ? target.Username : target.DisplayName;
                 string fKey = CleanUsername(fromUser);
                 if (!string.IsNullOrEmpty(fromIp)) target.PeerIps[fKey] = fromIp;
                 if (!string.IsNullOrEmpty(fromDisplay)) target.PeerDisplayNames[fKey] = fromDisplay;
@@ -1368,8 +1386,13 @@ namespace ReVIvedRadmin
                     {
                         target.OutgoingRequests.RemoveAll(r => CleanUsername(r) == fKey);
                         if (!target.Friends.Any(f => CleanUsername(f) == fKey)) target.Friends.Add(fromUser);
+                        autoReplyAcc = true;
                     }
-                    else if (!target.Friends.Any(f => CleanUsername(f) == fKey) && !target.IncomingRequests.Any(r => CleanUsername(r) == fKey))
+                    else if (target.Friends.Any(f => CleanUsername(f) == fKey))
+                    {
+                        autoReplyAcc = true;
+                    }
+                    else if (!target.IncomingRequests.Any(r => CleanUsername(r) == fKey))
                     {
                         target.IncomingRequests.Add(fromUser);
                     }
@@ -1387,8 +1410,15 @@ namespace ReVIvedRadmin
                     target.OutgoingRequests.RemoveAll(r => CleanUsername(r) == fKey);
                 }
                 Save();
-                return new SocialStateResponse { Ok = true, Username = target.Username, DisplayName = target.DisplayName };
+                res = new SocialStateResponse { Ok = true, Username = target.Username, DisplayName = target.DisplayName };
             }
+            if (autoReplyAcc)
+            {
+                PublishCloudFriendEventAsync(fromUser, "acc", replyName, replyDisp, LocalRadminIp);
+                if (!string.IsNullOrEmpty(fromIp))
+                    SendUdpP2P(fromIp, "/api/p2p/friend-accept", replyName, replyDisp, fromUser);
+            }
+            return res;
         }
 
         private SocialStateResponse BuildStateLocked(UserAccount acc)
