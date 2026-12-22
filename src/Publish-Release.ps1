@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 
 $srcDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = Split-Path -Parent $srcDir
-$setupExe = Join-Path $rootDir "ReVIved-Radmin-Setup.exe"
+$setupExe = Join-Path $rootDir "VIsion-Setup.exe"
 $hubCs = Join-Path $srcDir "SocialHub.cs"
 
 # Always rebuild launcher + full setup installer before publishing
@@ -47,8 +47,8 @@ try {
 if ($null -eq $rel) {
     $createObj = @{
         tag_name   = $Tag
-        name       = "VIsion Launcher v$version"
-        body       = if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) { "Актуальный релиз **VIsion Launcher (v$version)** — GTA VI Multiplayer / Co-op Launcher." } else { $ReleaseNotes }
+        name       = "VIsion v$version"
+        body       = if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) { "Актуальный релиз **VIsion (v$version)** — GTA VI Multiplayer / Co-op Launcher." } else { $ReleaseNotes }
         draft      = $false
         prerelease = $false
     }
@@ -56,7 +56,7 @@ if ($null -eq $rel) {
     $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases" -Headers $headers -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($createBody))
 } else {
     $relId = $rel.id
-    $patchObj = @{ name = "VIsion Launcher v$version" }
+    $patchObj = @{ name = "VIsion v$version" }
     if (-not [string]::IsNullOrWhiteSpace($ReleaseNotes)) { $patchObj["body"] = $ReleaseNotes }
     $patchBody = $patchObj | ConvertTo-Json -Compress
     $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/$relId" -Headers $headers -Method Patch -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($patchBody))
@@ -64,15 +64,15 @@ if ($null -eq $rel) {
 
 $relId = $rel.id
 
-# Remove any old exe assets so the release cleanly offers ReVIved-Radmin-Setup.exe
+# Remove any old exe assets so the release cleanly offers VIsion-Setup.exe
 foreach ($a in $rel.assets) {
-    if ($a.name -eq "ReVIved-Radmin-Setup.exe" -or $a.name -eq "ReVIved-Radmin-Launcher.exe") {
+    if ($a.name -eq "VIsion-Setup.exe" -or $a.name -eq "VIsion.exe" -or $a.name -eq "ReVIved-Radmin-Setup.exe" -or $a.name -eq "ReVIved-Radmin-Launcher.exe") {
         Write-Output "Removing old asset $($a.name) (id=$($a.id))..."
         Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/assets/$($a.id)" -Headers $headers -Method Delete | Out-Null
     }
 }
 
-$assetName = "ReVIved-Radmin-Setup.exe"
+$assetName = "VIsion-Setup.exe"
 $uploadUrl = "https://uploads.github.com/repos/$Repo/releases/$relId/assets?name=$([Uri]::EscapeDataString($assetName))"
 $bytes = [IO.File]::ReadAllBytes($setupExe)
 Write-Output "Uploading $assetName ($($bytes.Length) bytes) to release $Tag (v$version)..."

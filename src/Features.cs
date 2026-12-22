@@ -996,7 +996,7 @@ namespace ReVIvedRadmin
                 string dir = GetBackupsDir(dataDir);
                 string safeVer = Regex.Replace(version ?? "unknown", @"[^0-9A-Za-z\.\-_]", "");
                 if (string.IsNullOrEmpty(safeVer)) safeVer = "unknown";
-                string fileName = "ReVIved-Radmin-Launcher-v" + safeVer + ".exe";
+                string fileName = "VIsion-v" + safeVer + ".exe";
                 string dst = Path.Combine(dir, fileName);
 
                 string sha = ComputeSha256(exePath);
@@ -1059,6 +1059,14 @@ namespace ReVIvedRadmin
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "3.0.2",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Переименование лаунчера и установщика в VIsion",
+                    Details = "Исполняемые файлы переименованы в VIsion.exe и VIsion-Setup.exe, обновлены заголовки окон, путь установки по умолчанию и ссылки автообновления."
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "3.0.1",

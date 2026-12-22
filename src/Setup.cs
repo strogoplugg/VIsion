@@ -18,7 +18,7 @@ namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "3.0";
+        public const string SetupVersion = "3.0.2";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");
@@ -382,7 +382,7 @@ namespace ReVIvedRadminSetup
 
         public SetupWindow()
         {
-            Title = "GTA VI • VIsion Radmin Setup v" + SetupVersion;
+            Title = "VIsion Setup v" + SetupVersion;
             var ico = LoadImg("revi-icon.png");
             if (ico != null) Icon = ico;
             WindowStyle = WindowStyle.None;
@@ -414,7 +414,7 @@ namespace ReVIvedRadminSetup
                 string tmpTtf = Path.Combine(tmpDir, "GTA-Russian.ttf");
                 if (!File.Exists(tmpTtf))
                 {
-                    using (var rs = typeof(SetupWindow).Assembly.GetManifestResourceStream("ReVIved-Radmin-Setup.g.resources"))
+                    using (var rs = typeof(SetupWindow).Assembly.GetManifestResourceStream("VIsion-Setup.g.resources"))
                     {
                         if (rs != null)
                         {
@@ -509,7 +509,7 @@ namespace ReVIvedRadminSetup
             hero.Children.Add(new Border{Background=shade});
             var titles=new StackPanel{VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(34,33,0,0)};
             titles.Children.Add(makeGta("VIsion",62,TextMain,2.8,2.6));
-            titles.Children.Add(new TextBlock{Text="Radmin Launcher",FontWeight=FontWeights.Bold,FontSize=20,Foreground=TextMain,Margin=new Thickness(2,6,0,0)});
+            titles.Children.Add(new TextBlock{Text="Launcher",FontWeight=FontWeights.Bold,FontSize=20,Foreground=TextMain,Margin=new Thickness(2,6,0,0)});
             hero.Children.Add(titles);
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(26,0,0,0),VerticalAlignment=VerticalAlignment.Center};
             brand.Children.Add(new Image{Source=Icon,Width=25,Height=25});
@@ -574,12 +574,12 @@ namespace ReVIvedRadminSetup
                 using (var dlg = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = _pathBox.Text })
                 {
                     if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                        _pathBox.Text = Path.Combine(dlg.SelectedPath, "ReVIved-Radmin-Launcher");
+                        _pathBox.Text = Path.Combine(dlg.SelectedPath, "VIsion");
                 }
             };
             DockPanel.SetDock(_btnBrowse, Dock.Right);
             pathRow.Children.Add(_btnBrowse);
-            _pathBox = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReVIved-Radmin-Launcher"),
+            _pathBox = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIsion"),
                 Height = 44, TextWrapping = TextWrapping.Wrap, Foreground = TextMain, FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
             _pathBox.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _pathBox });
             _pathBox.TextChanged += (s, e) => UpdateState();
@@ -711,7 +711,7 @@ namespace ReVIvedRadminSetup
                             UpdateState();
                         }));
                     });
-                    if (makeShortcut) CreateDesktopShortcut(Path.Combine(targetDir, "ReVIved-Radmin-Launcher.exe"));
+                    if (makeShortcut) CreateDesktopShortcut(Path.Combine(targetDir, "VIsion.exe"));
                     Thread.Sleep(400);
 
                     Dispatcher.BeginInvoke(new Action(() =>
@@ -722,7 +722,7 @@ namespace ReVIvedRadminSetup
                         UpdateState();
                         if (launchAfter)
                         {
-                            string exePath = Path.Combine(targetDir, "ReVIved-Radmin-Launcher.exe");
+                            string exePath = Path.Combine(targetDir, "VIsion.exe");
                             try
                             {
                                 Process.Start(new ProcessStartInfo
@@ -756,7 +756,7 @@ namespace ReVIvedRadminSetup
 
         public static void ExtractPayload(string targetDir, Action<int, string> onProgress)
         {
-            foreach (string pname in new[] { "ReVIved-Radmin-Launcher", "revived-server" })
+            foreach (string pname in new[] { "VIsion", "ReVIved-Radmin-Launcher", "revived-server" })
             {
                 try
                 {
@@ -814,7 +814,7 @@ namespace ReVIvedRadminSetup
                 sc.TargetPath = exePath;
                 sc.WorkingDirectory = Path.GetDirectoryName(exePath);
                 sc.IconLocation = exePath + ",0";
-                sc.Description = "GTA VI • VIsion Radmin Launcher";
+                sc.Description = "GTA VI • VIsion";
                 sc.Save();
                 // Refresh Explorer icon cache so the new exe icon shows immediately
                 try { Process.Start(new ProcessStartInfo { FileName = "ie4uinit.exe", Arguments = "-show", UseShellExecute = false, CreateNoWindow = true }); } catch { }
@@ -845,9 +845,15 @@ namespace ReVIvedRadminSetup
                     Thread.Sleep(700);
                     SetupWindow.ExtractPayload(dir, null);
                     Thread.Sleep(400);
-                    string exe = Path.Combine(dir, "ReVIved-Radmin-Launcher.exe");
+                    string exe = Path.Combine(dir, "VIsion.exe");
                     if (File.Exists(exe))
                     {
+                        try
+                        {
+                            string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "VIsion.lnk");
+                            if (File.Exists(lnk)) SetupWindow.CreateDesktopShortcut(exe);
+                        }
+                        catch { }
                         Process.Start(new ProcessStartInfo
                         {
                             FileName = exe,

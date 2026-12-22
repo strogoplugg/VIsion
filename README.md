@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Скачать-VIsion%20Setup-ff5ea8?style=for-the-badge&logo=windows" alt="Download VIsion Setup" />
   </a>
   <a href="https://github.com/strogoplugg/VIsion/releases/tag/VIsion">
-    <img src="https://img.shields.io/badge/Версия-v3.0.1-38bdf8?style=for-the-badge" alt="Version" />
+    <img src="https://img.shields.io/badge/Версия-v3.0.2-38bdf8?style=for-the-badge" alt="Version" />
   </a>
   <img src="https://img.shields.io/badge/Платформа-Windows%2010%2F11%20x64-191d34?style=for-the-badge" alt="Windows x64" />
 </p>
@@ -54,7 +54,7 @@
 
 ## Быстрая установка
 
-1. Скачай установщик **[ReVIved-Radmin-Setup.exe](https://github.com/strogoplugg/VIsion/releases/download/VIsion/ReVIved-Radmin-Setup.exe)** со страницы [Releases](https://github.com/strogoplugg/VIsion/releases).
+1. Скачай установщик **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/download/VIsion/VIsion-Setup.exe)** со страницы [Releases](https://github.com/strogoplugg/VIsion/releases).
 2. Запусти установщик — он сам распакует лаунчер, шрифты, ассеты и создаст ярлык.
 3. Открой лаунчер, укажи путь к папке GTA VI и форку (например, **VODKA**) во вкладке **«Настройки»** — и можно играть!
 

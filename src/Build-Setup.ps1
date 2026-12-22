@@ -15,18 +15,18 @@ $setupText = [regex]::Replace($setupText, 'SetupVersion\s*=\s*"[^"]+"', "SetupVe
 foreach ($unit in @("Game211.cs","Hub211.cs","Desktop211.cs","Mods211.cs")) {
     if (!(Test-Path (Join-Path $srcDir $unit))) { throw "Missing $unit" }
 }
-# 2) Build ReVIved-Radmin-Launcher.exe first
+# 2) Build VIsion.exe first
 if (!$UseExistingLauncher) {
 cmd /c "`"$srcDir\Build.cmd`""
 if ($LASTEXITCODE -ne 0) { throw "Launcher build failed ($LASTEXITCODE)" }
 
 }
-# 3) Stage clean payload (ReVIved-Radmin-Launcher.exe + assets + mods + presets + server + src)
+# 3) Stage clean payload (VIsion.exe + assets + mods + presets + server + src)
 $stage = Join-Path $rootDir (".stage-" + [Guid]::NewGuid().ToString("N"))
 $zipPath = "$stage.zip"
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-Copy-Item -Force (Join-Path $rootDir "ReVIved-Radmin-Launcher.exe") $stage
+Copy-Item -Force (Join-Path $rootDir "VIsion.exe") $stage
 foreach ($sub in @("assets", "mods", "presets", "src")) {
     Copy-Item -Recurse -Force (Join-Path $rootDir $sub) (Join-Path $stage $sub) -Exclude "*.bak"
 }
@@ -42,10 +42,10 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [IO.Compression.CompressionLevel]::Optimal, $false)
 Write-Output "PAYLOAD ZIP OK: $zipPath ($((Get-Item $zipPath).Length) bytes)"
 
-# 4) Compile ReVIved-Radmin-Setup.exe with embedded payload.zip + GTA VI artwork
+# 4) Compile VIsion-Setup.exe with embedded payload.zip + GTA VI artwork
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpf = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\WPF"
-$outExe = Join-Path $rootDir "ReVIved-Radmin-Setup.exe"
+$outExe = Join-Path $rootDir "VIsion-Setup.exe"
 
 & $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ `
     "/win32icon:$assetsDir\setup-icon.ico" `
@@ -59,7 +59,7 @@ $outExe = Join-Path $rootDir "ReVIved-Radmin-Setup.exe"
     "/r:System.Windows.Forms.dll" `
     "/r:Microsoft.CSharp.dll" `
     "/resource:$zipPath,payload.zip" `
-    "/resource:$assetsDir\fonts\Bubble.g.resources,ReVIved-Radmin-Setup.g.resources" `
+    "/resource:$assetsDir\fonts\Bubble.g.resources,VIsion-Setup.g.resources" `
     "/resource:$assetsDir\coast-pair.png,coast-pair.png" `
     "/resource:$assetsDir\setup-icon.png,revi-icon.png" `
     "$setupCs"

@@ -139,7 +139,7 @@ namespace ReVIvedRadmin
                 string tmpTtf = Path.Combine(tmpDir, "GTA-Russian.ttf");
                 if (!File.Exists(tmpTtf))
                 {
-                    using (var rs = typeof(MainWindow).Assembly.GetManifestResourceStream("ReVIved-Radmin-Launcher.g.resources"))
+                    using (var rs = typeof(MainWindow).Assembly.GetManifestResourceStream("VIsion.g.resources"))
                     {
                         if (rs != null)
                         {
@@ -502,7 +502,7 @@ namespace ReVIvedRadmin
                 if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
                     args.Handled = JumpKey(args.Key);
             };
-            Title = "GTA VI • VIsion Radmin Launcher v" + SocialService.AppVersion;
+            Title = "VIsion v" + SocialService.AppVersion;
             var appIcon = LoadEmbeddedImage("revi-icon.png");
             if (appIcon != null) Icon = appIcon;
             WindowStyle = WindowStyle.None;
@@ -1857,7 +1857,7 @@ namespace ReVIvedRadmin
             var brandMark = (FrameworkElement)MakeGtaText("VIsion", 25, TextMain, 1.6, 1.8);
             brandMark.VerticalAlignment = VerticalAlignment.Center;
             tbLeft.Children.Add(brandMark);
-            tbLeft.Children.Add(new TextBlock { Text = "Radmin Launcher", FontSize = 13, Foreground = TextSub,
+            tbLeft.Children.Add(new TextBlock { Text = "Launcher", FontSize = 13, Foreground = TextSub,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 1, 0, 0) });
             tbLeft.Children.Add(new TextBlock { Text = "v" + SocialService.AppVersion, FontSize = 12, FontFamily = RoundFont,
                 Foreground = TextMuted, Margin = new Thickness(12, 2, 0, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -6488,7 +6488,7 @@ namespace ReVIvedRadmin
 
             var confirm = MessageBox.Show(
                 "Откатить лаунчер на версию v" + target.Version + "?\n\n" +
-                "• Будет заменён только исполняемый файл ReVIved-Radmin-Launcher.exe.\n" +
+                "• Будет заменён только исполняемый файл VIsion.exe.\n" +
                 "• Все пользовательские данные (настройки, аккаунт, друзья, избранные серверы, профили модов) будут сохранены.\n" +
                 "• Лаунчер автоматически перезапустится.",
                 "Подтверждение отката версии", MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -7146,7 +7146,7 @@ namespace ReVIvedRadmin
             if (peer != null && (string.IsNullOrEmpty(_availUpdateVersion) || SocialService.CompareVersions(peer.AppVersion, _availUpdateVersion) > 0))
             {
                 string url = "http://" + peer.Ip + ":" + (peer.HubPort > 0 ? peer.HubPort : SocialService.DefaultHubPort) + "/api/update/launcher.exe";
-                string ghFallback = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/ReVIved-Radmin-Setup.exe";
+                string ghFallback = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
                 ShowUpdateAvailable(peer.AppVersion, ghFallback, "GitHub", "", url, "Radmin P2P");
             }
         }
@@ -7313,7 +7313,7 @@ namespace ReVIvedRadmin
                     // If only Radmin P2P responded, still keep GitHub release asset as fallback
                     if (bestSrc == "Radmin P2P" && string.IsNullOrEmpty(fbUrl))
                     {
-                        fbUrl = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/ReVIved-Radmin-Setup.exe";
+                        fbUrl = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
                         fbSrc = "GitHub";
                     }
                 }
@@ -7352,7 +7352,7 @@ namespace ReVIvedRadmin
 
             // Build ordered download sources (prefer HTTPS/GitHub; keep fallback if primary times out)
             var sources = new List<Tuple<string, string, string>>();
-            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/ReVIved-Radmin-Setup.exe";
+            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
             sources.Add(Tuple.Create(primaryUrl, string.IsNullOrEmpty(primarySrc) ? "GitHub" : primarySrc, expectedSha));
             if (!string.IsNullOrEmpty(fallbackUrl) && !string.Equals(fallbackUrl, primaryUrl, StringComparison.OrdinalIgnoreCase))
                 sources.Add(Tuple.Create(fallbackUrl, string.IsNullOrEmpty(fallbackSrc) ? "Резерв" : fallbackSrc, ""));
@@ -7382,7 +7382,7 @@ namespace ReVIvedRadmin
                                  dlUrl.StartsWith("http://127.", StringComparison.OrdinalIgnoreCase);
                     bool candIsSetup = dlUrl.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0;
                     string candPath = candIsSetup
-                        ? Path.Combine(_dataDir, "ReVIved-Radmin-Setup-update.exe")
+                        ? Path.Combine(_dataDir, "VIsion-Setup-update.exe")
                         : (curExe + ".new");
 
                     int maxAttempts = isP2P ? 1 : 2;

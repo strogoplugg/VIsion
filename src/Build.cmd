@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "SRC=%~dp0"
-set "OUT=%~dp0..\ReVIved-Radmin-Launcher.exe"
+set "OUT=%~dp0..\VIsion.exe"
 set "ASSETS=%~dp0..\assets"
 set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 set "WPF=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\WPF"
@@ -25,7 +25,7 @@ if not exist "%CSC%" (
     /r:System.IO.Compression.dll ^
     /r:System.IO.Compression.FileSystem.dll ^
     /resource:"%ASSETS%\mods\hollyplugg-music-mod.zip",hollyplugg-music-mod.zip ^
-    /resource:"%ASSETS%\fonts\Bubble.g.resources",ReVIved-Radmin-Launcher.g.resources ^
+    /resource:"%ASSETS%\fonts\Bubble.g.resources",VIsion.g.resources ^
     /resource:"%ASSETS%\coast-pair.png",coast-pair.png ^
     /resource:"%ASSETS%\vice-sunset.jpg",vice-sunset.jpg ^
     /resource:"%ASSETS%\gta6_hero.jpg",gta6_hero.jpg ^
