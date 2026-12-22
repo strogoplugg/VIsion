@@ -1,0 +1,10 @@
+# Build outputs & temporary staging
+ReVIved-Radmin-Launcher.exe
+ReVIved-Radmin-Setup.exe
+.stage-*
+.baseline211/
+*.bak
+*.tmp
+*.log
+*.pdb
+.github-token
