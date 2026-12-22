@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.1",
+                    Date = "2026-12-22",
+                    Source = "local",
+                    Summary = "Путь к папке лаунчера в Настройках",
+                    Details = "Во вкладке «Настройки» добавлено поле с точным путём установки лаунчера и кнопками «Открыть» и «Копировать»."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0",
                     Date = "2026-12-22",
                     Source = "local",

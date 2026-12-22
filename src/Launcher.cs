@@ -5992,10 +5992,28 @@ namespace ReVIvedRadmin
 
             _setHub = MakeTextBox(_cfg.SocialHubHost, 260);
 
+            var launcherPathBox = MakeTextBox(_rootDir, 360);
+            launcherPathBox.IsReadOnly = true;
+            var btnOpenLauncherDir = MakeButton(L.T("set_open_dir"), BgInput, 96, 36);
+            btnOpenLauncherDir.Margin = new Thickness(8, 0, 0, 0);
+            btnOpenLauncherDir.Click += (s, e) => { try { Process.Start("explorer.exe", _rootDir); } catch { } };
+            var btnCopyLauncherDir = MakeButton(L.T("set_copy_dir"), BgInput, 112, 36);
+            btnCopyLauncherDir.Margin = new Thickness(8, 0, 0, 0);
+            btnCopyLauncherDir.Click += (s, e) =>
+            {
+                try { Clipboard.SetText(_rootDir); } catch { }
+                if (_setMsg != null) { _setMsg.Foreground = AccentGreen; _setMsg.Text = "Путь лаунчера скопирован: " + _rootDir; }
+            };
+            var launcherDirBtns = new StackPanel { Orientation = Orientation.Horizontal };
+            launcherDirBtns.Children.Add(btnOpenLauncherDir);
+            launcherDirBtns.Children.Add(btnCopyLauncherDir);
+            var launcherDirRow = WithAction(launcherPathBox, launcherDirBtns);
+
             form.Children.Add(FieldRow(L.T("set_fork_dir"), forkRow));
             form.Children.Add(forkAutoBtns);
             form.Children.Add(newForksRow);
             form.Children.Add(FieldRow(L.T("set_game_dir"), gameRow));
+            form.Children.Add(FieldRow(L.T("set_launcher_dir"), launcherDirRow));
             form.Children.Add(Fields(Field(L.T("set_lang"), _setLang, 1), Field(L.T("set_hub"), _setHub, 1)));
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
