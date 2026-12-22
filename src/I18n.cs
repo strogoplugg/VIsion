@@ -256,7 +256,7 @@ namespace ReVIvedRadmin
             { "fr_add_card",     new[] { "Добавить друга", "Add a Friend", "Додати друга" } },
             { "fr_add_btn",      new[] { "Добавить по юзернейму", "Add by Username", "Додати за нікнеймом" } },
             { "fr_refresh",      new[] { "Обновить", "Refresh", "Оновити" } },
-            { "fr_add_tip",      new[] { "Введите юзернейм друга (находится сам по Radmin VPN) или username@26.x.x.x для прямого запроса.", "Enter your friend's username (auto-discovered on Radmin VPN) or username@26.x.x.x directly.", "Введіть нікнейм друга (знаходиться сам у Radmin VPN) або username@26.x.x.x." } },
+            { "fr_add_tip",      new[] { "Введите юзернейм друга — заявка дойдёт через интернет даже без Radmin VPN (или username@IP для прямого подключения).", "Enter your friend's username — requests are delivered over HTTPS even without Radmin VPN (or username@IP directly).", "Введіть нікнейм друга — заявка дійде через інтернет навіть без Radmin VPN (або username@IP напряму)." } },
             { "fr_peers_card",   new[] { "Игроки онлайн в вашей сети Radmin (автопоиск)", "Online Players on Your Radmin Network (Auto-discovery)", "Гравці онлайн у вашій мережі Radmin (автопошук)" } },
             { "fr_peers_empty",  new[] { "Пока никого не обнаружено. Откройте этот лаунчер у друга в той же сети Radmin (появится через ~3 сек).", "No players detected yet. Open this launcher on a friend's PC in the same Radmin network (~3 sec).", "Поки нікого не знайдено. Відкрийте цей лаунчер у друга в тій самій мережі Radmin (~3 сек)." } },
             { "fr_in_card",      new[] { "Входящие заявки", "Incoming Requests", "Вхідні заявки" } },

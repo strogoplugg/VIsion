@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.4",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Добавление друзей без Radmin VPN",
+                    Details = "Заявки в друзья, принятие и удаление теперь доставляются через облачный HTTPS-ретранслятор (ntfy.sh) даже без включённого Radmin VPN или Tailscale, а P2P по локальной сети продолжает работать параллельно."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.3",
                     Date = "2026-12-23",
                     Source = "local",

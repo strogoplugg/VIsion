@@ -40,6 +40,7 @@ namespace ReVIvedRadmin
         public Dictionary<string, string> PeerThemes { get; set; }
         public Dictionary<string, string> PeerBios { get; set; }
         public Dictionary<string, string> PeerBanners { get; set; }
+        public Dictionary<string, long> PeerEventTs { get; set; }
 
         public UserAccount()
         {
@@ -52,6 +53,7 @@ namespace ReVIvedRadmin
             PeerThemes = new Dictionary<string, string>();
             PeerBios = new Dictionary<string, string>();
             PeerBanners = new Dictionary<string, string>();
+            PeerEventTs = new Dictionary<string, long>();
             Status = "offline";
             HostAddress = "";
             HostServerName = "";
@@ -150,7 +152,7 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.0.3";
+        public const string AppVersion = "3.0.4";
         public Action<string> OnPublicProfileUpdated;
         public const int DefaultHubPort = 7778;
         public const int DiscoveryUdpPort = 7779;
@@ -165,6 +167,8 @@ namespace ReVIvedRadmin
         private readonly HashSet<string> _avatarFetching = new HashSet<string>();
         private readonly Dictionary<string, long> _cloudFetchLastUnix = new Dictionary<string, long>();
         private readonly HashSet<string> _cloudFetching = new HashSet<string>();
+        private bool _cloudInboxFetching = false;
+        private long _cloudInboxLastUnix = 0;
 
         private static string ComputeShortHash(string s)
         {
@@ -438,6 +442,173 @@ namespace ReVIvedRadmin
                 finally
                 {
                     lock (_lock) { _cloudFetching.Remove(uKey); }
+                }
+            });
+        }
+
+        /// <summary>
+        /// Sends a friend request / accept / remove event over HTTPS via ntfy.sh
+        /// so users can add and accept friends without Radmin VPN or Tailscale.
+        /// </summary>
+        public void PublishCloudFriendEventAsync(string targetUsername, string op, string fromUsername, string fromDisplay, string fromIp)
+        {
+            string tKey = CleanUsername(targetUsername);
+            string fKey = CleanUsername(fromUsername);
+            if (string.IsNullOrEmpty(tKey) || string.IsNullOrEmpty(fKey) || tKey == fKey) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    var js = new JavaScriptSerializer();
+                    var payload = new Dictionary<string, object>
+                    {
+                        { "op", op ?? "req" },
+                        { "from", fromUsername ?? fKey },
+                        { "disp", string.IsNullOrWhiteSpace(fromDisplay) ? (fromUsername ?? fKey) : fromDisplay.Trim() },
+                        { "ip", fromIp ?? "" },
+                        { "u", DateTime.UtcNow.Ticks }
+                    };
+                    byte[] body = Encoding.UTF8.GetBytes(js.Serialize(payload));
+                    string topic = "vision_friends_v1_" + Uri.EscapeDataString(tKey);
+                    var req = (HttpWebRequest)WebRequest.Create("https://ntfy.sh/" + topic);
+                    req.Method = "POST";
+                    req.ContentType = "text/plain; charset=utf-8";
+                    req.ContentLength = body.Length;
+                    req.Timeout = 6000;
+                    req.ReadWriteTimeout = 6000;
+                    req.UserAgent = "VIsion/" + AppVersion;
+                    using (var s = req.GetRequestStream()) s.Write(body, 0, body.Length);
+                    using (var r = (HttpWebResponse)req.GetResponse()) { }
+                }
+                catch { }
+            });
+        }
+
+        /// <summary>
+        /// Polls the user's HTTPS cloud friend inbox on ntfy.sh so incoming requests,
+        /// acceptances, and removals arrive automatically even without Radmin VPN.
+        /// </summary>
+        public void PollCloudFriendInboxAsync(string myUsername)
+        {
+            string myKey = CleanUsername(myUsername);
+            if (string.IsNullOrEmpty(myKey)) return;
+            long now = NowUnix();
+            lock (_lock)
+            {
+                if (_cloudInboxFetching) return;
+                if ((now - _cloudInboxLastUnix) < 5) return;
+                _cloudInboxFetching = true;
+                _cloudInboxLastUnix = now;
+            }
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    string topic = "vision_friends_v1_" + Uri.EscapeDataString(myKey);
+                    var req = (HttpWebRequest)WebRequest.Create("https://ntfy.sh/" + topic + "/json?poll=1&since=24h");
+                    req.Method = "GET";
+                    req.Timeout = 5000;
+                    req.ReadWriteTimeout = 5000;
+                    req.UserAgent = "VIsion/" + AppVersion;
+                    using (var r = (HttpWebResponse)req.GetResponse())
+                    using (var sr = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
+                    {
+                        string raw = sr.ReadToEnd() ?? "";
+                        if (string.IsNullOrWhiteSpace(raw)) return;
+
+                        var js = new JavaScriptSerializer();
+                        var events = new List<Tuple<long, string, string, string, string>>();
+                        foreach (string line in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            try
+                            {
+                                var env = js.Deserialize<Dictionary<string, object>>(line);
+                                if (env == null || !env.ContainsKey("message") || env["message"] == null) continue;
+                                var ev = js.Deserialize<Dictionary<string, object>>(env["message"].ToString());
+                                if (ev == null) continue;
+                                Func<string, string> gs = k => ev.ContainsKey(k) && ev[k] != null ? ev[k].ToString().Trim() : "";
+                                string op = gs("op");
+                                string from = gs("from");
+                                string disp = gs("disp");
+                                string ip = gs("ip");
+                                long ticks = 0;
+                                if (ev.ContainsKey("u") && ev["u"] != null) long.TryParse(ev["u"].ToString(), out ticks);
+                                if (string.IsNullOrEmpty(op) || string.IsNullOrEmpty(from) || ticks <= 0) continue;
+                                events.Add(Tuple.Create(ticks, op, from, disp, ip));
+                            }
+                            catch { }
+                        }
+                        if (events.Count == 0) return;
+                        events.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+
+                        var toFetchProfiles = new List<string>();
+                        bool changed = false;
+                        lock (_lock)
+                        {
+                            var acc = FindUser(myUsername);
+                            if (acc == null) return;
+                            if (acc.PeerEventTs == null) acc.PeerEventTs = new Dictionary<string, long>();
+                            if (acc.PeerDisplayNames == null) acc.PeerDisplayNames = new Dictionary<string, string>();
+                            if (acc.PeerIps == null) acc.PeerIps = new Dictionary<string, string>();
+
+                            foreach (var ev in events)
+                            {
+                                long evTicks = ev.Item1;
+                                string op = ev.Item2;
+                                string fromUser = ev.Item3;
+                                string fromDisp = ev.Item4;
+                                string fromIp = ev.Item5;
+                                string fKey = CleanUsername(fromUser);
+                                if (string.IsNullOrEmpty(fKey) || fKey == myKey) continue;
+                                if (acc.PeerEventTs.ContainsKey(fKey) && evTicks <= acc.PeerEventTs[fKey]) continue;
+
+                                acc.PeerEventTs[fKey] = evTicks;
+                                if (!string.IsNullOrEmpty(fromDisp)) acc.PeerDisplayNames[fKey] = fromDisp;
+                                if (!string.IsNullOrEmpty(fromIp)) acc.PeerIps[fKey] = fromIp;
+
+                                if (op == "req")
+                                {
+                                    if (acc.OutgoingRequests.Any(x => CleanUsername(x) == fKey))
+                                    {
+                                        acc.OutgoingRequests.RemoveAll(x => CleanUsername(x) == fKey);
+                                        if (!acc.Friends.Any(x => CleanUsername(x) == fKey)) acc.Friends.Add(fromUser);
+                                    }
+                                    else if (!acc.Friends.Any(x => CleanUsername(x) == fKey) && !acc.IncomingRequests.Any(x => CleanUsername(x) == fKey))
+                                    {
+                                        acc.IncomingRequests.Add(fromUser);
+                                    }
+                                    toFetchProfiles.Add(fromUser);
+                                    changed = true;
+                                }
+                                else if (op == "acc")
+                                {
+                                    acc.OutgoingRequests.RemoveAll(x => CleanUsername(x) == fKey);
+                                    acc.IncomingRequests.RemoveAll(x => CleanUsername(x) == fKey);
+                                    if (!acc.Friends.Any(x => CleanUsername(x) == fKey)) acc.Friends.Add(fromUser);
+                                    toFetchProfiles.Add(fromUser);
+                                    changed = true;
+                                }
+                                else if (op == "rem")
+                                {
+                                    acc.Friends.RemoveAll(x => CleanUsername(x) == fKey);
+                                    acc.IncomingRequests.RemoveAll(x => CleanUsername(x) == fKey);
+                                    acc.OutgoingRequests.RemoveAll(x => CleanUsername(x) == fKey);
+                                    changed = true;
+                                }
+                            }
+                            if (changed) Save();
+                        }
+
+                        foreach (string u in toFetchProfiles)
+                            FetchPublicProfileAsync(u);
+                    }
+                }
+                catch { }
+                finally
+                {
+                    lock (_lock) { _cloudInboxFetching = false; }
                 }
             });
         }
@@ -848,6 +1019,7 @@ namespace ReVIvedRadmin
                                 if (u.OutgoingRequests == null) u.OutgoingRequests = new List<string>();
                                 if (u.PeerIps == null) u.PeerIps = new Dictionary<string, string>();
                                 if (u.PeerDisplayNames == null) u.PeerDisplayNames = new Dictionary<string, string>();
+                                if (u.PeerEventTs == null) u.PeerEventTs = new Dictionary<string, long>();
                             }
                         }
                     }
@@ -945,6 +1117,8 @@ namespace ReVIvedRadmin
 
             // Broadcast presence on Radmin VPN UDP 7779 so friends discover us automatically by username!
             BroadcastPresence(username, myDisplay, status, hostAddr, serverName);
+            // Poll HTTPS cloud friend inbox so requests/accepts work without Radmin VPN
+            PollCloudFriendInboxAsync(username);
 
             lock (_lock)
             {
@@ -997,90 +1171,73 @@ namespace ReVIvedRadmin
                     peerIp = _peers[targetKey].Ip;
                 if (string.IsNullOrEmpty(peerIp) && me.PeerIps.ContainsKey(targetKey))
                     peerIp = me.PeerIps[targetKey];
-
-                if (action == "add" && string.IsNullOrEmpty(peerIp))
-                {
-                    return new SocialStateResponse
-                    {
-                        Ok = false,
-                        Error = "Игрок @" + targetUsername + " не найден в сети Radmin. Убедитесь, что у друга открыт этот лаунчер в вашей сети Radmin, либо введите " + targetUsername + "@<его_Radmin_IP>."
-                    };
-                }
             }
 
             if (!isLocalOther)
             {
-                // Dual-transport P2P: instant UDP 7779 (bypasses strict TCP firewall) + fast TCP 7778 (2s timeout)
+                // Cloud HTTPS relay (works without Radmin VPN / Tailscale!) + Dual-transport P2P when IP is known
                 string endpoint = action == "add" ? "/api/p2p/friend-request"
                                 : (action == "accept" ? "/api/p2p/friend-accept" : "/api/p2p/friend-remove");
+                string cloudOp = action == "add" ? "req"
+                               : (action == "accept" ? "acc" : "rem");
+
+                PublishCloudFriendEventAsync(targetUsername, cloudOp, meName, meDisplay, LocalRadminIp);
+
+                SocialStateResponse p2pResp = null;
                 if (!string.IsNullOrEmpty(peerIp))
                 {
                     SendUdpP2P(peerIp, endpoint, meName, meDisplay, targetUsername);
-                    var p2pResp = CallRemote(peerIp, endpoint, new Dictionary<string, object>
+                    p2pResp = CallRemote(peerIp, endpoint, new Dictionary<string, object>
                     {
                         { "fromUsername", meName },
                         { "fromDisplayName", meDisplay },
                         { "fromIp", LocalRadminIp },
                         { "targetUsername", targetUsername }
                     });
+                }
 
-                    // Save state locally even if TCP 7778 was blocked by Firewall — UDP 7779 delivers it and auto-retries on heartbeat
-                    lock (_lock)
+                if (action == "add" || action == "accept")
+                    FetchPublicProfileAsync(targetUsername);
+
+                lock (_lock)
+                {
+                    var me = FindUser(meName);
+                    if (me != null)
                     {
-                        var me = FindUser(meName);
-                        if (me != null)
-                        {
-                            string tKey = CleanUsername(targetUsername);
-                            string tName = (p2pResp != null && p2pResp.Ok && !string.IsNullOrEmpty(p2pResp.Username)) ? p2pResp.Username : targetUsername;
+                        string tKey = CleanUsername(targetUsername);
+                        string tName = (p2pResp != null && p2pResp.Ok && !string.IsNullOrEmpty(p2pResp.Username)) ? p2pResp.Username : targetUsername;
+                        if (!string.IsNullOrEmpty(peerIp))
                             me.PeerIps[tKey] = peerIp;
-                            if (p2pResp != null && p2pResp.Ok && !string.IsNullOrEmpty(p2pResp.DisplayName))
-                                me.PeerDisplayNames[tKey] = p2pResp.DisplayName;
-                            else if (_peers.ContainsKey(tKey) && !string.IsNullOrEmpty(_peers[tKey].DisplayName))
-                                me.PeerDisplayNames[tKey] = _peers[tKey].DisplayName;
+                        if (p2pResp != null && p2pResp.Ok && !string.IsNullOrEmpty(p2pResp.DisplayName))
+                            me.PeerDisplayNames[tKey] = p2pResp.DisplayName;
+                        else if (_peers.ContainsKey(tKey) && !string.IsNullOrEmpty(_peers[tKey].DisplayName))
+                            me.PeerDisplayNames[tKey] = _peers[tKey].DisplayName;
 
-                            if (action == "add")
-                            {
-                                if (me.IncomingRequests.Any(r => CleanUsername(r) == tKey))
-                                {
-                                    me.IncomingRequests.RemoveAll(r => CleanUsername(r) == tKey);
-                                    if (!me.Friends.Any(f => CleanUsername(f) == tKey)) me.Friends.Add(tName);
-                                }
-                                else if (!me.Friends.Any(f => CleanUsername(f) == tKey) && !me.OutgoingRequests.Any(r => CleanUsername(r) == tKey))
-                                {
-                                    me.OutgoingRequests.Add(tName);
-                                }
-                            }
-                            else if (action == "accept")
+                        if (action == "add")
+                        {
+                            if (me.IncomingRequests.Any(r => CleanUsername(r) == tKey))
                             {
                                 me.IncomingRequests.RemoveAll(r => CleanUsername(r) == tKey);
                                 if (!me.Friends.Any(f => CleanUsername(f) == tKey)) me.Friends.Add(tName);
                             }
-                            else
+                            else if (!me.Friends.Any(f => CleanUsername(f) == tKey) && !me.OutgoingRequests.Any(r => CleanUsername(r) == tKey))
                             {
-                                me.Friends.RemoveAll(f => CleanUsername(f) == tKey);
-                                me.IncomingRequests.RemoveAll(r => CleanUsername(r) == tKey);
-                                me.OutgoingRequests.RemoveAll(r => CleanUsername(r) == tKey);
+                                me.OutgoingRequests.Add(tName);
                             }
-                            Save();
-                            return BuildStateLocked(me);
                         }
-                    }
-                }
-                else
-                {
-                    // Local-only removal/decline when peer is offline
-                    lock (_lock)
-                    {
-                        var me = FindUser(meName);
-                        if (me != null)
+                        else if (action == "accept")
                         {
-                            string tKey = CleanUsername(targetUsername);
+                            me.IncomingRequests.RemoveAll(r => CleanUsername(r) == tKey);
+                            if (!me.Friends.Any(f => CleanUsername(f) == tKey)) me.Friends.Add(tName);
+                        }
+                        else
+                        {
                             me.Friends.RemoveAll(f => CleanUsername(f) == tKey);
                             me.IncomingRequests.RemoveAll(r => CleanUsername(r) == tKey);
                             me.OutgoingRequests.RemoveAll(r => CleanUsername(r) == tKey);
-                            Save();
-                            return BuildStateLocked(me);
                         }
+                        Save();
+                        return BuildStateLocked(me);
                     }
                 }
             }
