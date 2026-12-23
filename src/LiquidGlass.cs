@@ -265,6 +265,12 @@ namespace ReVIvedRadmin
         public static void ApplyGlassToControl(Control ctrl)
         {
             if (ctrl == null || ctrl.Template == null || ctrl.ActualWidth < 1 || ctrl.ActualHeight < 1) return;
+            if (ctrl is CheckBox && !(ctrl is RadioButton))
+            {
+                var sw = ctrl.Template.FindName("PART_LiquidSwitch", ctrl) as LiquidSwitchSurface;
+                if (sw != null) sw.SyncShaderMode();
+                return;
+            }
             if (ctrl is Slider)
             {
                 var surf = ctrl.Template.FindName("PART_LiquidSurface", ctrl) as LiquidSliderSurface;
@@ -467,7 +473,91 @@ namespace ReVIvedRadmin
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                     xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
 
-    <!-- LIQUID GLASS CHECKBOX (iOS-style pill toggle with moving refracting glass droplet) -->
+    <!-- UNIFIED LIQUID GLASS v5 BUTTON (replaces all action & window buttons with v5 specular glass + iOS spring press; preserves GlassNav) -->
+    <Style TargetType='Button'>
+        <Setter Property='Foreground' Value='#FFF7EB'/>
+        <Setter Property='Background' Value='#1D4836'/>
+        <Setter Property='BorderBrush' Value='Transparent'/>
+        <Setter Property='BorderThickness' Value='1'/>
+        <Setter Property='HorizontalContentAlignment' Value='Center'/>
+        <Setter Property='FontWeight' Value='Bold'/>
+        <Setter Property='Cursor' Value='Hand'/>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='Button'>
+                    <Grid x:Name='surface' RenderTransformOrigin='0.5,0.5'>
+                        <Grid.RenderTransform><ScaleTransform ScaleX='1' ScaleY='1'/></Grid.RenderTransform>
+                        <Border x:Name='bd' Background='{TemplateBinding Background}' CornerRadius='18' Opacity='0.78'/>
+                        <Border x:Name='lens' CornerRadius='18' IsHitTestVisible='False'/>
+                        <Border x:Name='gloss' CornerRadius='18' BorderThickness='1.15' IsHitTestVisible='False'>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint='0.15,0' EndPoint='0.85,1'>
+                                    <GradientStop Color='#EBFFFFFF' Offset='0'/>
+                                    <GradientStop Color='#3AD4FFF0' Offset='0.32'/>
+                                    <GradientStop Color='#26A9DFC4' Offset='0.70'/>
+                                    <GradientStop Color='#C8FFF1DD' Offset='1'/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
+                                    <GradientStop Color='#48FFFFFF' Offset='0'/>
+                                    <GradientStop Color='#0CFFFFFF' Offset='0.36'/>
+                                    <GradientStop Color='#0A021810' Offset='0.72'/>
+                                    <GradientStop Color='#2C9FFFD6' Offset='1'/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name='reflection' IsHitTestVisible='False' CornerRadius='18' Opacity='0'/>
+                        <Border x:Name='state' CornerRadius='18' BorderThickness='{TemplateBinding BorderThickness}' BorderBrush='{TemplateBinding BorderBrush}' Background='Transparent'/>
+                        <Viewbox Margin='{TemplateBinding Padding}' Stretch='Uniform' StretchDirection='DownOnly'
+                                 VerticalAlignment='Center' HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}'>
+                            <ContentPresenter/>
+                        </Viewbox>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='Tag' Value='GlassNav'>
+                            <Setter TargetName='gloss' Property='Visibility' Value='Collapsed'/>
+                            <Setter TargetName='lens' Property='Visibility' Value='Collapsed'/>
+                            <Setter TargetName='reflection' Property='Visibility' Value='Collapsed'/>
+                            <Setter TargetName='state' Property='Visibility' Value='Collapsed'/>
+                            <Setter TargetName='bd' Property='Background' Value='Transparent'/>
+                        </Trigger>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='state' Property='Background' Value='#26FFFFFF'/>
+                        </Trigger>
+                        <Trigger Property='IsKeyboardFocused' Value='True'>
+                            <Setter TargetName='state' Property='BorderBrush' Value='#AA64EDAB'/>
+                        </Trigger>
+                        <Trigger Property='IsPressed' Value='True'>
+                            <Setter TargetName='state' Property='Background' Value='#26000000'/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='0.94' Duration='0:0:0.075'/>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='0.94' Duration='0:0:0.075'/>
+                                </Storyboard></BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard><Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.23'>
+                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.23'>
+                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard></BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property='IsEnabled' Value='False'>
+                            <Setter TargetName='surface' Property='Opacity' Value='0.45'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- UNIFIED LIQUID GLASS v5 CHECKBOX (uses exact same ps_2_0 optical capsule shader as Slider) -->
     <Style TargetType='CheckBox'>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Cursor' Value='Hand'/>
@@ -476,107 +566,12 @@ namespace ReVIvedRadmin
             <Setter.Value>
                 <ControlTemplate TargetType='CheckBox'>
                     <DockPanel VerticalAlignment='Center' Background='Transparent'>
-                        <Grid x:Name='trackRoot' Width='46' Height='26' Margin='0,0,10,0' VerticalAlignment='Center' RenderTransformOrigin='0.5,0.5'>
-                            <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
-                            <Border x:Name='trackBg' CornerRadius='13' Background='#55123226' BorderThickness='1'>
-                                <Border.BorderBrush>
-                                    <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
-                                        <GradientStop Color='#85FFFFFF' Offset='0'/>
-                                        <GradientStop Color='#2664EDAB' Offset='0.5'/>
-                                        <GradientStop Color='#58A9DFC4' Offset='1'/>
-                                    </LinearGradientBrush>
-                                </Border.BorderBrush>
-                            </Border>
-                            <Border x:Name='trackInner' CornerRadius='13' Margin='1' IsHitTestVisible='False'>
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
-                                        <GradientStop Color='#28FFFFFF' Offset='0'/>
-                                        <GradientStop Color='#04FFFFFF' Offset='0.45'/>
-                                        <GradientStop Color='#18000000' Offset='1'/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-                            <Grid x:Name='lgKnob' Width='22' Height='20' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='2,0,0,0' RenderTransformOrigin='0.5,0.5'>
-                                <Grid.RenderTransform>
-                                    <TransformGroup>
-                                        <ScaleTransform x:Name='lgKnobScale' ScaleX='1' ScaleY='1'/>
-                                        <TranslateTransform x:Name='lgKnobMove' X='0' Y='0'/>
-                                    </TransformGroup>
-                                </Grid.RenderTransform>
-                                <Border x:Name='lgLens' CornerRadius='10' Background='#CCFFFFFF' IsHitTestVisible='False'/>
-                                <Border CornerRadius='10' BorderThickness='1' IsHitTestVisible='False'>
-                                    <Border.BorderBrush>
-                                        <LinearGradientBrush StartPoint='0.15,0' EndPoint='0.85,1'>
-                                            <GradientStop Color='#F5FFFFFF' Offset='0'/>
-                                            <GradientStop Color='#55D4FFF0' Offset='0.5'/>
-                                            <GradientStop Color='#C8FFFFFF' Offset='1'/>
-                                        </LinearGradientBrush>
-                                    </Border.BorderBrush>
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
-                                            <GradientStop Color='#E8FFFFFF' Offset='0'/>
-                                            <GradientStop Color='#A8E8FFF5' Offset='0.55'/>
-                                            <GradientStop Color='#CCE0FFF1' Offset='1'/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                            </Grid>
-                        </Grid>
+                        <local:LiquidSwitchSurface x:Name='PART_LiquidSwitch' VerticalAlignment='Center'/>
                         <ContentPresenter VerticalAlignment='Center' RecognizesAccessKey='True'/>
                     </DockPanel>
                     <ControlTemplate.Triggers>
-                        <Trigger Property='IsChecked' Value='True'>
-                            <Setter TargetName='trackBg' Property='Background' Value='#CC34C98A'/>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard><Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)' To='20' Duration='0:0:0.26'>
-                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.28'/></DoubleAnimation.EasingFunction>
-                                    </DoubleAnimation>
-                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)'>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.09' Value='1.24'/>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.26' Value='1.0'><EasingDoubleKeyFrame.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
-                                    </DoubleAnimationUsingKeyFrames>
-                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)'>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.09' Value='0.88'/>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.26' Value='1.0'><EasingDoubleKeyFrame.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
-                                    </DoubleAnimationUsingKeyFrames>
-                                </Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard><Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)' To='0' Duration='0:0:0.26'>
-                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.28'/></DoubleAnimation.EasingFunction>
-                                    </DoubleAnimation>
-                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)'>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.09' Value='1.24'/>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.26' Value='1.0'><EasingDoubleKeyFrame.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
-                                    </DoubleAnimationUsingKeyFrames>
-                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetName='lgKnob' Storyboard.TargetProperty='(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)'>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.09' Value='0.88'/>
-                                        <EasingDoubleKeyFrame KeyTime='0:0:0.26' Value='1.0'><EasingDoubleKeyFrame.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
-                                    </DoubleAnimationUsingKeyFrames>
-                                </Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
-                        </Trigger>
-                        <Trigger Property='IsMouseOver' Value='True'>
-                            <Setter TargetName='trackInner' Property='Opacity' Value='1.0'/>
-                        </Trigger>
-                        <Trigger Property='IsPressed' Value='True'>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard><Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName='trackRoot' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='0.95' Duration='0:0:0.07'/>
-                                    <DoubleAnimation Storyboard.TargetName='trackRoot' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='0.95' Duration='0:0:0.07'/>
-                                </Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard><Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName='trackRoot' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.18'/>
-                                    <DoubleAnimation Storyboard.TargetName='trackRoot' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.18'/>
-                                </Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
-                        </Trigger>
                         <Trigger Property='IsEnabled' Value='False'>
-                            <Setter TargetName='trackRoot' Property='Opacity' Value='0.42'/>
+                            <Setter TargetName='PART_LiquidSwitch' Property='Opacity' Value='0.42'/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

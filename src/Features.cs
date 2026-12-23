@@ -958,6 +958,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.4.0",
+                    Date = "2026-12-23",
+                    Summary = "Единый Liquid Glass v5 для всех кнопок, переключателей и ползунков",
+                    Details = "• Все кнопки, переключатели (CheckBox) и ползунки (Slider) переведены на единую оптику и физику Liquid Glass v5 (шейдер ps_2_0, упругое iOS-сжатие и пружинный возврат BackEase, прозрачная преломляющая капля при нажатии и чёткий лёгкий fallback)"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.3.0",
                     Date = "2026-12-23",
                     Summary = "Liquid Glass v5 — оптический ползунок (ps_3_0), жест верхнего селектора и облегчённый fallback",

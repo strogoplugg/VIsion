@@ -666,4 +666,270 @@ namespace ReVIvedRadmin
 
         private static double Clamp(double x, double lo, double hi) { return x < lo ? lo : (x > hi ? hi : x); }
     }
+
+    /// <summary>
+    /// Unified Liquid Glass v5 Toggle Switch (CheckBox) using the EXACT same ps_2_0 optical capsule shader
+    /// as LiquidSliderSurface:
+    /// - Idle: opaque pearl-white capsule (28x22, radius h/2) on emerald/gray pill track (track hidden behind capsule)
+    /// - Pressed/toggling: scales up ~16%, morphs into transparent refracting optical glass showing the real track beneath,
+    ///   glides smoothly with elastic stretch, and returns to opaque pearl-white on release.
+    /// - Respects LowEffectsMode and SystemParameters.ClientAreaAnimation.
+    /// </summary>
+    public sealed class LiquidSwitchSurface : FrameworkElement
+    {
+        private const double TrackW = 52.0;
+        private const double TrackH = 28.0;
+        private const double BaseThumbW = 28.0;
+        private const double BaseThumbH = 22.0;
+        private const double PadX = 8.0;
+        private const double PadY = 6.0;
+
+        private CheckBox _owner;
+        private LiquidSliderCapsuleEffect _shader;
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private bool _renderingHooked;
+        private bool _held;
+        private bool _usingFallback;
+
+        private double _pos; // 0 = OFF, 1 = ON
+        private double _posTarget;
+        private double _clarity, _clearFrom, _clearTo, _clearAtMs;
+        private double _pressure, _stretch, _spring, _lastTickMs;
+
+        public LiquidSwitchSurface()
+        {
+            Width = TrackW + PadX * 2.0;
+            Height = TrackH + PadY * 2.0;
+            Margin = new Thickness(-PadX, -PadY, 10 - PadX, -PadY);
+            SnapsToDevicePixels = false;
+            IsHitTestVisible = false;
+
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private bool IsReducedMotion()
+        {
+            return LiquidGlassEngine.LowEffectsMode || !SystemParameters.ClientAreaAnimation;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            _owner = TemplatedParent as CheckBox;
+            if (_owner == null)
+            {
+                for (DependencyObject p = VisualTreeHelper.GetParent(this); p != null; p = VisualTreeHelper.GetParent(p))
+                {
+                    if (p is CheckBox) { _owner = (CheckBox)p; break; }
+                }
+            }
+            if (_owner == null) return;
+
+            _owner.Checked -= OnCheckedChanged;
+            _owner.Unchecked -= OnCheckedChanged;
+            _owner.Checked += OnCheckedChanged;
+            _owner.Unchecked += OnCheckedChanged;
+            _owner.PreviewMouseLeftButtonDown -= OnOwnerDown;
+            _owner.PreviewMouseLeftButtonDown += OnOwnerDown;
+            _owner.PreviewMouseLeftButtonUp -= OnOwnerUp;
+            _owner.PreviewMouseLeftButtonUp += OnOwnerUp;
+            _owner.LostMouseCapture -= OnOwnerCancel;
+            _owner.LostMouseCapture += OnOwnerCancel;
+
+            _pos = _posTarget = (_owner.IsChecked == true ? 1.0 : 0.0);
+            _clarity = _clearFrom = _clearTo = 0.0;
+            _pressure = _stretch = _spring = 0.0;
+            SyncShaderMode();
+            UpdateVisual();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            StopRendering();
+            if (_owner != null)
+            {
+                _owner.Checked -= OnCheckedChanged;
+                _owner.Unchecked -= OnCheckedChanged;
+                _owner.PreviewMouseLeftButtonDown -= OnOwnerDown;
+                _owner.PreviewMouseLeftButtonUp -= OnOwnerUp;
+                _owner.LostMouseCapture -= OnOwnerCancel;
+            }
+        }
+
+        public void SyncShaderMode()
+        {
+            bool wantShader = !LiquidGlassEngine.LowEffectsMode && LiquidSliderCapsuleEffect.IsShaderAvailable;
+            _usingFallback = !wantShader;
+            if (wantShader)
+            {
+                if (_shader == null) _shader = new LiquidSliderCapsuleEffect();
+                if (!ReferenceEquals(Effect, _shader)) Effect = _shader;
+            }
+            else if (Effect != null)
+            {
+                Effect = null;
+            }
+            UpdateVisual();
+        }
+
+        private void OnOwnerDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_owner == null || !_owner.IsEnabled) return;
+            _held = true;
+            SetClarityGoal(1.0);
+            StartRendering();
+        }
+
+        private void OnOwnerUp(object sender, MouseButtonEventArgs e)
+        {
+            _held = false;
+            SetClarityGoal(0.0);
+            StartRendering();
+        }
+
+        private void OnOwnerCancel(object sender, MouseEventArgs e)
+        {
+            _held = false;
+            SetClarityGoal(0.0);
+            StartRendering();
+        }
+
+        private void OnCheckedChanged(object sender, RoutedEventArgs e)
+        {
+            if (_owner == null) return;
+            _posTarget = _owner.IsChecked == true ? 1.0 : 0.0;
+            if (IsReducedMotion())
+            {
+                _pos = _posTarget;
+                _clarity = _held ? 1.0 : 0.0;
+                _pressure = _held ? 1.0 : 0.0;
+                _stretch = _spring = 0.0;
+                UpdateVisual();
+                return;
+            }
+            _spring += 9.5; // gentle liquid droplet elongation impulse during switch glide
+            StartRendering();
+        }
+
+        private void SetClarityGoal(double goal)
+        {
+            if (Math.Abs(goal - _clearTo) < 0.0001) return;
+            _clearFrom = _clarity;
+            _clearTo = goal;
+            _clearAtMs = _clock.Elapsed.TotalMilliseconds;
+            if (IsReducedMotion()) { _clarity = goal; _pressure = goal; }
+        }
+
+        private void StartRendering()
+        {
+            if (LiquidGlassEngine.IsWindowPaused) { UpdateVisual(); return; }
+            if (!_renderingHooked)
+            {
+                _lastTickMs = _clock.Elapsed.TotalMilliseconds;
+                CompositionTarget.Rendering += OnTick;
+                _renderingHooked = true;
+            }
+        }
+
+        private void StopRendering()
+        {
+            if (_renderingHooked)
+            {
+                CompositionTarget.Rendering -= OnTick;
+                _renderingHooked = false;
+            }
+        }
+
+        private void OnTick(object sender, EventArgs e)
+        {
+            double now = _clock.Elapsed.TotalMilliseconds;
+            double dt = Math.Max(0.001, Math.Min(0.04, (now - _lastTickMs) / 1000.0));
+            _lastTickMs = now;
+
+            bool quiet = IsReducedMotion();
+            if (quiet)
+            {
+                _pos = _posTarget;
+                _clarity = _clearTo;
+                _pressure = _held ? 1.0 : 0.0;
+                _stretch = _spring = 0.0;
+                UpdateVisual();
+                StopRendering();
+                return;
+            }
+
+            // Smooth exponential glide of switch position
+            _pos += (_posTarget - _pos) * (1.0 - Math.Exp(-dt * 18.0));
+            if (Math.Abs(_posTarget - _pos) < 0.002) _pos = _posTarget;
+
+            // Clarity crossfade (110ms -> glass, 165ms -> opaque pearl)
+            if (Math.Abs(_clearFrom - _clearTo) > 0.0001)
+            {
+                double ct = Math.Max(0.0, Math.Min(1.0, (now - _clearAtMs) / (_clearTo > 0.5 ? 110.0 : 165.0)));
+                _clarity = ct >= 1.0 ? _clearTo : (_clearFrom + (_clearTo - _clearFrom) * ct * ct * (3.0 - 2.0 * ct));
+            }
+            else _clarity = _clearTo;
+
+            // Held scale (+16%) & damped stretch spring
+            double targetP = _held ? 1.0 : 0.0;
+            _pressure += (targetP - _pressure) * (1.0 - Math.Exp(-dt * 28.0));
+            _spring += ((0.0 - _stretch) * 420.0 - 26.0 * _spring) * dt;
+            _stretch += _spring * dt;
+
+            bool moving = Math.Abs(_posTarget - _pos) > 0.002 ||
+                          Math.Abs(_clarity - _clearTo) > 0.002 ||
+                          Math.Abs(targetP - _pressure) > 0.002 ||
+                          Math.Abs(_stretch) > 0.003 || Math.Abs(_spring) > 0.02;
+            if (!moving)
+            {
+                _pos = _posTarget; _clarity = _clearTo; _pressure = targetP; _stretch = _spring = 0.0;
+                StopRendering();
+            }
+            UpdateVisual();
+        }
+
+        private void UpdateVisual()
+        {
+            double heldScale = 1.0 + 0.16 * _pressure;
+            double a = (BaseThumbW * 0.5) * heldScale * (1.0 + 0.14 * Math.Max(0.0, _stretch));
+            double b = Math.Min(a, (BaseThumbH * 0.5) * heldScale * (1.0 - 0.06 * Math.Max(0.0, _stretch)));
+            double travelSpan = TrackW - BaseThumbW - 6.0;
+            double cx = PadX + 3.0 + BaseThumbW * 0.5 + travelSpan * _pos;
+            double cy = PadY + TrackH * 0.5;
+
+            if (!_usingFallback && _shader != null)
+            {
+                _shader.UpdateParams(Width, Height, cx, cy, a, b, _pressure, _clarity, 0.0);
+            }
+            InvalidateVisual();
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, Width, Height));
+
+            // Interpolate track color smoothly from dark glass gray (OFF) -> vibrant emerald (ON)
+            byte r = (byte)Math.Round(24 + (52 - 24) * _pos);
+            byte g = (byte)Math.Round(54 + (201 - 54) * _pos);
+            byte bl = (byte)Math.Round(44 + (138 - 44) * _pos);
+            byte al = (byte)Math.Round(175 + (60) * _pos);
+            var trackBrush = new SolidColorBrush(Color.FromArgb(al, r, g, bl));
+            var trackPen = new Pen(new SolidColorBrush(Color.FromArgb(110, 180, 235, 210)), 1.0);
+            dc.DrawRoundedRectangle(trackBrush, trackPen, new Rect(PadX, PadY, TrackW, TrackH), TrackH * 0.5, TrackH * 0.5);
+
+            if (_usingFallback)
+            {
+                double heldScale = 1.0 + 0.16 * _pressure;
+                double a = (BaseThumbW * 0.5) * heldScale;
+                double b = (BaseThumbH * 0.5) * heldScale;
+                double travelSpan = TrackW - BaseThumbW - 6.0;
+                double cx = PadX + 3.0 + BaseThumbW * 0.5 + travelSpan * _pos;
+                double cy = PadY + TrackH * 0.5;
+                byte bodyA = (byte)Math.Round(255.0 * (1.0 - 0.65 * _clarity));
+                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(bodyA, 250, 252, 255)),
+                    new Pen(new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)), 1.2),
+                    new Rect(cx - a, cy - b, a * 2.0, b * 2.0), b, b);
+            }
+        }
+    }
 }
