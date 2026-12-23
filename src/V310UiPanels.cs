@@ -15,8 +15,8 @@ namespace ReVIvedRadmin
     public partial class MainWindow
     {
         private AtomicConfigStore<LauncherConfig> _cfgStore;
-
-
+        private CancellationTokenSource _updateCts;
+        private Button _btnUpdateCancel;
         private Button _btnStreamerFooter;
         private TextBlock _chkSessionBadge;
 

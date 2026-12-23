@@ -558,6 +558,13 @@ namespace ReVIvedRadmin
         // Top Update bar controls
         private TextBlock _updStatusText;
         private Button _btnUpdate;
+        private string _availUpdateVersion = "";
+        private string _availUpdateUrl = "";
+        private string _availUpdateSource = "";
+        private string _availUpdateSha256 = "";
+        private string _availFallbackUrl = "";
+        private string _availFallbackSource = "";
+        private bool _updateBusy;
 
 
         private static SolidColorBrush Hex(string hex)
@@ -690,6 +697,9 @@ namespace ReVIvedRadmin
             _timer.Tick+=(s,e)=>{CloudPoll();if(++ticks211%3==0)UpdateRpc();};
             UpdateRpc();
             _timer.Start();
+            var initUpd = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
+            initUpd.Tick += (s, e) => { initUpd.Stop(); CheckForUpdates(false); };
+            initUpd.Start();
 
             RefreshJoinPingAsync();
 
@@ -2384,10 +2394,27 @@ namespace ReVIvedRadmin
 
             var rightDock = new DockPanel();
             var topDock = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-            _btnUpdate = MakeButton(GT("Релизы на GitHub","GitHub releases","Релізи на GitHub"), BgInput, 200, 32);
-            _btnUpdate.Click += (s, e) => {
-                try { Process.Start(new ProcessStartInfo("https://github.com/" + DefaultUpdateRepo + "/releases"){UseShellExecute=true}); }
-                catch(Exception ex){MessageBox.Show(this,ex.Message,"VIsion");}
+            _btnUpdateCancel = MakeButton(L.T("upd_cancel"), AccentCoral, 98, 32);
+            _btnUpdateCancel.Margin = new Thickness(6, 0, 0, 0);
+            _btnUpdateCancel.Visibility = Visibility.Collapsed;
+            _btnUpdateCancel.Click += (s, e) =>
+            {
+                if (_updateCts != null && !_updateCts.IsCancellationRequested)
+                {
+                    try { _updateCts.Cancel(); } catch { }
+                    _btnUpdateCancel.IsEnabled = false;
+                    _updStatusText.Foreground = AccentWarn;
+                    _updStatusText.Text = "Отмена обновления...";
+                }
+            };
+            DockPanel.SetDock(_btnUpdateCancel, Dock.Right);
+            topDock.Children.Add(_btnUpdateCancel);
+
+            _btnUpdate = MakeButton(L.T("upd_check"), BgInput, 200, 32);
+            _btnUpdate.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_availUpdateUrl)) DownloadAndInstallUpdate();
+                else CheckForUpdates(true);
             };
             DockPanel.SetDock(_btnUpdate, Dock.Right);
             topDock.Children.Add(_btnUpdate);
@@ -7577,12 +7604,430 @@ namespace ReVIvedRadmin
         }
 
         // ---- AUTO-UPDATER (AUTHORIZED HTTPS GITHUB RELEASES ONLY — TRANSACTIONAL) ----
+        private void ShowUpdateAvailable(string ver, string url, string source, string sha256, string fallbackUrl = "", string fallbackSource = "")
+        {
+            if(_availUpdateVersion!=ver)Balloon(L.T("feature211_93")+ver);
+            _availUpdateVersion = ver;
+            _availUpdateUrl = url;
+            _availUpdateSource = source;
+            _availUpdateSha256 = sha256 ?? "";
+            _availFallbackUrl = fallbackUrl ?? "";
+            _availFallbackSource = fallbackSource ?? "";
+            _updStatusText.Foreground = AccentGreen;
+            _updStatusText.Text = L.T("upd_available") + " v" + ver;
+            _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + ver);
+            _btnUpdate.Background = Primary;
+            _btnUpdate.Foreground = BgSidebar;
+            _btnUpdate.IsEnabled = true;
+        }
+
         private string ResolveUpdateRepo()
         {
             string u = (_cfg.UpdateUrl ?? "").Trim();
             if (string.IsNullOrWhiteSpace(u) || u.IndexOf("ReVIved-Radmin", StringComparison.OrdinalIgnoreCase) >= 0)
                 return DefaultUpdateRepo;
             return u;
+        }
+
+        private void CheckForUpdates(bool userInitiated)
+        {
+            if (_updateBusy) return;
+            _updateBusy = true;
+            if (userInitiated)
+            {
+                _updStatusText.Foreground = TextSub;
+                _updStatusText.Text = L.T("upd_checking");
+                _btnUpdate.IsEnabled = false;
+            }
+            string cfgUrl = ResolveUpdateRepo();
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string bestVer = "", bestUrl = "", bestSrc = "", bestSha = "";
+                string fbUrl = "", fbSrc = "";
+                try
+                {
+                    // Authorized HTTPS GitHub Releases ONLY (never accept arbitrary LAN/Radmin P2P EXEs!)
+                    if (!string.IsNullOrWhiteSpace(cfgUrl))
+                    {
+                        ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                        ServicePointManager.Expect100Continue = false;
+                        bool isGithubShort = !cfgUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                                             !cfgUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                                             cfgUrl.Contains("/");
+                        string apiUrl = isGithubShort
+                            ? "https://api.github.com/repos/" + cfgUrl.Trim('/') + "/releases"
+                            : cfgUrl;
+
+                        var req = (HttpWebRequest)WebRequest.Create(apiUrl);
+                        req.UserAgent = "ReVIved-Radmin-Launcher/" + SocialService.AppVersion;
+                        req.Timeout = 12000;
+                        req.ReadWriteTimeout = 12000;
+                        using (var resp = (HttpWebResponse)req.GetResponse())
+                        using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                        {
+                            string rawJson = sr.ReadToEnd();
+                            var parsed = _json.DeserializeObject(rawJson);
+                            var releases = new List<Dictionary<string, object>>();
+                            if (parsed is object[])
+                            {
+                                foreach (var item in (object[])parsed)
+                                    if (item is Dictionary<string, object>) releases.Add((Dictionary<string, object>)item);
+                            }
+                            else if (parsed is Dictionary<string, object>)
+                            {
+                                releases.Add((Dictionary<string, object>)parsed);
+                            }
+
+                            Func<string, string> extractVer = text =>
+                            {
+                                if (string.IsNullOrWhiteSpace(text)) return "";
+                                var m = System.Text.RegularExpressions.Regex.Match(text, @"v?(\d+\.\d+(?:\.\d+)?)");
+                                return m.Success ? m.Groups[1].Value : "";
+                            };
+
+                            foreach (var d in releases)
+                            {
+                                string rVer = "";
+                                string rUrl = "";
+                                string rSha = "";
+                                if (d.ContainsKey("tag_name") || d.ContainsKey("name"))
+                                {
+                                    string tagStr = d.ContainsKey("tag_name") && d["tag_name"] != null ? d["tag_name"].ToString() : "";
+                                    string nameStr = d.ContainsKey("name") && d["name"] != null ? d["name"].ToString() : "";
+                                    rVer = extractVer(tagStr);
+                                    if (string.IsNullOrEmpty(rVer)) rVer = extractVer(nameStr);
+                                    if (d.ContainsKey("assets") && d["assets"] is System.Collections.IEnumerable)
+                                    {
+                                        foreach (var a in (System.Collections.IEnumerable)d["assets"])
+                                        {
+                                            var ad = a as Dictionary<string, object>;
+                                            if (ad == null) continue;
+                                            string aname = ad.ContainsKey("name") && ad["name"] != null ? ad["name"].ToString() : "";
+                                            string adl = ad.ContainsKey("browser_download_url") && ad["browser_download_url"] != null ? ad["browser_download_url"].ToString() : "";
+                                            if (aname.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(adl))
+                                            {
+                                                if (string.IsNullOrEmpty(rUrl) || aname.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                                                    rUrl = adl;
+                                            }
+                                        }
+                                    }
+                                }
+                                else if (d.ContainsKey("version") && d["version"] != null && d.ContainsKey("url") && d["url"] != null)
+                                {
+                                    rVer = extractVer(d["version"].ToString());
+                                    rUrl = d["url"].ToString();
+                                    if (d.ContainsKey("sha256") && d["sha256"] != null) rSha = d["sha256"].ToString();
+                                }
+
+                                bool betterThanBest = string.IsNullOrEmpty(bestVer)
+                                    || SocialService.CompareVersions(rVer, bestVer) > 0;
+                                if (!string.IsNullOrEmpty(rVer) && !string.IsNullOrEmpty(rUrl) &&
+                                    TransactionalUpdater.IsAuthorizedUpdateUrl(rUrl, isGithubShort ? cfgUrl : DefaultUpdateRepo) &&
+                                    SocialService.CompareVersions(rVer, SocialService.AppVersion) > 0 &&
+                                    betterThanBest)
+                                {
+                                    bestVer = rVer; bestUrl = rUrl; bestSrc = "GitHub (HTTPS)"; bestSha = rSha;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _updateBusy = false;
+                    _btnUpdate.IsEnabled = true;
+                    if (!string.IsNullOrEmpty(bestVer) && !string.IsNullOrEmpty(bestUrl))
+                    {
+                        ShowUpdateAvailable(bestVer, bestUrl, bestSrc, bestSha, fbUrl, fbSrc);
+                    }
+                    else if (userInitiated)
+                    {
+                        _updStatusText.Foreground = AccentGreen;
+                        _updStatusText.Text = L.T("upd_uptodate") + " (v" + SocialService.AppVersion + ")";
+                    }
+                }));
+            });
+        }
+
+        private static string ComputeFileSha256(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return "";
+            try
+            {
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (var fs = File.OpenRead(filePath))
+                {
+                    byte[] h = sha.ComputeHash(fs);
+                    var sb = new StringBuilder(h.Length * 2);
+                    foreach (byte b in h) sb.Append(b.ToString("x2"));
+                    return sb.ToString();
+                }
+            }
+            catch { return ""; }
+        }
+
+        private void DownloadAndInstallUpdate()
+        {
+            if (_updateBusy || string.IsNullOrEmpty(_availUpdateUrl)) return;
+            _updateBusy = true;
+            string primaryUrl = _availUpdateUrl;
+            string primarySrc = _availUpdateSource;
+            string fallbackUrl = _availFallbackUrl;
+            string fallbackSrc = _availFallbackSource;
+            string targetVer = _availUpdateVersion;
+            string expectedSha = _availUpdateSha256;
+            string curExe = "";
+            try { curExe = Process.GetCurrentProcess().MainModule.FileName; } catch { }
+            if (string.IsNullOrEmpty(curExe)) { _updateBusy = false; return; }
+
+            // Build ordered download sources (prefer HTTPS/GitHub; keep fallback if primary times out)
+            var sources = new List<Tuple<string, string, string>>();
+            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
+            sources.Add(Tuple.Create(primaryUrl, string.IsNullOrEmpty(primarySrc) ? "GitHub" : primarySrc, expectedSha));
+            if (!string.IsNullOrEmpty(fallbackUrl) && !string.Equals(fallbackUrl, primaryUrl, StringComparison.OrdinalIgnoreCase))
+                sources.Add(Tuple.Create(fallbackUrl, string.IsNullOrEmpty(fallbackSrc) ? "Резерв" : fallbackSrc, ""));
+            if (!sources.Any(s => string.Equals(s.Item1, ghDirect, StringComparison.OrdinalIgnoreCase)))
+                sources.Add(Tuple.Create(ghDirect, "GitHub", ""));
+
+            _updateCts = new CancellationTokenSource();
+            var cancelToken = _updateCts.Token;
+            _btnUpdate.IsEnabled = false;
+            _btnUpdate.Content = ActionCaption("Загрузка v" + targetVer + " (0%)...");
+            if (_btnUpdateCancel != null) { _btnUpdateCancel.Visibility = Visibility.Visible; _btnUpdateCancel.IsEnabled = true; }
+            _updStatusText.Foreground = AccentWarn;
+            _updStatusText.Text = "Проверка манифеста v" + targetVer + " (HTTPS)...";
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string err = null;
+                bool cancelled = false;
+                string downloadedPath = "";
+                bool isSetupPkg = false;
+
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                ServicePointManager.Expect100Continue = false;
+
+                // 1) Transactional delta update via verified update-manifest.json (stages ALL files, checks SHA-256, rolls back on error/cancel)
+                bool deltaDone = false;
+                int deltaUpdatedCount = 0;
+                string installDirRoot = Path.GetDirectoryName(curExe).TrimEnd('\\');
+                string finalTargetExe = Path.Combine(installDirRoot, "VIsion.exe");
+                try
+                {
+                    string repoSlug = ResolveUpdateRepo();
+                    string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
+                    if (!TransactionalUpdater.IsAuthorizedUpdateUrl(manifestUrl, repoSlug))
+                        throw new InvalidOperationException("Недоверенный URL манифеста обновления.");
+
+                    var mreq = (HttpWebRequest)WebRequest.Create(manifestUrl);
+                    mreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                    mreq.AllowAutoRedirect = true;
+                    mreq.CachePolicy = new System.Net.Cache.HttpRequestCachePolicy(System.Net.Cache.HttpRequestCacheLevel.NoCacheNoStore);
+                    mreq.Headers["Cache-Control"] = "no-cache";
+                    mreq.Timeout = 12000;
+                    mreq.ReadWriteTimeout = 12000;
+                    string manifestJson = "";
+                    using (var reg = cancelToken.Register(() => { try { mreq.Abort(); } catch { } }))
+                    using (var mresp = (HttpWebResponse)mreq.GetResponse())
+                    using (var msr = new StreamReader(mresp.GetResponseStream(), Encoding.UTF8))
+                        manifestJson = msr.ReadToEnd();
+
+                    var manifest = TransactionalUpdater.ParseManifestJson(manifestJson);
+                    var txRes = TransactionalUpdater.ApplyManifestTransactionally(
+                        installDirRoot, curExe, _dataDir, repoSlug, manifest, manifestJson, cancelToken,
+                        prog =>
+                        {
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                _updStatusText.Foreground = AccentWarn;
+                                double dlMb = prog.BytesDownloaded / 1048576.0;
+                                double totMb = prog.TotalBytes / 1048576.0;
+                                string sizeStr = prog.TotalBytes > 0
+                                    ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0} МБ", dlMb, totMb)
+                                    : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} МБ", dlMb);
+                                _btnUpdate.Content = ActionCaption(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                    "{0} {1}% ({2})", prog.Stage, prog.Percent, sizeStr));
+                                _updStatusText.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                    "Обновление v{0} · {1} ({2}/{3} {4}) · {5}",
+                                    targetVer, prog.Stage, prog.FileIndex, prog.TotalFiles, prog.CurrentFile, sizeStr);
+                                if (_btnUpdateCancel != null) _btnUpdateCancel.IsEnabled = prog.CanCancel;
+                            }));
+                        });
+
+                    if (txRes.Cancelled)
+                    {
+                        cancelled = true;
+                        err = txRes.Error;
+                    }
+                    else if (txRes.Ok)
+                    {
+                        // If 0 files changed in manifest comparison while a newer version is reported,
+                        // either VIsion.exe on disk is already the newer version (just restart!) or fallback to authorized HTTPS EXE download.
+                        if (txRes.UpdatedFilesCount == 0 && SocialService.CompareVersions(targetVer, SocialService.AppVersion) > 0)
+                        {
+                            bool diskAlreadyNewer = false;
+                            try
+                            {
+                                if (File.Exists(finalTargetExe))
+                                {
+                                    var fvi = FileVersionInfo.GetVersionInfo(finalTargetExe);
+                                    if (!string.IsNullOrWhiteSpace(fvi.ProductVersion) &&
+                                        SocialService.CompareVersions(fvi.ProductVersion, SocialService.AppVersion) > 0)
+                                        diskAlreadyNewer = true;
+                                }
+                            }
+                            catch { }
+
+                            if (diskAlreadyNewer)
+                            {
+                                string stagedCopy = Path.Combine(installDirRoot, "VIsion.exe.new");
+                                File.Copy(finalTargetExe, stagedCopy, true);
+                                downloadedPath = stagedCopy;
+                                isSetupPkg = false;
+                                deltaDone = true;
+                                deltaUpdatedCount = 1;
+                            }
+                            else
+                            {
+                                // Authorized HTTPS direct download fallback (VIsion.exe from GitHub Release)
+                                string directExeUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/VIsion.exe";
+                                string dstNew = Path.Combine(installDirRoot, "VIsion.exe.new");
+                                TransactionalUpdater.DownloadAuthorizedExecutable(directExeUrl, dstNew, repoSlug, cancelToken, (r, t) =>
+                                {
+                                    Dispatcher.BeginInvoke(new Action(() =>
+                                    {
+                                        int pct = t > 0 ? (int)Math.Min(99, (r * 100L) / t) : 50;
+                                        string sz = t > 0
+                                            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0} МБ", r / 1048576.0, t / 1048576.0)
+                                            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} МБ", r / 1048576.0);
+                                        _btnUpdate.Content = ActionCaption("Загрузка " + pct + "% (" + sz + ")");
+                                        _updStatusText.Text = "Скачивание VIsion.exe v" + targetVer + " (" + sz + ")...";
+                                    }));
+                                });
+                                downloadedPath = dstNew;
+                                isSetupPkg = false;
+                                deltaDone = true;
+                                deltaUpdatedCount = 1;
+                            }
+                        }
+                        else
+                        {
+                            deltaDone = true;
+                            deltaUpdatedCount = txRes.UpdatedFilesCount;
+                            downloadedPath = txRes.StagedMainExePath ?? "";
+                            isSetupPkg = false;
+                        }
+                    }
+                    else
+                    {
+                        err = txRes.Error;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    err = "Обновление отменено пользователем.";
+                }
+                catch (Exception ex)
+                {
+                    err = ex.Message;
+                    StructuredLogger.Error("Updater", "Transactional update failed", ex);
+                }
+
+                string newExe = downloadedPath;
+                bool wasDeltaOnlyAssets = deltaDone && string.IsNullOrEmpty(newExe);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_btnUpdateCancel != null) _btnUpdateCancel.Visibility = Visibility.Collapsed;
+                    try { if (_updateCts != null) { _updateCts.Dispose(); _updateCts = null; } } catch { }
+
+                    if (cancelled)
+                    {
+                        _updateBusy = false;
+                        _btnUpdate.IsEnabled = true;
+                        _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + targetVer);
+                        _updStatusText.Foreground = AccentWarn;
+                        _updStatusText.Text = "Обновление отменено. Текущая версия v" + SocialService.AppVersion + " сохранена.";
+                        return;
+                    }
+                    if (wasDeltaOnlyAssets)
+                    {
+                        _updateBusy = false;
+                        _availUpdateUrl = "";
+                        _availUpdateVersion = "";
+                        _btnUpdate.IsEnabled = true;
+                        _btnUpdate.Content = ActionCaption(L.T("upd_check"));
+                        _btnUpdate.Background = BgInput;
+                        _btnUpdate.Foreground = TextMain;
+                        _updStatusText.Foreground = AccentGreen;
+                        _updStatusText.Text = deltaUpdatedCount > 0
+                            ? ("Обновлено файлов: " + deltaUpdatedCount + " (v" + targetVer + ")")
+                            : (L.T("upd_uptodate") + " (v" + SocialService.AppVersion + ")");
+                        return;
+                    }
+                    if (err != null || string.IsNullOrEmpty(newExe))
+                    {
+                        _updateBusy = false;
+                        _btnUpdate.IsEnabled = true;
+                        _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + targetVer);
+                        _updStatusText.Foreground = AccentCoral;
+                        _updStatusText.Text = "Ошибка обновления (выполнен откат): " + (err ?? "не удалось скачать обновление");
+                        return;
+                    }
+
+                    _updStatusText.Foreground = AccentGreen;
+                    _updStatusText.Text = "Установка v" + targetVer + " и перезапуск...";
+                    try
+                    {
+                        // Always preserve a working backup of the current launcher before updating
+                        UpdateHistoryManager.SaveVersionBackup(_dataDir, curExe, SocialService.AppVersion);
+                        _social.StopHub();
+                        if (isSetupPkg)
+                        {
+                            string installDir = Path.GetDirectoryName(curExe).TrimEnd('\\');
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = newExe,
+                                Arguments = "/silent /dir=\"" + installDir + "\"",
+                                UseShellExecute = false
+                            });
+                        }
+                        else
+                        {
+                            string batPath = Path.Combine(_dataDir, "apply-update.cmd");
+                            string targetExe = finalTargetExe;
+                            string cleanOld = !string.Equals(curExe, targetExe, StringComparison.OrdinalIgnoreCase)
+                                ? ("del /f /q \"" + curExe + "\" >nul 2>&1\r\n")
+                                : "";
+                            string bat = "@echo off\r\n" +
+                                         "ping 127.0.0.1 -n 2 >nul\r\n" +
+                                         "move /y \"" + newExe + "\" \"" + targetExe + "\" >nul\r\n" +
+                                         cleanOld +
+                                         "start \"\" \"" + targetExe + "\"\r\n" +
+                                         "del \"%~f0\" >nul 2>&1\r\n";
+                            File.WriteAllText(batPath, bat, Encoding.Default);
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = "cmd.exe",
+                                Arguments = "/c \"" + batPath + "\"",
+                                UseShellExecute = false,
+                                CreateNoWindow = true
+                            });
+                        }
+                        exiting=true; Application.Current.Shutdown();
+                    }
+                    catch (Exception ex2)
+                    {
+                        _updateBusy = false;
+                        _btnUpdate.IsEnabled = true;
+                        _updStatusText.Foreground = AccentCoral;
+                        _updStatusText.Text = "Не удалось перезапустить: " + ex2.Message;
+                    }
+                }));
+            });
         }
 
         // ---- PAGE 6: SPLIT SCREEN (FRIENDZONE CO-OP LAUNCHER) ----
