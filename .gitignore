@@ -13,3 +13,5 @@ ReVIved-Radmin-Setup.exe
 .github-token
 
 native/vision_core/target/
+
+target/
