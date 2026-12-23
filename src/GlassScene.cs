@@ -105,7 +105,7 @@ namespace ReVIvedRadmin
                 list.IsHitTestVisible=open && t>.88;
                 slide.Y=136*(1-t);
             };
-            var timer=new DispatcherTimer(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(16)};
+            var timer=new DispatcherTimer(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(RustCore.TargetFrameMs)};
             Action stop=()=>{
                 timer.Stop();
                 watch.Reset();
@@ -199,7 +199,7 @@ namespace ReVIvedRadmin
             };
 
             var clock=Stopwatch.StartNew();
-            var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(16)};
+            var timer=new DispatcherTimer(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(RustCore.TargetFrameMs)};
             double x=.5,y=.5,tx=x,ty=y,pill=0,square=1,stretch=0;
             int shape=0;
             bool auto=false,drag=false,full=false;

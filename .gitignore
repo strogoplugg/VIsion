@@ -11,3 +11,5 @@ ReVIved-Radmin-Setup.exe
 *.log
 *.pdb
 .github-token
+
+native/vision_core/target/

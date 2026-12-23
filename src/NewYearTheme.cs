@@ -43,6 +43,8 @@ namespace ReVIvedRadmin
         private int _snowShakeFrames;
         private Canvas _garlandCanvas;
         private readonly List<SnowFlakeItem> _snowFlakes = new List<SnowFlakeItem>();
+        private SnowFlakeState[] _rustFlakes;
+        private ulong _rustSnowSeed = 0x517CC1B727220A95UL;
         private readonly List<SnowBurstParticle> _snowBurst = new List<SnowBurstParticle>();
         private readonly List<Ellipse> _garlandBulbs = new List<Ellipse>();
         private readonly Random _nyRng = new Random();
@@ -542,6 +544,23 @@ namespace ReVIvedRadmin
                 _snowCanvas.Children.Add(el);
                 _snowFlakes.Add(item);
             }
+
+            _rustFlakes = new SnowFlakeState[_snowFlakes.Count];
+            for (int i = 0; i < _snowFlakes.Count; i++)
+            {
+                var f = _snowFlakes[i];
+                _rustFlakes[i] = new SnowFlakeState
+                {
+                    X = f.X,
+                    Y = f.Y,
+                    Radius = f.Size,
+                    SpeedY = f.SpeedY * 30.0,
+                    SwayAmp = f.DriftAmp * 30.0,
+                    SwayFreq = f.PhaseSpeed * 30.0,
+                    Phase = f.Phase,
+                    DriftX = 0.0
+                };
+            }
         }
 
         private void TickNewYearEffects(double dtMs)
@@ -562,6 +581,36 @@ namespace ReVIvedRadmin
                     double maxDrift = snowMode == "snowy" ? 40.0 : (snowMode == "blizzard" ? 38.0 : 34.0);
                     double addMult = snowMode == "blizzard" ? 1.35 : (snowMode == "snowy" ? 1.55 : 1.0);
 
+                    bool steppedRust = false;
+                    if (_rustFlakes != null && _rustFlakes.Length == _snowFlakes.Count && _rustFlakes.Length > 0)
+                    {
+                        double windPxPerSec = windX * 30.0;
+                        for (int i = 0; i < _rustFlakes.Length; i++)
+                            _rustFlakes[i].DriftX = windPxPerSec;
+
+                        bool rustDriftDirty;
+                        steppedRust = RustCore.StepSnow(
+                            _rustFlakes, _rustFlakes.Length,
+                            _snowBins, _snowBins != null ? _snowBins.Length : 0,
+                            w, h, dtMs * 0.001, _nyTimeSec,
+                            maxDrift, 0.72 * addMult, ref _rustSnowSeed,
+                            out rustDriftDirty);
+
+                        if (steppedRust)
+                        {
+                            if (rustDriftDirty) _nyDriftDirty = true;
+                            for (int i = 0; i < _snowFlakes.Count; i++)
+                            {
+                                var f = _snowFlakes[i];
+                                f.X = _rustFlakes[i].X;
+                                f.Y = _rustFlakes[i].Y;
+                                f.Transform.X = f.X;
+                                f.Transform.Y = f.Y;
+                            }
+                        }
+                    }
+
+                    if (!steppedRust)
                     for (int i = 0; i < _snowFlakes.Count; i++)
                     {
                         var f = _snowFlakes[i];

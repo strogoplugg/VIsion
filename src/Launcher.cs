@@ -652,6 +652,7 @@ namespace ReVIvedRadmin
             Foreground = TextMain;
             FontFamily = RoundFont;
             FontSize = 13;
+            RustCore.Initialize();
             UseLayoutRounding = true;
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
@@ -705,133 +706,245 @@ namespace ReVIvedRadmin
 
         private sealed class RainIntro : FrameworkElement
         {
-            private const double DurationSeconds=1.90;
-            private readonly System.Diagnostics.Stopwatch watch=new System.Diagnostics.Stopwatch();
+            private const double DurationSeconds = 1.90;
+            private const int StreakCount = 190;
+            private const int BeadCount = 30;
+            private readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
             private readonly Grid host;
             private readonly ImageBrush coast;
-            private readonly DispatcherTimer deadline=new DispatcherTimer();
-            private readonly Geometry logo=Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z");
-            private readonly LinearGradientBrush ink=new LinearGradientBrush(Color.FromRgb(255,229,152),Color.FromRgb(255,71,114),new Point(),new Point(.28,1));
-            private readonly RadialGradientBrush water=new RadialGradientBrush();
-            private readonly Pen[] streaks=new Pen[4];
-            private readonly double[,] rain=new double[190,4];
+            private readonly DispatcherTimer deadline = new DispatcherTimer();
+            private readonly DispatcherTimer pace120 = new DispatcherTimer(DispatcherPriority.Render);
+            private readonly Geometry logo = Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z");
+            private readonly Brush bgBrush = Hex("#04181D");
+            private readonly RadialGradientBrush vignetteBrush;
+            private readonly LinearGradientBrush ink = new LinearGradientBrush(Color.FromRgb(255, 229, 152), Color.FromRgb(255, 71, 114), new Point(), new Point(.28, 1));
+            private readonly RadialGradientBrush water = new RadialGradientBrush();
+            private readonly Pen[] streaks = new Pen[4];
+            private readonly Pen beadRimPen;
+            private readonly Pen[] ripplePens0 = new Pen[33];
+            private readonly Pen[] ripplePens1 = new Pen[33];
+            private readonly Pen[] ripplePens2 = new Pen[33];
+            private readonly Pen[] logoRingPens = new Pen[33];
+            private readonly double[] rainSeeds = new double[StreakCount * 4];
+            private readonly RainStreakOut[] streaksOut = new RainStreakOut[StreakCount];
+            private readonly RainBeadOut[] beadsOut = new RainBeadOut[BeadCount];
             private double time;
             private bool done;
             private Window owner;
-            public RainIntro(Grid parent,ImageSource image)
+
+            public RainIntro(Grid parent, ImageSource image)
             {
-                host=parent;ClipToBounds=true;Panel.SetZIndex(this,int.MaxValue);
-                if(image!=null)coast=new ImageBrush(image){Stretch=Stretch.UniformToFill,AlignmentX=AlignmentX.Left};
-                ink.GradientStops.Add(new GradientStop(Color.FromRgb(255,150,102),.48));ink.Freeze();
-                water.GradientOrigin=new Point(.34,.18);
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(183,181,255,255),0));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(155,12,90,103),.42));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(210,5,37,50),.79));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(220,112,238,221),.96));
-                water.GradientStops.Add(new GradientStop(Colors.White,1));water.Freeze();
-                var random=new Random(341);
-                for(int j=0;j<4;j++){
-                    streaks[j]=new Pen(new LinearGradientBrush(Colors.Transparent,Color.FromArgb((byte)(40+j*23),190,244,248),90),.7+.4*j);
+                RustCore.Initialize();
+                host = parent; ClipToBounds = true; Panel.SetZIndex(this, int.MaxValue);
+                if (image != null)
+                {
+                    coast = new ImageBrush(image) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left };
+                    coast.Freeze();
+                }
+                vignetteBrush = new RadialGradientBrush(Color.FromArgb(105, 4, 116, 119), Color.FromArgb(241, 2, 14, 22)) { RadiusX = .72, RadiusY = .69 };
+                vignetteBrush.Freeze();
+                ink.GradientStops.Add(new GradientStop(Color.FromRgb(255, 150, 102), .48)); ink.Freeze();
+                water.GradientOrigin = new Point(.34, .18);
+                water.GradientStops.Add(new GradientStop(Color.FromArgb(183, 181, 255, 255), 0));
+                water.GradientStops.Add(new GradientStop(Color.FromArgb(155, 12, 90, 103), .42));
+                water.GradientStops.Add(new GradientStop(Color.FromArgb(210, 5, 37, 50), .79));
+                water.GradientStops.Add(new GradientStop(Color.FromArgb(220, 112, 238, 221), .96));
+                water.GradientStops.Add(new GradientStop(Colors.White, 1)); water.Freeze();
+                beadRimPen = MakeFrozenLightPen(0.8, 1.1);
+                for (int q = 0; q <= 32; q++)
+                {
+                    double a = q / 32.0;
+                    ripplePens0[q] = MakeFrozenLightPen(a, 1.4);
+                    ripplePens1[q] = MakeFrozenLightPen(a, 2.1);
+                    ripplePens2[q] = MakeFrozenLightPen(a, 2.8);
+                    logoRingPens[q] = MakeFrozenLightPen(a, 5.0);
+                }
+                var random = new Random(341);
+                for (int j = 0; j < 4; j++)
+                {
+                    var b = new LinearGradientBrush(Colors.Transparent, Color.FromArgb((byte)(40 + j * 23), 190, 244, 248), 90);
+                    b.Freeze();
+                    streaks[j] = new Pen(b, .7 + .4 * j);
                     streaks[j].Freeze();
                 }
-                for(int k=0;k<190;k++)for(int j=0;j<4;j++)rain[k,j]=random.NextDouble();
-                Loaded+=Start;
-                Unloaded+=(o,e)=>Finish();
-                MouseLeftButtonDown+=(o,e)=>{e.Handled=true;Finish();};
-                deadline.Interval=TimeSpan.FromSeconds(DurationSeconds);
-                deadline.Tick+=(o,e)=>Finish();
+                for (int k = 0; k < StreakCount; k++)
+                    for (int j = 0; j < 4; j++)
+                        rainSeeds[k * 4 + j] = random.NextDouble();
+                Loaded += Start;
+                Unloaded += (o, e) => Finish();
+                MouseLeftButtonDown += (o, e) => { e.Handled = true; Finish(); };
+                deadline.Interval = TimeSpan.FromSeconds(DurationSeconds);
+                deadline.Tick += (o, e) => Finish();
+                pace120.Interval = TimeSpan.FromMilliseconds(RustCore.TargetFrameMs);
+                pace120.Tick += Tick;
             }
-            private void Start(object sender,RoutedEventArgs e)
+
+            private static Pen MakeFrozenLightPen(double alpha, double width)
             {
-                if(done || watch.IsRunning)return;
-                watch.Start();deadline.Start();
-                CompositionTarget.Rendering+=Tick;
-                owner=Window.GetWindow(this);if(owner!=null)owner.PreviewKeyDown+=Skip;
+                var brush = new SolidColorBrush(Color.FromArgb((byte)(Math.Min(1, Math.Max(0, alpha)) * 255), 194, 251, 252));
+                brush.Freeze();
+                var pen = new Pen(brush, width);
+                pen.Freeze();
+                return pen;
             }
-            private void Skip(object sender,System.Windows.Input.KeyEventArgs e)
+
+            private static int QuantizeAlpha(double alpha)
             {
-                if(e.Key==System.Windows.Input.Key.Escape){e.Handled=true;Finish();}
+                int q = (int)Math.Round(Math.Min(1.0, Math.Max(0.0, alpha)) * 32.0);
+                return q < 0 ? 0 : (q > 32 ? 32 : q);
             }
-            private void Tick(object sender,EventArgs args)
+
+            private void Start(object sender, RoutedEventArgs e)
             {
-                time=watch.Elapsed.TotalSeconds;
-                if(time>=DurationSeconds){Finish();return;}
-                Opacity=1-Smooth((time-1.68)/.22);
+                if (done || watch.IsRunning) return;
+                watch.Start(); deadline.Start(); pace120.Start();
+                CompositionTarget.Rendering += Tick;
+                owner = Window.GetWindow(this); if (owner != null) owner.PreviewKeyDown += Skip;
+            }
+
+            private void Skip(object sender, System.Windows.Input.KeyEventArgs e)
+            {
+                if (e.Key == System.Windows.Input.Key.Escape) { e.Handled = true; Finish(); }
+            }
+
+            private void Tick(object sender, EventArgs args)
+            {
+                time = watch.Elapsed.TotalSeconds;
+                if (time >= DurationSeconds) { Finish(); return; }
+                Opacity = 1 - Smooth((time - 1.68) / .22);
                 InvalidateVisual();
             }
+
             private void Finish()
             {
-                if(done)return;
-                done=true;deadline.Stop();watch.Stop();
-                CompositionTarget.Rendering-=Tick;
-                if(owner!=null)owner.PreviewKeyDown-=Skip;owner=null;
-                if(host.Children.Contains(this))host.Children.Remove(this);
+                if (done) return;
+                done = true; deadline.Stop(); pace120.Stop(); watch.Stop();
+                CompositionTarget.Rendering -= Tick;
+                if (owner != null) owner.PreviewKeyDown -= Skip; owner = null;
+                if (host.Children.Contains(this)) host.Children.Remove(this);
             }
-            private static double Smooth(double x){x=Math.Min(1,Math.Max(0,x));return x*x*(3-2*x);}
-            private static Pen Light(double alpha,double width)
+
+            private static double Smooth(double x) { x = Math.Min(1, Math.Max(0, x)); return x * x * (3 - 2 * x); }
+
+            private void Bead(DrawingContext dc, Point center, double r, double stretch)
             {
-                return new Pen(new SolidColorBrush(Color.FromArgb((byte)(Math.Min(1,Math.Max(0,alpha))*255),194,251,252)),width);
+                dc.DrawEllipse(water, beadRimPen, center, r, r * stretch);
+                dc.DrawEllipse(Brushes.White, null, new Point(center.X - r * .36, center.Y - r * stretch * .52), r * .17, r * .085 * stretch);
             }
-            private void Bead(DrawingContext dc,Point center,double r,double stretch)
-            {
-                dc.DrawEllipse(water,Light(.8,1.1),center,r,r*stretch);
-                dc.DrawEllipse(Brushes.White,null,new Point(center.X-r*.36,center.Y-r*stretch*.52),r*.17,r*.085*stretch);
-            }
+
             protected override void OnRender(DrawingContext dc)
             {
-                double w=ActualWidth,h=ActualHeight,t=time;
-                var rect=new Rect(0,0,w,h);
-                dc.DrawRectangle(Hex("#04181D"),null,rect);
+                double w = ActualWidth, h = ActualHeight, t = time;
+                if (w < 4 || h < 4) return;
+                var rect = new Rect(0, 0, w, h);
+                dc.DrawRectangle(bgBrush, null, rect);
                 dc.PushOpacity(.16);
-                if(coast!=null)dc.DrawRectangle(coast,null,rect);
+                if (coast != null) dc.DrawRectangle(coast, null, rect);
                 dc.Pop();
-                dc.DrawRectangle(new RadialGradientBrush(Color.FromArgb(105,4,116,119),Color.FromArgb(241,2,14,22)){RadiusX=.72,RadiusY=.69},null,rect);
-                dc.PushOpacity(1-Smooth((t-.91)/.42));
-                for(int k=0;k<190;k++){
-                    double speed=500+rain[k,2]*950;
-                    double y=(rain[k,0]*(h+110)+speed*t)%(h+110)-55;
-                    double x=rain[k,1]*(w+180)-y*.14;
-                    double len=8+speed*.029*rain[k,3];
-                    dc.DrawLine(streaks[(int)(rain[k,2]*4)],new Point(x+len*.14,y-len),new Point(x,y));
-                }
-                dc.Pop();
-                double scale=Math.Min(w/900,h/620);
-                dc.PushTransform(new TranslateTransform(w/2,h/2));
-                dc.PushTransform(new ScaleTransform(scale,scale));
-                double u=t-1.0;
-                if(u<0){
-                    double q=Math.Max(0,1+u/.37);
-                    if(q>0){
-                        double r=3+32*q*q*q;
-                        Bead(dc,new Point(52*(1-q),-390*(1-q*q)),r,1.54-.38*q);
+                dc.DrawRectangle(vignetteBrush, null, rect);
+
+                RainFrameOut frame;
+                bool usedRust = RustCore.ComputeRainFrame(w, h, t, rainSeeds, StreakCount, streaksOut, beadsOut, BeadCount, out frame);
+                if (usedRust)
+                {
+                    dc.PushOpacity(frame.RainOpacity);
+                    for (int k = 0; k < StreakCount; k++)
+                    {
+                        var st = streaksOut[k];
+                        dc.DrawLine(streaks[st.PenIdx], new Point(st.X1, st.Y1), new Point(st.X2, st.Y2));
                     }
-                }else{
-                    double radius=34+205*(1-Math.Exp(-5*u));
-                    double fade=1-Smooth(u/.62);
-                    for(int j=0;j<3;j++){
-                        double r=radius-j*13;
-                        dc.DrawEllipse(null,Light(fade*(.68-.18*j),1.4+j*.7),new Point(),r,r);
-                    }
-                    for(int j=0;j<30;j++){
-                        double a=j*2.4, dist=30+(150+rain[j,2]*330)*u;
-                        dc.PushOpacity(fade);
-                        Bead(dc,new Point(Math.Cos(a)*dist,Math.Sin(a)*dist+220*u*u),1+rain[j,0]*4,1.1);
-                        dc.Pop();
-                    }
-                    dc.PushOpacity(1-Smooth(u/.33));
-                    Bead(dc,new Point(),34+80*Smooth(u/.28),1);
                     dc.Pop();
-                    double reveal=2+143*Smooth(u/.48);
-                    var mask=new EllipseGeometry(new Point(),reveal,reveal);
-                    dc.PushClip(mask);
-                    dc.PushTransform(new ScaleTransform(2.42,2.42));
-                    dc.PushTransform(new TranslateTransform(-51,-49.5));
-                    dc.DrawGeometry(ink,null,logo);
-                    dc.PushClip(logo);
-                    dc.DrawEllipse(null,Light(1-Smooth(u/.49),5),new Point(51,49.5),reveal/2.42,reveal/2.42);
-                    dc.Pop();dc.Pop();dc.Pop();dc.Pop();
+
+                    dc.PushTransform(new TranslateTransform(w / 2, h / 2));
+                    dc.PushTransform(new ScaleTransform(frame.Scale, frame.Scale));
+                    if (frame.DropActive != 0)
+                    {
+                        Bead(dc, new Point(frame.DropX, frame.DropY), frame.DropR, frame.DropStretch);
+                    }
+                    else if (frame.SplashActive != 0)
+                    {
+                        double r0 = frame.RippleRadius;
+                        double r1 = frame.RippleRadius - 13.0;
+                        double r2 = frame.RippleRadius - 26.0;
+                        dc.DrawEllipse(null, ripplePens0[QuantizeAlpha(frame.SplashFade * 0.68)], new Point(), r0, r0);
+                        dc.DrawEllipse(null, ripplePens1[QuantizeAlpha(frame.SplashFade * 0.50)], new Point(), r1, r1);
+                        dc.DrawEllipse(null, ripplePens2[QuantizeAlpha(frame.SplashFade * 0.32)], new Point(), r2, r2);
+
+                        dc.PushOpacity(frame.SplashFade);
+                        for (int j = 0; j < BeadCount; j++)
+                        {
+                            var b = beadsOut[j];
+                            Bead(dc, new Point(b.X, b.Y), b.R, b.Stretch);
+                        }
+                        dc.Pop();
+
+                        dc.PushOpacity(frame.CenterBeadOpacity);
+                        Bead(dc, new Point(), frame.CenterBeadR, 1);
+                        dc.Pop();
+
+                        double reveal = frame.LogoRevealR;
+                        var mask = new EllipseGeometry(new Point(), reveal, reveal);
+                        dc.PushClip(mask);
+                        dc.PushTransform(new ScaleTransform(2.42, 2.42));
+                        dc.PushTransform(new TranslateTransform(-51, -49.5));
+                        dc.DrawGeometry(ink, null, logo);
+                        dc.PushClip(logo);
+                        dc.DrawEllipse(null, logoRingPens[QuantizeAlpha(frame.LogoRingAlpha)], new Point(51, 49.5), reveal / 2.42, reveal / 2.42);
+                        dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
+                    }
+                    dc.Pop(); dc.Pop();
+                    return;
                 }
-                dc.Pop();dc.Pop();
+
+                // Pure C# fallback if native DLL is unavailable
+                dc.PushOpacity(1 - Smooth((t - .91) / .42));
+                for (int k = 0; k < StreakCount; k++)
+                {
+                    int b = k * 4;
+                    double speed = 500 + rainSeeds[b + 2] * 950;
+                    double y = (rainSeeds[b] * (h + 110) + speed * t) % (h + 110) - 55;
+                    double x = rainSeeds[b + 1] * (w + 180) - y * .14;
+                    double len = 8 + speed * .029 * rainSeeds[b + 3];
+                    dc.DrawLine(streaks[(int)(rainSeeds[b + 2] * 4)], new Point(x + len * .14, y - len), new Point(x, y));
+                }
+                dc.Pop();
+                double scale = Math.Min(w / 900, h / 620);
+                dc.PushTransform(new TranslateTransform(w / 2, h / 2));
+                dc.PushTransform(new ScaleTransform(scale, scale));
+                double u = t - 1.0;
+                if (u < 0)
+                {
+                    double q = Math.Max(0, 1 + u / .37);
+                    if (q > 0) Bead(dc, new Point(52 * (1 - q), -390 * (1 - q * q)), 3 + 32 * q * q * q, 1.54 - .38 * q);
+                }
+                else
+                {
+                    double radius = 34 + 205 * (1 - Math.Exp(-5 * u));
+                    double fade = 1 - Smooth(u / .62);
+                    dc.DrawEllipse(null, ripplePens0[QuantizeAlpha(fade * 0.68)], new Point(), radius, radius);
+                    dc.DrawEllipse(null, ripplePens1[QuantizeAlpha(fade * 0.50)], new Point(), radius - 13, radius - 13);
+                    dc.DrawEllipse(null, ripplePens2[QuantizeAlpha(fade * 0.32)], new Point(), radius - 26, radius - 26);
+                    dc.PushOpacity(fade);
+                    for (int j = 0; j < BeadCount; j++)
+                    {
+                        double a = j * 2.4, dist = 30 + (150 + rainSeeds[j * 4 + 2] * 330) * u;
+                        Bead(dc, new Point(Math.Cos(a) * dist, Math.Sin(a) * dist + 220 * u * u), 1 + rainSeeds[j * 4] * 4, 1.1);
+                    }
+                    dc.Pop();
+                    dc.PushOpacity(1 - Smooth(u / .33));
+                    Bead(dc, new Point(), 34 + 80 * Smooth(u / .28), 1);
+                    dc.Pop();
+                    double reveal = 2 + 143 * Smooth(u / .48);
+                    var mask = new EllipseGeometry(new Point(), reveal, reveal);
+                    dc.PushClip(mask);
+                    dc.PushTransform(new ScaleTransform(2.42, 2.42));
+                    dc.PushTransform(new TranslateTransform(-51, -49.5));
+                    dc.DrawGeometry(ink, null, logo);
+                    dc.PushClip(logo);
+                    dc.DrawEllipse(null, logoRingPens[QuantizeAlpha(1 - Smooth(u / .49))], new Point(51, 49.5), reveal / 2.42, reveal / 2.42);
+                    dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
+                }
+                dc.Pop(); dc.Pop();
             }
         }
 
@@ -9010,6 +9123,7 @@ namespace ReVIvedRadmin
         [STAThread]
         public static void Main()
         {
+            RustCore.Initialize();
             if(Environment.GetCommandLineArgs().Skip(1).Contains("--firewall-211")){Environment.ExitCode=MainWindow.FirewallWorker();return;}
             // Create the signal first so a second launch during startup is remembered.
             string key = @"Local\VIsion.Radmin.55E701D6";

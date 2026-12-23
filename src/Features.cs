@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.7.0",
+                    Date = "2026-12-23",
+                    Summary = "Нативное ядро на Rust (vision_core.dll) и 120 FPS для заставки и всего интерфейса",
+                    Details = "• Часть критических вычислений переписана на нативный Rust (vision_core.dll, LTO release): физика дождя и всплеска в заставке RainIntro, симуляция снега и сугробов, пружинная физика Liquid Glass ползунков, агрегатор сетевой телеметрии и быстрый SHA-256\n• Весь лаунчер переведён на 120 FPS: глобальный Timeline.DesiredFrameRate = 120, повышение точности системного таймера Windows до 1 мс (timeBeginPeriod) из Rust, 120 Гц пейсинг заставки RainIntro, морфинг-меню и сцены Liquid Glass, а также кэшированные frozen-кисти без лишних аллокаций GC"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.6.0",
                     Date = "2026-12-23",
                     Summary = "Морфинг-меню Liquid Glass, обновлённые HD-шейдеры стекла, раздельные новогодние эффекты и строгий HTTPS",
