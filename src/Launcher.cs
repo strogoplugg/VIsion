@@ -4029,6 +4029,8 @@ namespace ReVIvedRadmin
             cardInner.Children.Add(root);
             card.Child = cardInner;
             RefreshExclusiveModStatus();
+            // Temporarily hidden in UI; bundled asset hollyplugg-music-mod.zip & install code preserved intact.
+            card.Visibility = Visibility.Collapsed;
             return card;
         }
 

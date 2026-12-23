@@ -958,6 +958,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.1.1",
+                    Date = "2026-12-23",
+                    Summary = "Временно скрыта карточка эксклюзивного музыкального мода во вкладке «Моды»",
+                    Details = "• Карточка «Spotify + Yandex Music + BassBoost» временно скрыта в UI (ассет и ресурсы сохранены внутри лаунчера)."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.1.0",
                     Date = "2026-12-23",
                     Summary = L.T("cl_310_sum"),
