@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -76,6 +76,8 @@ namespace ReVIvedRadmin
         public bool VtCarFollow { get; set; }
         public bool VtWorldSync { get; set; }
         public bool StreamerMode { get; set; }
+        public bool AdminModeDisabled { get; set; }
+        public GlassPreferences Glass { get; set; }
         public bool LowEffectsMode { get; set; }
         public string ProfileVisibility { get; set; }
         public bool ExternalImageUploadConsent { get; set; }
@@ -134,6 +136,65 @@ namespace ReVIvedRadmin
         private SocialService _social;
         private SocialStateResponse _me;
         private string _currentPassword = "";
+        private bool _ownerLogin;
+        private int _session;
+        private CheckBox _adminToggle;
+        private Button _restoreConfigButton;
+        private FrameworkElement _adminCard;
+        private Button _glassEntry, _glassMenuItem;
+        private StackPanel _glassMenuList;
+        private bool IsOwner
+        {
+            get { return _ownerLogin && _me!=null && _me.Ok &&
+                string.Equals(_me.Username,"strogoplugg",StringComparison.OrdinalIgnoreCase); }
+        }
+        private bool CanAdmin { get { return IsOwner && !_cfg.AdminModeDisabled; } }
+
+        private void UpdateAdminControls()
+        {
+            bool allowed=CanAdmin;
+            if(!allowed && dismissGlass!=null)dismissGlass();
+            _adminCard.Visibility=IsOwner?Visibility.Visible:Visibility.Collapsed;
+            _adminToggle.IsEnabled=IsOwner;
+            _adminToggle.IsChecked=allowed;
+            _glassEntry.Visibility=_glassMenuItem.Visibility=allowed?Visibility.Visible:Visibility.Collapsed;
+            _glassEntry.IsEnabled=_glassMenuItem.IsEnabled=allowed;
+            _glassMenuList.Margin=new Thickness(0,allowed?34:57,0,0);
+            foreach(var control in new[]{_hostMaxPlayers,_hostPvp}){
+                control.IsEnabled=allowed;
+                ToolTipService.SetShowOnDisabled(control,true);
+                control.ToolTip=allowed?null:GT("Только для администратора","Administrator only","Лише для адміністратора");
+            }
+            if(_restoreConfigButton!=null){
+                _restoreConfigButton.IsEnabled=allowed;
+                _restoreConfigButton.ToolTip=_hostPvp.ToolTip;
+                ToolTipService.SetShowOnDisabled(_restoreConfigButton,true);
+            }
+            _setHub.IsEnabled=_me==null || !_me.Ok;
+            _setHub.ToolTip=_setHub.IsEnabled?null:GT("Для смены хаба выйдите из аккаунта","Sign out to change hub","Вийдіть для зміни хаба");
+            ToolTipService.SetShowOnDisabled(_setHub,true);
+        }
+
+        private UIElement BuildAdminCard()
+        {
+            var body=new StackPanel();
+            var toggle=_adminToggle=new CheckBox{
+                Content=GT("Админские права","Administrator privileges","Права адміністратора"),
+                Margin=new Thickness(0,4,0,10),Foreground=TextMain
+            };
+            toggle.Click+=(sender,args)=>{
+                if(!IsOwner){toggle.IsChecked=false;return;}
+                _cfg.AdminModeDisabled=toggle.IsChecked!=true;
+                UpdateAdminControls();
+                SaveConfig();
+            };
+            body.Children.Add(toggle);
+            body.Children.Add(new TextBlock{Foreground=TextSub,TextWrapping=TextWrapping.Wrap,
+                Text=GT("Доступ к настройке Liquid Glass, режиму PvP и лимиту игроков и восстановлению конфигурации.",
+                        "Manage Liquid Glass, PvP player limit and configuration recovery.",
+                        "Доступ до налаштувань Liquid Glass, режиму PvP ліміту гравців та відновлення конфігурації.")});
+            return _adminCard=MakeCard(GT("Администрирование","Administration","Адміністрування"),body,"settings");
+        }
         private string _radminIp = "";
 
         private Process _serverProc;
@@ -497,13 +558,7 @@ namespace ReVIvedRadmin
         // Top Update bar controls
         private TextBlock _updStatusText;
         private Button _btnUpdate;
-        private string _availUpdateVersion = "";
-        private string _availUpdateUrl = "";
-        private string _availUpdateSource = "";
-        private string _availUpdateSha256 = "";
-        private string _availFallbackUrl = "";
-        private string _availFallbackSource = "";
-        private volatile bool _updateBusy;
+
 
         private static SolidColorBrush Hex(string hex)
         {
@@ -524,6 +579,10 @@ namespace ReVIvedRadmin
             InitV310Services();
 
             LoadConfig();
+            GlassPreferences.Current = _cfg.Glass = _cfg.Glass ?? new GlassPreferences();
+            AddHandler(Button.ClickEvent,new RoutedEventHandler((s,e)=>{
+                if(GlassPreferences.Current.Sound) System.Media.SystemSounds.Asterisk.Play();
+            }),true);
             Palette();
             string savedLang = (_cfg.Language ?? "").Trim().ToLowerInvariant();
             if (savedLang != "ru" && savedLang != "en" && savedLang != "uk")
@@ -553,8 +612,6 @@ namespace ReVIvedRadmin
                 Dispatcher.BeginInvoke(new Action(() => RefreshSocialState(true)));
             };
             try { _social.ExePath = Process.GetCurrentProcess().MainModule.FileName; } catch { }
-            // Ensure current working launcher binary is backed up for rollback (preserves all user data)
-            ThreadPool.QueueUserWorkItem(_ => UpdateHistoryManager.SaveVersionBackup(_dataDir, _social.ExePath, SocialService.AppVersion));
             _social.StartHub(SocialService.DefaultHubPort);
             if (string.IsNullOrWhiteSpace(_cfg.LastJoinHost) && !string.IsNullOrWhiteSpace(_radminIp))
                 _cfg.LastJoinHost = _radminIp;
@@ -563,7 +620,9 @@ namespace ReVIvedRadmin
             PreviewMouseMove += (s, args) => LiquidGlassEngine.HandlePointerMove(this, args);
             LiquidGlassEngine.EnsureInitialized();
             LiquidGlassEngine.LowEffectsMode = _cfg.LowEffectsMode;
+            LiquidGlassEngine.SetMotion(this,GlassPreferences.Motion);
             PreviewKeyDown += (sender,args) => {
+                if(dismissGlass!=null)return;
                 if(_draggingTab){
                     if(args.Key==System.Windows.Input.Key.Escape)EndDrop(0,false);
                     args.Handled=true;return;
@@ -617,7 +676,7 @@ namespace ReVIvedRadmin
             {
                 if (!IsVisible || WindowState == WindowState.Minimized) return;
                 RefreshSocialState(true);
-                PollPeerUpdateBanner();
+
                 RefreshJoinPingAsync();
                 UpdateChecklist();
                 RefreshOpenUserProfileView();
@@ -630,9 +689,10 @@ namespace ReVIvedRadmin
             _timer.Tick+=(s,e)=>{CloudPoll();if(++ticks211%3==0)UpdateRpc();};
             UpdateRpc();
             _timer.Start();
-            CheckForUpdates(false);
+
             RefreshJoinPingAsync();
 
+            Closing += (s,e)=>{if(dismissGlass!=null)dismissGlass();};
             Closed += (s, e) =>
             {
                 try { DismissTrayPanel();if(tray!=null)tray.Dispose();if(rpc!=null)rpc.Dispose();_timer.Stop(); } catch { }
@@ -835,8 +895,8 @@ namespace ReVIvedRadmin
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
                                 <BeginStoryboard><Storyboard>
-                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.13'/>
-                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.13'/>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase Amplitude='0.52' EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase Amplitude='0.52' EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>
                                 </Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
@@ -1724,7 +1784,7 @@ namespace ReVIvedRadmin
 
         private static void Reveal(FrameworkElement target, double x, double y, int duration, int delay)
         {
-            if (!SystemParameters.ClientAreaAnimation || target == null) return;
+            if (!GlassPreferences.Motion || target == null) return;
             var slide = new TranslateTransform();
             target.RenderTransform = slide;
             if (x != 0) slide.BeginAnimation(TranslateTransform.XProperty, Tween(x, 0, duration, delay));
@@ -1775,7 +1835,7 @@ namespace ReVIvedRadmin
             _tabLine.Width=width;
             _tabPosition.X=x;
             // Top selector drag gesture (Liquid-Glass-v5): capsule & hovered icon become wider and lower (not uniform shrink!)
-            if (SystemParameters.ClientAreaAnimation && !LiquidGlassEngine.LowEffectsMode)
+            if (GlassPreferences.Motion)
             {
                 double speed = Math.Min(1.0, Math.Abs(center - _lastTabDragX) / 22.0);
                 _lastTabDragX = center;
@@ -1785,7 +1845,7 @@ namespace ReVIvedRadmin
                 _tabSqueeze.ScaleY = 1.0 / (1.0 + 0.22 * _tabDragSqueeze);
                 ApplyTabIconStretch(i, _tabDragSqueeze);
             }
-            _tabLens.Viewbox=new Rect(x+width*0.025,3,width*0.95,40);
+            _tabLens.Viewbox=new Rect(x+1,3,Math.Max(1,width-2),40);
         }
 
         private void ApplyTabIconStretch(int activeIdx, double squeeze)
@@ -1798,8 +1858,16 @@ namespace ReVIvedRadmin
                 var st = icon.RenderTransform as ScaleTransform;
                 if (st == null || st.IsFrozen) { st = new ScaleTransform(1, 1); icon.RenderTransformOrigin = new Point(0.5, 0.5); icon.RenderTransform = st; }
                 double s = (k == activeIdx && squeeze > 0.01) ? (1.0 + 0.135 * squeeze) : 1.0;
+                double prev=st.ScaleX;
+                st.BeginAnimation(ScaleTransform.ScaleXProperty,null);
+                st.BeginAnimation(ScaleTransform.ScaleYProperty,null);
                 st.ScaleX = s;
                 st.ScaleY = 1.0 / s;
+                if(s==1 && prev>1 && GlassPreferences.Motion){
+                    var ease=new BackEase{Amplitude=.32,EasingMode=EasingMode.EaseOut};
+                    st.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(prev,1,TimeSpan.FromMilliseconds(240)){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1/prev,1,TimeSpan.FromMilliseconds(240)){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
+                }
             }
         }
 
@@ -1809,7 +1877,7 @@ namespace ReVIvedRadmin
             var b=_navButtons[_currentPageIndex];
             _grabOffset=x-b.TranslatePoint(new Point(b.ActualWidth/2,0),_tabs).X;
             _lastTabDragX = x - _grabOffset;
-            _tabDragSqueeze = 0;
+            _tabDragSqueeze = .72;
             _tabPosition.BeginAnimation(TranslateTransform.XProperty,null);
             _tabLine.BeginAnimation(WidthProperty,null);
             _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -1825,10 +1893,10 @@ namespace ReVIvedRadmin
             if(!_draggingTab)return;
             _draggingTab=false;
             _tabDragSqueeze = 0;
-            _magnifier.Visibility=Visibility.Hidden;
+            _magnifier.Visibility=Visibility.Visible;
             _tabLine.Height=42;
             ApplyTabIconStretch(-1, 0);
-            if (SystemParameters.ClientAreaAnimation && !LiquidGlassEngine.LowEffectsMode)
+            if (GlassPreferences.Motion)
             {
                 var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
                 _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
@@ -1849,12 +1917,27 @@ namespace ReVIvedRadmin
         private void AttachDrop(Grid host)
         {
             _tabLens=new VisualBrush(_tabs){ViewboxUnits=BrushMappingMode.Absolute,Stretch=Stretch.Fill,AutoLayoutContent=false};
-            _magnifier=new Border{Background=_tabLens,Visibility=Visibility.Hidden,CornerRadius=new CornerRadius(21)};
-            _magnifier.Effect=new CapsuleEffect();
-            _magnifier.SizeChanged+=(o,e)=>((CapsuleEffect)_magnifier.Effect).Resize(e.NewSize.Width,e.NewSize.Height);
+            _magnifier=new Border{Background=_tabLens,Visibility=Visibility.Visible,CornerRadius=new CornerRadius(21)};
+            var lens=_magnifier;
+            var fallback=new CapsuleEffect();
+            var offset=_tabPosition;
+            var brush=_tabLens;
+            var fx=new LiquidGlassEffect();
+            Action sync=()=>{
+                double w=lens.ActualWidth,h=lens.ActualHeight;
+                if(w<1 || h<1)return;
+                brush.Viewbox=new Rect(offset.X+1,(_tabs.ActualHeight-h)/2,w,h);
+                lens.Effect=GlassPreferences.Hardware ? (System.Windows.Media.Effects.Effect)fx : fallback;
+                if(lens.Effect==fx)fx.Configure(w,h,h/2,.61,.62,.015);
+                else ((CapsuleEffect)lens.Effect).Resize(w,h);
+            };
+            offset.Changed+=(s,e)=>sync();
+            lens.SizeChanged+=(s,e)=>sync();
+            lens.Loaded+=(s,e)=>sync();
+            refreshRibbon=sync;
             var inside=new Grid();
             inside.Children.Add(_magnifier);
-            var tint=new Border {Background=NavActiveBg,Opacity=0.28,CornerRadius=new CornerRadius(21)};
+            var tint=new Border {Background=Primary,Opacity=0.40,CornerRadius=new CornerRadius(21)};
             
             inside.Children.Add(tint);
             var coat=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(0,1)};
@@ -1892,6 +1975,50 @@ namespace ReVIvedRadmin
             _tabs.LostMouseCapture+=(o,e)=>{if(_draggingTab)EndDrop(0,false);};
         }
 
+        private void AttachKeyLens(Grid host,StackPanel keys,int first,int selected)
+        {
+            var move=new TranslateTransform();
+            var paint=Sample(keys);
+            var optics=new CapsuleEffect();
+            optics.Resize(54,26);
+            var layer=new Grid{Width=54,Height=26,HorizontalAlignment=HorizontalAlignment.Left,
+                IsHitTestVisible=false,RenderTransform=move,Opacity=0};
+            layer.Children.Add(new Border{Background=paint,CornerRadius=new CornerRadius(13),Effect=optics});
+            layer.Children.Add(new Border{Background=Primary,Opacity=.35,CornerRadius=new CornerRadius(13)});
+            layer.Children.Add(new Border{BorderBrush=new LinearGradientBrush(Colors.White,Ink(Primary),70),
+                BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(13)});
+            host.Children.Add(layer);
+            move.Changed+=(s,e)=>paint.Viewbox=new Rect(move.X,0,54,26);
+            Action<int> follow=index=>{
+                bool slide=GlassPreferences.Motion && layer.Opacity>.1;
+                if(index>=0){
+                    double x=keys.Children[index].TranslatePoint(new Point(),keys).X;
+                    double from=move.X;
+                    move.BeginAnimation(TranslateTransform.XProperty,null);
+                    move.X=x;
+                    if(slide)move.BeginAnimation(TranslateTransform.XProperty,
+                        new DoubleAnimation(from,x,TimeSpan.FromMilliseconds(185)){
+                            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
+                }
+                layer.BeginAnimation(OpacityProperty,new DoubleAnimation(index<0?0:1,
+                    TimeSpan.FromMilliseconds(GlassPreferences.Motion?115:0)));
+            };
+            Action restore=()=>{
+                for(int j=first;j<first+3;j++)
+                    if(keys.Children[j].IsMouseOver || keys.Children[j].IsKeyboardFocused){follow(j);return;}
+                follow(selected);
+            };
+            for(int j=first;j<first+3;j++){
+                int index=j;
+                var key=(Button)keys.Children[j];
+                key.MouseEnter+=(s,e)=>follow(index);
+                key.GotKeyboardFocus+=(s,e)=>follow(index);
+                key.MouseLeave+=(s,e)=>restore();
+                key.LostKeyboardFocus+=(s,e)=>restore();
+            }
+            keys.Loaded+=(s,e)=>follow(selected);
+        }
+
         private void PositionTab(bool animate)
         {
             if (_draggingTab || _tabs == null || _tabs.ActualWidth < 1 || _navButtons.Count <= _currentPageIndex) return;
@@ -1902,7 +2029,7 @@ namespace ReVIvedRadmin
             _tabLine.BeginAnimation(WidthProperty,null);
             _tabPosition.X=left;
             _tabLine.Width=Math.Max(1,tab.ActualWidth);
-            if(animate && SystemParameters.ClientAreaAnimation){
+            if(animate && GlassPreferences.Motion){
                 double finish=_tabLine.Width;
                 double flow=Math.Min(20,Math.Abs(left-start)*0.10);
                 double middle=(width+finish)*0.5+flow;
@@ -1923,11 +2050,11 @@ namespace ReVIvedRadmin
 
         private EventHandler _chromeState;
 
-        private static bool _newYearHatsStatic = true;
+
 
         private void BuildUi()
         {
-            _newYearHatsStatic = IsNewYearHatsActive();
+            UpdateHatVisibility();
             var rootDock = new DockPanel { LastChildFill = true };
 
             // ---- CUSTOM GTA VI VICE CITY TITLE BAR ----
@@ -2000,8 +2127,12 @@ namespace ReVIvedRadmin
             winBtns.Children.Add(btnMin);
             winBtns.Children.Add(btnMax);
             winBtns.Children.Add(btnClose);
-            DockPanel.SetDock(winBtns, Dock.Right);
-            tbDock.Children.Add(winBtns);
+            var keys=new Grid{VerticalAlignment=VerticalAlignment.Center};
+            keys.Children.Add(winBtns);
+            AttachKeyLens(keys,winBtns,0,L.Lang=="en"?1:L.Lang=="uk"?2:0);
+            AttachKeyLens(keys,winBtns,4,-1);
+            DockPanel.SetDock(keys,Dock.Right);
+            tbDock.Children.Add(keys);
 
             var tbLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             tbLeft.Children.Add(new Image{Source=Icon,Width=26,Height=26,Margin=new Thickness(0,0,10,0)});
@@ -2025,6 +2156,7 @@ namespace ReVIvedRadmin
             DockPanel.SetDock(rail, Dock.Top);
             rootDock.Children.Add(rail);
             _tabs = new Grid { Margin = new Thickness(16, 10, 16, 9), VerticalAlignment = VerticalAlignment.Top };
+            _tabSqueeze = new ScaleTransform();
             _tabPosition = new TranslateTransform();
             var tabHost=new Grid{Margin=_tabs.Margin,Height=46};
             _tabs.Margin=new Thickness(0);
@@ -2060,7 +2192,7 @@ namespace ReVIvedRadmin
                 };
                 btn.MouseEnter+=(s,e)=>btn.Foreground=TextMain;
                 btn.MouseLeave+=(s,e)=>btn.Foreground=idx==_currentPageIndex?TextMain:TextSub;
-                btn.Click += (s, e) => SelectPage(idx);
+                btn.Click += (s, e) => { if(idx!=_currentPageIndex) SelectPage(idx); };
                 _navButtons.Add(btn);
                 Grid.SetColumn(btn, i);
                 _tabs.Children.Add(btn);
@@ -2139,27 +2271,10 @@ namespace ReVIvedRadmin
 
             var rightDock = new DockPanel();
             var topDock = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-            _btnUpdateCancel = MakeButton(L.T("upd_cancel"), AccentCoral, 98, 32);
-            _btnUpdateCancel.Margin = new Thickness(6, 0, 0, 0);
-            _btnUpdateCancel.Visibility = Visibility.Collapsed;
-            _btnUpdateCancel.Click += (s, e) =>
-            {
-                if (_updateCts != null && !_updateCts.IsCancellationRequested)
-                {
-                    try { _updateCts.Cancel(); } catch { }
-                    _btnUpdateCancel.IsEnabled = false;
-                    _updStatusText.Foreground = AccentWarn;
-                    _updStatusText.Text = "Отмена обновления...";
-                }
-            };
-            DockPanel.SetDock(_btnUpdateCancel, Dock.Right);
-            topDock.Children.Add(_btnUpdateCancel);
-
-            _btnUpdate = MakeButton(L.T("upd_check"), BgInput, 200, 32);
-            _btnUpdate.Click += (s, e) =>
-            {
-                if (!string.IsNullOrEmpty(_availUpdateUrl)) DownloadAndInstallUpdate();
-                else CheckForUpdates(true);
+            _btnUpdate = MakeButton(GT("Релизы на GitHub","GitHub releases","Релізи на GitHub"), BgInput, 200, 32);
+            _btnUpdate.Click += (s, e) => {
+                try { Process.Start(new ProcessStartInfo("https://github.com/" + DefaultUpdateRepo + "/releases"){UseShellExecute=true}); }
+                catch(Exception ex){MessageBox.Show(this,ex.Message,"VIsion");}
             };
             DockPanel.SetDock(_btnUpdate, Dock.Right);
             topDock.Children.Add(_btnUpdate);
@@ -2238,8 +2353,9 @@ namespace ReVIvedRadmin
                 Background = BgWindow,
                 BorderBrush = BorderCol,
                 BorderThickness = new Thickness(1),
-                Child = windowRoot
+                Child = InstallGlassMenu(windowRoot)
             };
+            UpdateAdminControls();
             ApplyStreamerModeUi();
         }
 
@@ -2422,18 +2538,23 @@ namespace ReVIvedRadmin
             private static System.Windows.Media.Effects.PixelShader BuildShader()
             {
                 var shader=new System.Windows.Media.Effects.PixelShader();
-                using(var stream=new MemoryStream(Convert.FromBase64String("AAL///7/KwBDVEFCHAAAAH8AAAAAAv//AgAAABwAAAAAgQAAeAAAAEQAAAADAAAAAQACAFAAAAAAAAAAYAAAAAIAAAABAAIAaAAAAAAAAABiYWNrZHJvcACrq6sEAAwAAQABAAEAAAAAAAAAc2l6ZQCrq6sBAAMAAQACAAEAAAAAAAAAcHNfMl8wAE1pY3Jvc29mdCAoUikgSExTTCBTaGFkZXIgQ29tcGlsZXIgMTAuMQCrUQAABQEAD6AAAAC/AAAAPwAAAAAAAIA/UQAABQIAD6B7FK4+vHSTPKRwPT8K1yM+UQAABQMAD6CuRyG/FK5HvwAAAACamRk/HwAAAgAAAIAAAAOwHwAAAgAAAJAACA+gAgAAAwAAA4AAAOSwAQAAoAUAAAMAAAyAAAAbgAAAG6AKAAADAQAIgAAAVaAAAACgBQAAAwEAAYABAP+AAQBVoAEAAAIBAAKAAQBVoAQAAAQBAAaAAADSoAEAVYABAACBCwAAAwIAA4ABAMmAAQCqoAsAAAMBAAKAAAD/gAIAAIELAAADAQAEgAAAqoACAFWBCgAAAwAACIACAACAAQBVgAoAAAMAAASAAgBVgAEAqoAEAAAEAAADgAAA5IAAAOSgAAAbgVoAAAQAAASAAADkgAAA5IABAKqgBQAAAwAACIABAACAAQAAgAYAAAIAAAiAAAD/gAUAAAMBAAKAAAD/gAAAqoAEAAAEAAAEgAAAqoAAAP+BAQD/oAUAAAMAAASAAQAAgAAAqoAGAAACAAAIgAEAAIAFAAADAAAUgAAAqoADAP+gAQAAAgEAEoABAFWABQAAAwEAAYABAFWAAQBVgAUAAAMBAAGAAQAAgAEAAIAEAAAEAQACgAEAAIACAACgAgBVoAUAAAMBAAGAAQAAgAEAAIAGAAACAgABgAAAAKAGAAACAgACgAAAVaAFAAADAQAMgAAAG4ACABuAWgAABAAAAYAAAOSAAwDkoAMAqqAFAAADAAABgAAA/4AAAACABQAAAwAAAYAAAACAAAAAgAQAAAQAAAGAAAAAgAIAqqACAP+gBAAABAIAA4ABABuAAQBVgQAA5LBCAAADAgAPgAIA5IAACOSgBQAAAwAAAoAAAACAAQAAgAQAAAQAAAGAAQAAgAAAAIEBAP+gBAAABAEAD4ACAOSAAAAAgAAAVYAFAAADAAAPgAAAqoABAOSAAQAAAgAID4AAAOSA//8AAA=="))) shader.SetStreamSource(stream);
+                using(var stream=typeof(MainWindow).Assembly.GetManifestResourceStream("capsule.ps"))shader.SetStreamSource(stream);
                 shader.Freeze();
                 return shader;
             }
             private static readonly DependencyProperty InputProperty=RegisterPixelShaderSamplerProperty("Input",typeof(CapsuleEffect),0,System.Windows.Media.Effects.SamplingMode.Bilinear);
             private static readonly DependencyProperty DimensionsProperty=DependencyProperty.Register("Dimensions",typeof(Point),typeof(CapsuleEffect),new UIPropertyMetadata(new Point(1,1),PixelShaderConstantCallback(0)));
+            private static readonly DependencyProperty OpticsProperty=DependencyProperty.Register("Optics",typeof(System.Windows.Media.Media3D.Point4D),typeof(CapsuleEffect),new UIPropertyMetadata(new System.Windows.Media.Media3D.Point4D(1,1,1,1),PixelShaderConstantCallback(1)));
             public CapsuleEffect(){
+                UpdateShaderValue(OpticsProperty);
                 PixelShader=Shader;
                 UpdateShaderValue(InputProperty);
                 UpdateShaderValue(DimensionsProperty);
             }
-            public void Resize(double w,double h){ SetValue(DimensionsProperty,new Point(Math.Max(1,w),Math.Max(1,h))); }
+            public void Resize(double w,double h){
+                var p=GlassPreferences.Current;
+                SetValue(OpticsProperty,new System.Windows.Media.Media3D.Point4D(p.Bend/72,p.Reflections?p.Shine/80:0,p.Brightness/100,p.Saturation/100));
+                SetValue(DimensionsProperty,new Point(Math.Max(1,w),Math.Max(1,h))); }
         }
 
         static MainWindow()
@@ -2806,7 +2927,7 @@ namespace ReVIvedRadmin
             if (!isDarkBg)
             {
                 btn.ClipToBounds = false;
-                btn.Template = (width >= 110 && _newYearHatsStatic) ? _santaBtnTemplate : _glossyBtnTemplate;
+                btn.Template = (width >= 110) ? _santaBtnTemplate : _glossyBtnTemplate;
             }
             return btn;
         }
@@ -3447,12 +3568,12 @@ namespace ReVIvedRadmin
             _hostMaxPlayers = new ComboBox { Width = 120, Height = 36 };
             for (int i = 2; i <= 10; i++) _hostMaxPlayers.Items.Add(i);
             _hostMaxPlayers.SelectedItem = Math.Max(2, Math.Min(10, _cfg.HostMaxPlayers));
-            _hostMaxPlayers.SelectionChanged += (s, e) => { if (_hostMaxPlayers.SelectedItem is int) { _cfg.HostMaxPlayers = (int)_hostMaxPlayers.SelectedItem; SaveConfig(); } };
+            _hostMaxPlayers.SelectionChanged += (s, e) => { if (CanAdmin && _hostMaxPlayers.SelectedItem is int) { _cfg.HostMaxPlayers = (int)_hostMaxPlayers.SelectedItem; SaveConfig(); } };
 
             _hostPvp = new ComboBox { Width = 140, Height = 36 };
             _hostPvp.Items.Add("off"); _hostPvp.Items.Add("opt-in"); _hostPvp.Items.Add("on");
             _hostPvp.SelectedItem = _cfg.HostPvp ?? "off";
-            _hostPvp.SelectionChanged += (s, e) => { if (_hostPvp.SelectedItem != null) { _cfg.HostPvp = _hostPvp.SelectedItem.ToString(); SaveConfig(); } };
+            _hostPvp.SelectionChanged += (s, e) => { if (CanAdmin && _hostPvp.SelectedItem != null) { _cfg.HostPvp = _hostPvp.SelectedItem.ToString(); SaveConfig(); } };
             var pvpRow = new DockPanel();
             pvpRow.Children.Add(_hostPvp);
             pvpRow.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "off = пассажир садится на F (on = выкидывает водителя)", Foreground = TextSub, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
@@ -4082,7 +4203,7 @@ namespace ReVIvedRadmin
             cardInner.Children.Add(root);
             card.Child = cardInner;
             RefreshExclusiveModStatus();
-            // Temporarily hidden in UI; bundled asset hollyplugg-music-mod.zip & install code preserved intact.
+            // No bundled executable mods in the test distribution.
             card.Visibility = Visibility.Collapsed;
             return card;
         }
@@ -4745,16 +4866,8 @@ namespace ReVIvedRadmin
                         if(Path.GetFileName(fn)!=fn||fn.Contains(":")||fn.Contains(".."))throw new InvalidDataException(fn);
                         string du = kv.Value;
                         string lowFn = fn.ToLowerInvariant();
-                        string tmp = Path.Combine(Path.GetTempPath(), "revived-mod-" + Guid.NewGuid().ToString("N").Substring(0, 6) + "-" + fn);
-                        var dreq = (HttpWebRequest)WebRequest.Create(du);
-                        dreq.UserAgent = "Mozilla/5.0";
-                        dreq.AllowAutoRedirect = true;
-                        dreq.Timeout = 15000;
-                        dreq.ReadWriteTimeout = 30000;
-                        using (var dr = (HttpWebResponse)dreq.GetResponse())
-                        using (var rs = dr.GetResponseStream())
-                        using (var fs = File.Create(tmp))
-                            rs.CopyTo(fs);
+                        string tmp = Path.Combine(Path.GetTempPath(), "revived-mod-" + Guid.NewGuid().ToString("N") + "-" + fn);
+                        Pack211.DownloadHttps(du,tmp,2147483648L,null);
 
                         if (lowFn.EndsWith(".zip"))
                         {
@@ -5057,8 +5170,7 @@ namespace ReVIvedRadmin
                     VerticalAlignment = VerticalAlignment.Center
                 });
             }
-            if (IsNewYearHatsActive())
-                grid.Children.Add(CreateAvatarSantaHat(size));
+            grid.Children.Add(CreateAvatarSantaHat(size));
             return grid;
         }
 
@@ -5447,6 +5559,7 @@ namespace ReVIvedRadmin
                 };
 
                 dlg.Content = rootGrid;
+                ShareGlass(dlg);
                 dlg.ShowDialog();
                 if (!accepted) return null;
 
@@ -5934,25 +6047,28 @@ namespace ReVIvedRadmin
             _accMsg.Foreground = TextSub;
             _accMsg.Text = "Сохранение и публикация профиля...";
 
+            int session=_session;
+            string user=_me.Username, credential=_currentPassword, hub=_cfg.SocialHubHost;
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                var resp = string.IsNullOrWhiteSpace(_cfg.SocialHubHost)
-                    ? _social.UpdateProfileLocal(_me.Username, _currentPassword, nick, theme, bio, av, updAv, bn, updBn)
-                    : _social.CallRemote(_cfg.SocialHubHost, "/api/profile/update", new Dictionary<string, object> {
-                        { "username", _me.Username }, { "password", _currentPassword },
+                var resp = string.IsNullOrWhiteSpace(hub)
+                    ? _social.UpdateProfileLocal(user, credential, nick, theme, bio, av, updAv, bn, updBn)
+                    : _social.CallRemote(hub, "/api/profile/update", new Dictionary<string, object> {
+                        { "username", user }, { "password", credential },
                         { "displayName", nick }, { "profileTheme", theme }, { "profileBio", bio },
                         { "avatarBase64", av }, { "updateAvatar", updAv },
                         { "profileBanner", bn }, { "updateBanner", updBn }
                     });
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if(session!=_session || _me==null || (resp!=null && resp.Ok && !string.Equals(resp.Username,_me.Username,StringComparison.OrdinalIgnoreCase)))return;
                     if (resp != null && resp.Ok)
                     {
                         _me = resp;
                         _profAvatarDirty = false;
                         _profBannerDirty = false;
-                        _sideUser.Text = string.IsNullOrWhiteSpace(_me.DisplayName) ? ("@" + _me.Username) : _me.DisplayName;
-                        _sideUserSub.Text = "@" + _me.Username + " • Radmin";
+                        _sideUser.Text = string.IsNullOrWhiteSpace(_me.DisplayName) ? ("@" + user) : _me.DisplayName;
+                        _sideUserSub.Text = "@" + user + " • Radmin";
                         UpdateSideAvatar();
                         _accMsg.Foreground = AccentGreen;
                         _accMsg.Text = L.T("prof_saved");
@@ -6099,6 +6215,10 @@ namespace ReVIvedRadmin
             var outer = new StackPanel();
             outer.Children.Add(HeaderBlock(L.T("set_title"), L.T("set_sub"), "tab_settings.jpg"));
 
+            var glassEntry = _glassEntry = MakeButton("Liquid Glass   /   "+GT("Настройка стекла","Glass settings","Налаштування скла")+"   ↗",BgInput,335,42);
+            glassEntry.Margin=new Thickness(0,8,0,14);
+            glassEntry.Click += (s,e)=>OpenGlass();
+            outer.Children.Add(glassEntry);
             var form = new StackPanel();
             _setFork = MakeTextBox(_cfg.VodkaDir, 360);
             _setFork.LostFocus += (s, e) => { _cfg.VodkaDir = (_setFork.Text ?? "").Trim(); SaveConfig(); };
@@ -6212,7 +6332,7 @@ namespace ReVIvedRadmin
             };
 
             _setHub = MakeTextBox(_cfg.SocialHubHost, 260);
-            _setHub.LostFocus += (s, e) => { _cfg.SocialHubHost = (_setHub.Text ?? "").Trim(); if (_accHub != null) _accHub.Text = _cfg.SocialHubHost; SaveConfig(); };
+            _setHub.LostFocus += (s, e) => { if(_setHub.IsEnabled){SetLoginHub(_setHub.Text);SaveConfig();} };
 
             var launcherPathBox = MakeTextBox(_rootDir, 360);
             launcherPathBox.IsReadOnly = true;
@@ -6256,8 +6376,7 @@ namespace ReVIvedRadmin
             {
                 _cfg.VodkaDir = _setFork.Text.Trim();
                 _cfg.GameDir = _setGame.Text.Trim();
-                _cfg.SocialHubHost = _setHub.Text.Trim();
-                _accHub.Text = _cfg.SocialHubHost;
+                if(_setHub.IsEnabled)SetLoginHub(_setHub.Text);
                 SaveConfig();
                 _setMsg.Foreground = AccentGreen;
                 _setMsg.Text = L.T("set_saved");reloadVideo();
@@ -6294,13 +6413,13 @@ namespace ReVIvedRadmin
 
             // Update History & Rollback Card
             var uhWrap = new StackPanel();
-            uhWrap.Children.Add(new TextBlock { Text = L.T("upd_bak_hdr"), Foreground = TextSub, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            uhWrap.Children.Add(new TextBlock { Text = GT("Резервные копии для ручного восстановления","Backups for manual recovery","Копії для ручного відновлення"), Foreground = TextSub, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
             var bakRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
             _backupBox = new ComboBox { Width = 280, Height = 34, Margin = new Thickness(0, 0, 8, 4) };
-            _btnRollbackVer = MakeButton(L.T("upd_bak_rollback"), BgInput, 155, 34);
+            _btnRollbackVer = MakeButton(GT("Папка копий","Backups","Папка копій"), BgInput, 155, 34);
             _btnRollbackVer.Foreground = AccentWarn;
             _btnRollbackVer.Margin = new Thickness(0, 0, 8, 4);
-            _btnRollbackVer.Click += (s, e) => RollbackSelectedVersion();
+            _btnRollbackVer.Click += (s, e) => Process.Start("explorer.exe", UpdateHistoryManager.GetBackupsDir(_dataDir));
             var btnSaveBak = MakeButton(L.T("upd_bak_save"), BgInput, 198, 34);
             btnSaveBak.Margin = new Thickness(0, 0, 0, 4);
             btnSaveBak.Click += (s, e) =>
@@ -6338,6 +6457,7 @@ namespace ReVIvedRadmin
             outer.Children.Add(BuildStreamerModeCard());
             outer.Children.Add(BuildRecoveryCenterCard());
             outer.Children.Add(MakeCard(L.T("upd_hist_title"), uhWrap, "recent"));
+            outer.Children.Add(BuildAdminCard());
             return outer;
         }
 
@@ -6703,45 +6823,16 @@ namespace ReVIvedRadmin
             });
         }
 
-        private void RollbackSelectedVersion()
+        // ---- AUTH / FRIENDS LOGIC ----
+        private void SetLoginHub(string value)
         {
-            if (_loadedBackups == null || _loadedBackups.Count == 0 || _backupBox == null || _backupBox.SelectedIndex < 0 || _backupBox.SelectedIndex >= _loadedBackups.Count)
-                return;
-            var target = _loadedBackups[_backupBox.SelectedIndex];
-            string bakPath = Path.Combine(UpdateHistoryManager.GetBackupsDir(_dataDir), target.FileName);
-            string curExe = "";
-            try { curExe = Process.GetCurrentProcess().MainModule.FileName; } catch { }
-
-            var confirm = MessageBox.Show(
-                "Откатить лаунчер на версию v" + target.Version + "?\n\n" +
-                "• Будет заменён только исполняемый файл VIsion.exe.\n" +
-                "• Все пользовательские данные (настройки, аккаунт, друзья, избранные серверы, профили модов) будут сохранены.\n" +
-                "• Лаунчер автоматически перезапустится.",
-                "Подтверждение отката версии", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
-
-            try
-            {
-                // Save current version before rolling back so user can return forward too
-                UpdateHistoryManager.SaveVersionBackup(_dataDir, curExe, SocialService.AppVersion);
-                string batPath = UpdateHistoryManager.CreateRollbackScript(_dataDir, bakPath, curExe);
-                _social.StopHub();
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = "/c \"" + batPath + "\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                });
-                exiting=true; Application.Current.Shutdown();
-            }
-            catch (Exception ex)
-            {
-                if (_updHistMsg != null) { _updHistMsg.Foreground = AccentCoral; _updHistMsg.Text = "Ошибка отката: " + ex.Message; }
-            }
+            var next=(value??"").Trim();
+            if(!string.Equals(next,_cfg.SocialHubHost,StringComparison.OrdinalIgnoreCase))
+                _cfg.SavedPassword="";
+            _cfg.SocialHubHost=next;
+            if(_accHub!=null)_accHub.Text=next;
         }
 
-        // ---- AUTH / FRIENDS LOGIC ----
         private void TryAutoLogin()
         {
             if (!string.IsNullOrWhiteSpace(_cfg.SavedUsername) && !string.IsNullOrWhiteSpace(_cfg.SavedPassword))
@@ -6751,7 +6842,7 @@ namespace ReVIvedRadmin
 
         private void DoRegister(string username, string displayName, string password, string hubHost)
         {
-            _cfg.SocialHubHost = hubHost ?? "";
+            SetLoginHub(hubHost);
             if (_setHub != null) _setHub.Text = _cfg.SocialHubHost;
             var resp = string.IsNullOrWhiteSpace(hubHost)
                 ? _social.RegisterLocal(username, displayName, password)
@@ -6763,21 +6854,25 @@ namespace ReVIvedRadmin
 
         private void DoLogin(string username, string password, string hubHost, bool silent = false)
         {
-            _cfg.SocialHubHost = hubHost ?? "";
+            SetLoginHub(hubHost);
             if (_setHub != null) _setHub.Text = _cfg.SocialHubHost;
+            bool owner=false;
             var resp = string.IsNullOrWhiteSpace(hubHost)
-                ? _social.LoginLocal(username, password)
+                ? _social.LoginLocal(username, password, out owner)
                 : _social.CallRemote(hubHost, "/api/login", new Dictionary<string, object> {
                     { "username", username }, { "password", password }
                 });
-            ApplyAuthResult(resp, password, silent ? "" : "Вход выполнен: @" + resp.Username);
+            ApplyAuthResult(resp, password, silent ? "" : "Вход выполнен: @" + username, owner);
         }
 
-        private void ApplyAuthResult(SocialStateResponse resp, string password, string okMessage)
+        private void ApplyAuthResult(SocialStateResponse resp, string password, string okMessage, bool owner=false)
         {
             if (resp != null && resp.Ok)
             {
+                _session++;
                 _me = resp;
+                _ownerLogin=owner && string.IsNullOrWhiteSpace(_cfg.SocialHubHost);
+                UpdateAdminControls();
                 _currentPassword = password;
                 _cfg.SavedUsername = resp.Username;
                 _cfg.SavedPassword = password;
@@ -6805,7 +6900,10 @@ namespace ReVIvedRadmin
 
         private void DoLogout()
         {
+            _session++;
+            _ownerLogin=false;
             _me = null;
+            UpdateAdminControls();
             _currentPassword = "";
             _cfg.SavedPassword = "";
             SaveConfig();
@@ -6836,6 +6934,7 @@ namespace ReVIvedRadmin
             _friendsMsg.Foreground = TextSub;
             _friendsMsg.Text = action == "add" ? "Отправка заявки @" + target + "..." : "Обновление списка друзей...";
 
+            int session=_session;
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 var resp = string.IsNullOrWhiteSpace(hubHost)
@@ -6845,6 +6944,7 @@ namespace ReVIvedRadmin
                     });
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if(session!=_session || _me==null || (resp!=null && resp.Ok && !string.Equals(resp.Username,_me.Username,StringComparison.OrdinalIgnoreCase)))return;
                     if (resp != null && resp.Ok)
                     {
                         _me = resp;
@@ -6873,16 +6973,19 @@ namespace ReVIvedRadmin
             string hAddr = hosting ? (_hostBind.Text.Trim() + ":" + _hostPort.Text.Trim()) : "";
             string hName = hosting ? _hostName.Text.Trim() : "";
 
+            int session=_session;
+            string user=_me.Username, credential=_currentPassword, hub=_cfg.SocialHubHost;
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                var resp = string.IsNullOrWhiteSpace(_cfg.SocialHubHost)
-                    ? _social.HeartbeatLocal(_me.Username, _currentPassword, st, hAddr, hName)
-                    : _social.CallRemote(_cfg.SocialHubHost, "/api/heartbeat", new Dictionary<string, object> {
-                        { "username", _me.Username }, { "password", _currentPassword },
+                var resp = string.IsNullOrWhiteSpace(hub)
+                    ? _social.HeartbeatLocal(user, credential, st, hAddr, hName)
+                    : _social.CallRemote(hub, "/api/heartbeat", new Dictionary<string, object> {
+                        { "username", user }, { "password", credential },
                         { "status", st }, { "hostAddress", hAddr }, { "hostServerName", hName }
                     });
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if(session!=_session || _me==null || (resp!=null && resp.Ok && !string.Equals(resp.Username,_me.Username,StringComparison.OrdinalIgnoreCase)))return;
                     if (resp != null && resp.Ok) { _me = resp; RenderFriends(); }
                     else if (!silent && resp != null) { _friendsMsg.Foreground = AccentCoral; _friendsMsg.Text = resp.Error ?? "Ошибка обновления."; }
                 }));
@@ -7237,7 +7340,7 @@ namespace ReVIvedRadmin
             }
             int port;
             if (!int.TryParse(_hostPort.Text.Trim(), out port) || port < 1024 || port > 65535) port = 7777;
-            int maxP = Math.Max(2, Math.Min(10, Convert.ToInt32(_hostMaxPlayers.SelectedItem ?? 4)));
+            int maxP = Math.Max(2, Math.Min(10, _cfg.HostMaxPlayers));
 
             string srvExe = Path.Combine(_rootDir, "server", "revived-server.exe");
             if (!File.Exists(srvExe))
@@ -7268,8 +7371,7 @@ namespace ReVIvedRadmin
             _cfg.HostName = _hostName.Text.Trim();
             _cfg.HostMotd = _hostMotd.Text.Trim();
             _cfg.HostPort = port;
-            _cfg.HostMaxPlayers = maxP;
-            _cfg.HostPvp = (_hostPvp.SelectedItem ?? "on").ToString();
+
             _cfg.HostAmbient = _hostAmbient.IsChecked == true;
             _cfg.HostVoice = _hostVoice.IsChecked == true;
             SaveConfig();
@@ -7362,441 +7464,12 @@ namespace ReVIvedRadmin
         }
 
         // ---- AUTO-UPDATER (AUTHORIZED HTTPS GITHUB RELEASES ONLY — TRANSACTIONAL) ----
-        private void PollPeerUpdateBanner()
-        {
-            if (_updateBusy) return;
-            var peer = _social.FindNewerPeerUpdate(SocialService.AppVersion);
-            if (peer != null && (string.IsNullOrEmpty(_availUpdateVersion) || SocialService.CompareVersions(peer.AppVersion, _availUpdateVersion) > 0))
-            {
-                // Never trust an arbitrary LAN EXE; only trigger an authorized GitHub HTTPS check!
-                CheckForUpdates(false);
-            }
-        }
-
-        private void ShowUpdateAvailable(string ver, string url, string source, string sha256, string fallbackUrl = "", string fallbackSource = "")
-        {
-            if(_availUpdateVersion!=ver)Balloon(L.T("feature211_93")+ver);
-            _availUpdateVersion = ver;
-            _availUpdateUrl = url;
-            _availUpdateSource = source;
-            _availUpdateSha256 = sha256 ?? "";
-            _availFallbackUrl = fallbackUrl ?? "";
-            _availFallbackSource = fallbackSource ?? "";
-            _updStatusText.Foreground = AccentGreen;
-            _updStatusText.Text = L.T("upd_available") + " v" + ver;
-            _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + ver);
-            _btnUpdate.Background = Primary;
-            _btnUpdate.Foreground = BgSidebar;
-            _btnUpdate.IsEnabled = true;
-        }
-
         private string ResolveUpdateRepo()
         {
             string u = (_cfg.UpdateUrl ?? "").Trim();
             if (string.IsNullOrWhiteSpace(u) || u.IndexOf("ReVIved-Radmin", StringComparison.OrdinalIgnoreCase) >= 0)
                 return DefaultUpdateRepo;
             return u;
-        }
-
-        private void CheckForUpdates(bool userInitiated)
-        {
-            if (_updateBusy) return;
-            _updateBusy = true;
-            if (userInitiated)
-            {
-                _updStatusText.Foreground = TextSub;
-                _updStatusText.Text = L.T("upd_checking");
-                _btnUpdate.IsEnabled = false;
-            }
-            string cfgUrl = ResolveUpdateRepo();
-
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string bestVer = "", bestUrl = "", bestSrc = "", bestSha = "";
-                string fbUrl = "", fbSrc = "";
-                try
-                {
-                    // Authorized HTTPS GitHub Releases ONLY (never accept arbitrary LAN/Radmin P2P EXEs!)
-                    if (!string.IsNullOrWhiteSpace(cfgUrl))
-                    {
-                        ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                        ServicePointManager.Expect100Continue = false;
-                        bool isGithubShort = !cfgUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-                                             !cfgUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
-                                             cfgUrl.Contains("/");
-                        string apiUrl = isGithubShort
-                            ? "https://api.github.com/repos/" + cfgUrl.Trim('/') + "/releases"
-                            : cfgUrl;
-
-                        var req = (HttpWebRequest)WebRequest.Create(apiUrl);
-                        req.UserAgent = "ReVIved-Radmin-Launcher/" + SocialService.AppVersion;
-                        req.Timeout = 12000;
-                        req.ReadWriteTimeout = 12000;
-                        using (var resp = (HttpWebResponse)req.GetResponse())
-                        using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
-                        {
-                            string rawJson = sr.ReadToEnd();
-                            var parsed = _json.DeserializeObject(rawJson);
-                            var releases = new List<Dictionary<string, object>>();
-                            if (parsed is object[])
-                            {
-                                foreach (var item in (object[])parsed)
-                                    if (item is Dictionary<string, object>) releases.Add((Dictionary<string, object>)item);
-                            }
-                            else if (parsed is Dictionary<string, object>)
-                            {
-                                releases.Add((Dictionary<string, object>)parsed);
-                            }
-
-                            Func<string, string> extractVer = text =>
-                            {
-                                if (string.IsNullOrWhiteSpace(text)) return "";
-                                var m = System.Text.RegularExpressions.Regex.Match(text, @"v?(\d+\.\d+(?:\.\d+)?)");
-                                return m.Success ? m.Groups[1].Value : "";
-                            };
-
-                            foreach (var d in releases)
-                            {
-                                string rVer = "";
-                                string rUrl = "";
-                                string rSha = "";
-                                if (d.ContainsKey("tag_name") || d.ContainsKey("name"))
-                                {
-                                    string tagStr = d.ContainsKey("tag_name") && d["tag_name"] != null ? d["tag_name"].ToString() : "";
-                                    string nameStr = d.ContainsKey("name") && d["name"] != null ? d["name"].ToString() : "";
-                                    rVer = extractVer(tagStr);
-                                    if (string.IsNullOrEmpty(rVer)) rVer = extractVer(nameStr);
-                                    if (d.ContainsKey("assets") && d["assets"] is System.Collections.IEnumerable)
-                                    {
-                                        foreach (var a in (System.Collections.IEnumerable)d["assets"])
-                                        {
-                                            var ad = a as Dictionary<string, object>;
-                                            if (ad == null) continue;
-                                            string aname = ad.ContainsKey("name") && ad["name"] != null ? ad["name"].ToString() : "";
-                                            string adl = ad.ContainsKey("browser_download_url") && ad["browser_download_url"] != null ? ad["browser_download_url"].ToString() : "";
-                                            if (aname.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(adl))
-                                            {
-                                                if (string.IsNullOrEmpty(rUrl) || aname.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
-                                                    rUrl = adl;
-                                            }
-                                        }
-                                    }
-                                }
-                                else if (d.ContainsKey("version") && d["version"] != null && d.ContainsKey("url") && d["url"] != null)
-                                {
-                                    rVer = extractVer(d["version"].ToString());
-                                    rUrl = d["url"].ToString();
-                                    if (d.ContainsKey("sha256") && d["sha256"] != null) rSha = d["sha256"].ToString();
-                                }
-
-                                bool betterThanBest = string.IsNullOrEmpty(bestVer)
-                                    || SocialService.CompareVersions(rVer, bestVer) > 0;
-                                if (!string.IsNullOrEmpty(rVer) && !string.IsNullOrEmpty(rUrl) &&
-                                    TransactionalUpdater.IsAuthorizedUpdateUrl(rUrl, isGithubShort ? cfgUrl : DefaultUpdateRepo) &&
-                                    SocialService.CompareVersions(rVer, SocialService.AppVersion) > 0 &&
-                                    betterThanBest)
-                                {
-                                    bestVer = rVer; bestUrl = rUrl; bestSrc = "GitHub (HTTPS)"; bestSha = rSha;
-                                }
-                            }
-                        }
-                    }
-                }
-                catch { }
-
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    _updateBusy = false;
-                    _btnUpdate.IsEnabled = true;
-                    if (!string.IsNullOrEmpty(bestVer) && !string.IsNullOrEmpty(bestUrl))
-                    {
-                        ShowUpdateAvailable(bestVer, bestUrl, bestSrc, bestSha, fbUrl, fbSrc);
-                    }
-                    else if (userInitiated)
-                    {
-                        _updStatusText.Foreground = AccentGreen;
-                        _updStatusText.Text = L.T("upd_uptodate") + " (v" + SocialService.AppVersion + ")";
-                    }
-                }));
-            });
-        }
-
-        private static string ComputeFileSha256(string filePath)
-        {
-            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return "";
-            try
-            {
-                using (var sha = System.Security.Cryptography.SHA256.Create())
-                using (var fs = File.OpenRead(filePath))
-                {
-                    byte[] h = sha.ComputeHash(fs);
-                    var sb = new StringBuilder(h.Length * 2);
-                    foreach (byte b in h) sb.Append(b.ToString("x2"));
-                    return sb.ToString();
-                }
-            }
-            catch { return ""; }
-        }
-
-        private void DownloadAndInstallUpdate()
-        {
-            if (_updateBusy || string.IsNullOrEmpty(_availUpdateUrl)) return;
-            _updateBusy = true;
-            string primaryUrl = _availUpdateUrl;
-            string primarySrc = _availUpdateSource;
-            string fallbackUrl = _availFallbackUrl;
-            string fallbackSrc = _availFallbackSource;
-            string targetVer = _availUpdateVersion;
-            string expectedSha = _availUpdateSha256;
-            string curExe = "";
-            try { curExe = Process.GetCurrentProcess().MainModule.FileName; } catch { }
-            if (string.IsNullOrEmpty(curExe)) { _updateBusy = false; return; }
-
-            // Build ordered download sources (prefer HTTPS/GitHub; keep fallback if primary times out)
-            var sources = new List<Tuple<string, string, string>>();
-            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
-            sources.Add(Tuple.Create(primaryUrl, string.IsNullOrEmpty(primarySrc) ? "GitHub" : primarySrc, expectedSha));
-            if (!string.IsNullOrEmpty(fallbackUrl) && !string.Equals(fallbackUrl, primaryUrl, StringComparison.OrdinalIgnoreCase))
-                sources.Add(Tuple.Create(fallbackUrl, string.IsNullOrEmpty(fallbackSrc) ? "Резерв" : fallbackSrc, ""));
-            if (!sources.Any(s => string.Equals(s.Item1, ghDirect, StringComparison.OrdinalIgnoreCase)))
-                sources.Add(Tuple.Create(ghDirect, "GitHub", ""));
-
-            _updateCts = new CancellationTokenSource();
-            var cancelToken = _updateCts.Token;
-            _btnUpdate.IsEnabled = false;
-            _btnUpdate.Content = ActionCaption("Загрузка v" + targetVer + " (0%)...");
-            if (_btnUpdateCancel != null) { _btnUpdateCancel.Visibility = Visibility.Visible; _btnUpdateCancel.IsEnabled = true; }
-            _updStatusText.Foreground = AccentWarn;
-            _updStatusText.Text = "Проверка манифеста v" + targetVer + " (HTTPS)...";
-
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string err = null;
-                bool cancelled = false;
-                string downloadedPath = "";
-                bool isSetupPkg = false;
-
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                ServicePointManager.Expect100Continue = false;
-
-                // 1) Transactional delta update via verified update-manifest.json (stages ALL files, checks SHA-256, rolls back on error/cancel)
-                bool deltaDone = false;
-                int deltaUpdatedCount = 0;
-                string installDirRoot = Path.GetDirectoryName(curExe).TrimEnd('\\');
-                string finalTargetExe = Path.Combine(installDirRoot, "VIsion.exe");
-                try
-                {
-                    string repoSlug = ResolveUpdateRepo();
-                    string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
-                    if (!TransactionalUpdater.IsAuthorizedUpdateUrl(manifestUrl, repoSlug))
-                        throw new InvalidOperationException("Недоверенный URL манифеста обновления.");
-
-                    var mreq = (HttpWebRequest)WebRequest.Create(manifestUrl);
-                    mreq.UserAgent = "VIsion/" + SocialService.AppVersion;
-                    mreq.AllowAutoRedirect = true;
-                    mreq.CachePolicy = new System.Net.Cache.HttpRequestCachePolicy(System.Net.Cache.HttpRequestCacheLevel.NoCacheNoStore);
-                    mreq.Headers["Cache-Control"] = "no-cache";
-                    mreq.Timeout = 12000;
-                    mreq.ReadWriteTimeout = 12000;
-                    string manifestJson = "";
-                    using (var reg = cancelToken.Register(() => { try { mreq.Abort(); } catch { } }))
-                    using (var mresp = (HttpWebResponse)mreq.GetResponse())
-                    using (var msr = new StreamReader(mresp.GetResponseStream(), Encoding.UTF8))
-                        manifestJson = msr.ReadToEnd();
-
-                    var manifest = TransactionalUpdater.ParseManifestJson(manifestJson);
-                    var txRes = TransactionalUpdater.ApplyManifestTransactionally(
-                        installDirRoot, curExe, _dataDir, repoSlug, manifest, manifestJson, cancelToken,
-                        prog =>
-                        {
-                            Dispatcher.BeginInvoke(new Action(() =>
-                            {
-                                _updStatusText.Foreground = AccentWarn;
-                                double dlMb = prog.BytesDownloaded / 1048576.0;
-                                double totMb = prog.TotalBytes / 1048576.0;
-                                string sizeStr = prog.TotalBytes > 0
-                                    ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0} МБ", dlMb, totMb)
-                                    : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} МБ", dlMb);
-                                _btnUpdate.Content = ActionCaption(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                    "{0} {1}% ({2})", prog.Stage, prog.Percent, sizeStr));
-                                _updStatusText.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                    "Обновление v{0} · {1} ({2}/{3} {4}) · {5}",
-                                    targetVer, prog.Stage, prog.FileIndex, prog.TotalFiles, prog.CurrentFile, sizeStr);
-                                if (_btnUpdateCancel != null) _btnUpdateCancel.IsEnabled = prog.CanCancel;
-                            }));
-                        });
-
-                    if (txRes.Cancelled)
-                    {
-                        cancelled = true;
-                        err = txRes.Error;
-                    }
-                    else if (txRes.Ok)
-                    {
-                        // If 0 files changed in manifest comparison while a newer version is reported,
-                        // either VIsion.exe on disk is already the newer version (just restart!) or fallback to authorized HTTPS EXE download.
-                        if (txRes.UpdatedFilesCount == 0 && SocialService.CompareVersions(targetVer, SocialService.AppVersion) > 0)
-                        {
-                            bool diskAlreadyNewer = false;
-                            try
-                            {
-                                if (File.Exists(finalTargetExe))
-                                {
-                                    var fvi = FileVersionInfo.GetVersionInfo(finalTargetExe);
-                                    if (!string.IsNullOrWhiteSpace(fvi.ProductVersion) &&
-                                        SocialService.CompareVersions(fvi.ProductVersion, SocialService.AppVersion) > 0)
-                                        diskAlreadyNewer = true;
-                                }
-                            }
-                            catch { }
-
-                            if (diskAlreadyNewer)
-                            {
-                                string stagedCopy = Path.Combine(installDirRoot, "VIsion.exe.new");
-                                File.Copy(finalTargetExe, stagedCopy, true);
-                                downloadedPath = stagedCopy;
-                                isSetupPkg = false;
-                                deltaDone = true;
-                                deltaUpdatedCount = 1;
-                            }
-                            else
-                            {
-                                // Authorized HTTPS direct download fallback (VIsion.exe from GitHub Release)
-                                string directExeUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/VIsion.exe";
-                                string dstNew = Path.Combine(installDirRoot, "VIsion.exe.new");
-                                TransactionalUpdater.DownloadAuthorizedExecutable(directExeUrl, dstNew, repoSlug, cancelToken, (r, t) =>
-                                {
-                                    Dispatcher.BeginInvoke(new Action(() =>
-                                    {
-                                        int pct = t > 0 ? (int)Math.Min(99, (r * 100L) / t) : 50;
-                                        string sz = t > 0
-                                            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0} МБ", r / 1048576.0, t / 1048576.0)
-                                            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} МБ", r / 1048576.0);
-                                        _btnUpdate.Content = ActionCaption("Загрузка " + pct + "% (" + sz + ")");
-                                        _updStatusText.Text = "Скачивание VIsion.exe v" + targetVer + " (" + sz + ")...";
-                                    }));
-                                });
-                                downloadedPath = dstNew;
-                                isSetupPkg = false;
-                                deltaDone = true;
-                                deltaUpdatedCount = 1;
-                            }
-                        }
-                        else
-                        {
-                            deltaDone = true;
-                            deltaUpdatedCount = txRes.UpdatedFilesCount;
-                            downloadedPath = txRes.StagedMainExePath ?? "";
-                            isSetupPkg = false;
-                        }
-                    }
-                    else
-                    {
-                        err = txRes.Error;
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    cancelled = true;
-                    err = "Обновление отменено пользователем.";
-                }
-                catch (Exception ex)
-                {
-                    err = ex.Message;
-                    StructuredLogger.Error("Updater", "Transactional update failed", ex);
-                }
-
-                string newExe = downloadedPath;
-                bool wasDeltaOnlyAssets = deltaDone && string.IsNullOrEmpty(newExe);
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (_btnUpdateCancel != null) _btnUpdateCancel.Visibility = Visibility.Collapsed;
-                    try { if (_updateCts != null) { _updateCts.Dispose(); _updateCts = null; } } catch { }
-
-                    if (cancelled)
-                    {
-                        _updateBusy = false;
-                        _btnUpdate.IsEnabled = true;
-                        _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + targetVer);
-                        _updStatusText.Foreground = AccentWarn;
-                        _updStatusText.Text = "Обновление отменено. Текущая версия v" + SocialService.AppVersion + " сохранена.";
-                        return;
-                    }
-                    if (wasDeltaOnlyAssets)
-                    {
-                        _updateBusy = false;
-                        _availUpdateUrl = "";
-                        _availUpdateVersion = "";
-                        _btnUpdate.IsEnabled = true;
-                        _btnUpdate.Content = ActionCaption(L.T("upd_check"));
-                        _btnUpdate.Background = BgInput;
-                        _btnUpdate.Foreground = TextMain;
-                        _updStatusText.Foreground = AccentGreen;
-                        _updStatusText.Text = deltaUpdatedCount > 0
-                            ? ("Обновлено файлов: " + deltaUpdatedCount + " (v" + targetVer + ")")
-                            : (L.T("upd_uptodate") + " (v" + SocialService.AppVersion + ")");
-                        return;
-                    }
-                    if (err != null || string.IsNullOrEmpty(newExe))
-                    {
-                        _updateBusy = false;
-                        _btnUpdate.IsEnabled = true;
-                        _btnUpdate.Content = ActionCaption(L.T("upd_btn_dl") + targetVer);
-                        _updStatusText.Foreground = AccentCoral;
-                        _updStatusText.Text = "Ошибка обновления (выполнен откат): " + (err ?? "не удалось скачать обновление");
-                        return;
-                    }
-
-                    _updStatusText.Foreground = AccentGreen;
-                    _updStatusText.Text = "Установка v" + targetVer + " и перезапуск...";
-                    try
-                    {
-                        // Always preserve a working backup of the current launcher before updating
-                        UpdateHistoryManager.SaveVersionBackup(_dataDir, curExe, SocialService.AppVersion);
-                        _social.StopHub();
-                        if (isSetupPkg)
-                        {
-                            string installDir = Path.GetDirectoryName(curExe).TrimEnd('\\');
-                            Process.Start(new ProcessStartInfo
-                            {
-                                FileName = newExe,
-                                Arguments = "/silent /dir=\"" + installDir + "\"",
-                                UseShellExecute = false
-                            });
-                        }
-                        else
-                        {
-                            string batPath = Path.Combine(_dataDir, "apply-update.cmd");
-                            string targetExe = finalTargetExe;
-                            string cleanOld = !string.Equals(curExe, targetExe, StringComparison.OrdinalIgnoreCase)
-                                ? ("del /f /q \"" + curExe + "\" >nul 2>&1\r\n")
-                                : "";
-                            string bat = "@echo off\r\n" +
-                                         "ping 127.0.0.1 -n 2 >nul\r\n" +
-                                         "move /y \"" + newExe + "\" \"" + targetExe + "\" >nul\r\n" +
-                                         cleanOld +
-                                         "start \"\" \"" + targetExe + "\"\r\n" +
-                                         "del \"%~f0\" >nul 2>&1\r\n";
-                            File.WriteAllText(batPath, bat, Encoding.Default);
-                            Process.Start(new ProcessStartInfo
-                            {
-                                FileName = "cmd.exe",
-                                Arguments = "/c \"" + batPath + "\"",
-                                UseShellExecute = false,
-                                CreateNoWindow = true
-                            });
-                        }
-                        exiting=true; Application.Current.Shutdown();
-                    }
-                    catch (Exception ex2)
-                    {
-                        _updateBusy = false;
-                        _btnUpdate.IsEnabled = true;
-                        _updStatusText.Foreground = AccentCoral;
-                        _updStatusText.Text = "Не удалось перезапустить: " + ex2.Message;
-                    }
-                }));
-            });
         }
 
         // ---- PAGE 6: SPLIT SCREEN (FRIENDZONE CO-OP LAUNCHER) ----
@@ -9339,7 +9012,7 @@ namespace ReVIvedRadmin
         {
             if(Environment.GetCommandLineArgs().Skip(1).Contains("--firewall-211")){Environment.ExitCode=MainWindow.FirewallWorker();return;}
             // Create the signal first so a second launch during startup is remembered.
-            const string key = @"Local\VIsion.Radmin.55E701D6";
+            string key = @"Local\VIsion.Radmin.55E701D6";
             using (var signal = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, key + ".Show"))
             using (var gate = new System.Threading.Mutex(false, key + ".Main"))
             {
@@ -9364,3 +9037,4 @@ namespace ReVIvedRadmin
         }
     }
 }
+

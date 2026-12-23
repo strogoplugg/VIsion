@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -140,7 +140,7 @@ namespace ReVIvedRadmin
             if (_garlandCanvas == null) return;
             _garlandCanvas.Children.Clear();
             _garlandBulbs.Clear();
-            if (!IsNewYearGarlandActive()) return;
+
 
             double totalW = _garlandCanvas.ActualWidth;
             if (totalW < 520) return;
@@ -308,19 +308,58 @@ namespace ReVIvedRadmin
         /// <summary>
         /// Creates the falling snow overlay + bottom accumulating snowdrift sitting right above the footer.
         /// </summary>
+        // Hidden keeps the existing geometry and layout, including the current drift.
+        private void UpdateHatVisibility()
+        {
+            var resources = Application.Current.Resources;
+            var value = IsNewYearHatsActive() ? Visibility.Visible : Visibility.Hidden;
+            if (!Equals(resources["VisionHatVisibility"], value))
+                resources["VisionHatVisibility"] = value;
+        }
+
+        private void ApplyDecorationVisibility()
+        {
+            _snowCanvas.Visibility = _snowDriftCanvas.Visibility =
+                IsNewYearSnowActive() ? Visibility.Visible : Visibility.Hidden;
+            _garlandCanvas.Visibility = IsNewYearGarlandActive() ? Visibility.Visible : Visibility.Hidden;
+            UpdateHatVisibility();
+            if (IsNewYearSnowActive() && _snowBins == null) ApplySnowModeLive();
+            SyncNewYearRenderingState();
+        }
+
+        private DispatcherTimer _decorationSave;
+        private void QueueDecorationSave()
+        {
+            if (_decorationSave == null)
+            {
+                _decorationSave = new DispatcherTimer(DispatcherPriority.Background) {
+                    Interval = TimeSpan.FromMilliseconds(350)
+                };
+                _decorationSave.Tick += (s,e) => FlushDecorationSave();
+                Closing += (s,e) => FlushDecorationSave();
+            }
+            _decorationSave.Stop();
+            _decorationSave.Start();
+        }
+
+        private void FlushDecorationSave()
+        {
+            if (_decorationSave == null || !_decorationSave.IsEnabled) return;
+            _decorationSave.Stop();
+            SaveConfig();
+        }
+
         private void AttachNewYearOverlays(Grid windowRoot)
         {
             StopNewYearAnimations();
             bool wantGarland = IsNewYearGarlandActive();
             bool wantSnow = IsNewYearSnowActive();
-            if (!wantGarland && !wantSnow) return;
+
 
             // 1) Top garland + hanging baubles
-            if (wantGarland)
-                windowRoot.Children.Add(BuildNewYearTopGarland());
+            windowRoot.Children.Add(BuildNewYearTopGarland());
 
             // 2) Full-area falling snow overlay + accumulating snowdrift above footer
-            if (wantSnow)
             {
                 _snowCanvas = new Canvas
                 {
@@ -393,11 +432,8 @@ namespace ReVIvedRadmin
                 _snowCanvas.Loaded += (s, e) => { InitSnowFlakes(); RedrawSnowDrift(); };
                 _snowCanvas.SizeChanged += (s, e) => { if (_snowFlakes.Count == 0) InitSnowFlakes(); RedrawSnowDrift(); };
             }
-            else
-            {
-                _snowCanvas = null;
-                _snowDriftCanvas = null;
-            }
+            _garlandCanvas.Visibility=wantGarland?Visibility.Visible:Visibility.Hidden;
+            _snowCanvas.Visibility=_snowDriftCanvas.Visibility=wantSnow?Visibility.Visible:Visibility.Hidden;
 
             _nyWatch = System.Diagnostics.Stopwatch.StartNew();
             _nyLastMs = 0;
@@ -515,7 +551,7 @@ namespace ReVIvedRadmin
             _nyTimeSec += dtMs * 0.001;
             _nyTickCount++;
 
-            if (_snowCanvas != null)
+            if (IsNewYearSnowActive() && _snowCanvas != null)
             {
                 double w = _snowCanvas.ActualWidth;
                 double h = _snowCanvas.ActualHeight;
@@ -575,7 +611,7 @@ namespace ReVIvedRadmin
             }
 
             // Animate snowdrift shake when clicked
-            if (_snowShakeFrames > 0 && _snowShakeTransform != null)
+            if (IsNewYearSnowActive() && _snowShakeFrames > 0 && _snowShakeTransform != null)
             {
                 _snowShakeFrames--;
                 if (_snowShakeFrames == 0)
@@ -592,7 +628,7 @@ namespace ReVIvedRadmin
             }
 
             // Animate crumbling snow burst particles
-            if (_snowBurst.Count > 0 && _snowDriftCanvas != null)
+            if (IsNewYearSnowActive() && _snowBurst.Count > 0 && _snowDriftCanvas != null)
             {
                 for (int i = _snowBurst.Count - 1; i >= 0; i--)
                 {
@@ -618,7 +654,7 @@ namespace ReVIvedRadmin
 
             // Gentle twinkling on top garland bulbs (~every 0.4s)
             _nyGarlandAccumMs += dtMs;
-            if (_nyGarlandAccumMs >= 400.0 && _garlandBulbs.Count > 0)
+            if (IsNewYearGarlandActive() && _nyGarlandAccumMs >= 400.0 && _garlandBulbs.Count > 0)
             {
                 _nyGarlandAccumMs = 0;
                 _nyGarlandPhase = (_nyGarlandPhase + 1) % 3;
@@ -735,7 +771,7 @@ namespace ReVIvedRadmin
         {
             string hatXaml = withSantaHat ? @"
         <!-- Red Santa Hat with fluffy white trim & pom-pom -->
-        <Canvas Width='32' Height='26'
+        <Canvas Visibility='{DynamicResource VisionHatVisibility}' Width='32' Height='26'
                 HorizontalAlignment='Right' VerticalAlignment='Top'
                 Margin='0,-13,-8,0'
                 IsHitTestVisible='False' ClipToBounds='False'>
@@ -852,6 +888,7 @@ namespace ReVIvedRadmin
                 Child = hatCanvas
             };
             Panel.SetZIndex(vb, 10);
+            vb.SetResourceReference(VisibilityProperty,"VisionHatVisibility");
             return vb;
         }
     }

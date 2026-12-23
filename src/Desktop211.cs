@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -50,10 +50,10 @@ namespace ReVIvedRadmin
         {
             var b = MakeButton(name, BgInput, size); b.Click += (s, e) => { try { action(); } catch (Exception ex) { MessageBox.Show(ex.Message, "VIsion"); } }; return b;
         }
-        CheckBox Toggle(string label, bool state, Action<bool> set)
+        CheckBox Toggle(string label, bool state, Action<bool> set, bool deferSave=false)
         {
             var b = new CheckBox { Content = label, IsChecked = state, Margin = new Thickness(0, 7, 0, 7) };
-            b.Click += (s, e) => { try { set(b.IsChecked == true); SaveConfig(); } catch (Exception ex) { b.IsChecked = b.IsChecked != true; MessageBox.Show(ex.Message); } }; return b;
+            b.Click += (s, e) => { try { set(b.IsChecked == true); if(deferSave) QueueDecorationSave(); else SaveConfig(); } catch (Exception ex) { b.IsChecked = b.IsChecked != true; MessageBox.Show(ex.Message); } }; return b;
         }
         Window Dialog211(UIElement body, string title)
         {
@@ -181,6 +181,7 @@ namespace ReVIvedRadmin
                     e.Handled=true;
                 }
             };
+            ShareGlass(panel);
             panel.Show();
             panel.Activate();
             if(SystemParameters.ClientAreaAnimation)face.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0.4,1,TimeSpan.FromMilliseconds(140)));
@@ -199,16 +200,16 @@ namespace ReVIvedRadmin
             var sp = new StackPanel(); var theme = Choice(Themes, Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme)));
             theme.SelectionChanged += (s, e) => { if (theme.SelectedIndex < 0) return; _cfg.UiTheme = Themes[theme.SelectedIndex]; SaveConfig(); Palette(); Background = BgWindow; Resources.MergedDictionaries.Clear(); ApplyDarkThemeResources(); Redraw211(); };
             sp.Children.Add(FieldRow(L.T("feature211_70"), theme));
-            sp.Children.Add(Toggle("❄ Падающий снег и сугроб внизу (временно)", _cfg.EnableNewYearSnow, x => { _cfg.EnableNewYearSnow = x; Redraw211(); }));
+            sp.Children.Add(Toggle("❄ Падающий снег и сугроб внизу (временно)", _cfg.EnableNewYearSnow, x => { _cfg.EnableNewYearSnow = x; ApplyDecorationVisibility(); }, true));
             string[] snowCodes = { "normal", "snowy", "blizzard" };
             string[] snowLabels = { "Обычный", "Заснеженный", "Метель" };
             int snowIdx = Math.Max(0, Array.IndexOf(snowCodes, (_cfg.SnowMode ?? "normal").ToLowerInvariant()));
             var snowBox = Choice(snowLabels, snowIdx);
             snowBox.SelectionChanged += (s, e) => { if (snowBox.SelectedIndex < 0) return; _cfg.SnowMode = snowCodes[snowBox.SelectedIndex]; SaveConfig(); ApplySnowModeLive(); };
             sp.Children.Add(FieldRow("Режим снега:", snowBox));
-            sp.Children.Add(Toggle("🎄 Гирлянда и ёлочные шары в шапке (временно)", _cfg.EnableNewYearGarland, x => { _cfg.EnableNewYearGarland = x; Redraw211(); }));
-            sp.Children.Add(Toggle("🎅 Новогодние шапки на кнопках и аватарках (временно)", _cfg.EnableNewYearHats, x => { _cfg.EnableNewYearHats = x; Redraw211(); }));
-            sp.Children.Add(Toggle(L.T("low_effects_mode"), _cfg.LowEffectsMode, x => { _cfg.LowEffectsMode = x; LiquidGlassEngine.LowEffectsMode = x; }));
+            sp.Children.Add(Toggle("🎄 Гирлянда и ёлочные шары в шапке (временно)", _cfg.EnableNewYearGarland, x => { _cfg.EnableNewYearGarland = x; ApplyDecorationVisibility(); }, true));
+            sp.Children.Add(Toggle("🎅 Новогодние шапки на кнопках и аватарках (временно)", _cfg.EnableNewYearHats, x => { _cfg.EnableNewYearHats = x; ApplyDecorationVisibility(); }, true));
+            sp.Children.Add(Toggle(L.T("low_effects_mode"), _cfg.LowEffectsMode, x => { _cfg.LowEffectsMode = x; LiquidGlassEngine.LowEffectsMode = x; LiquidGlassEngine.SetMotion(this,GlassPreferences.Motion); }));
             sp.Children.Add(Toggle(L.T("feature211_71"), _cfg.EnableGameBoost, x => _cfg.EnableGameBoost = x));
             sp.Children.Add(Toggle(L.T("feature211_72"), _cfg.EnableDiscordRpc, x => { _cfg.EnableDiscordRpc = x; UpdateRpc(); }));
             sp.Children.Add(Toggle(L.T("feature211_73"), _cfg.CloseToTray, x => _cfg.CloseToTray = x));

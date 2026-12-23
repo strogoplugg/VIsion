@@ -1,6 +1,7 @@
 // VISION Launcher v3.1.0 — Apple Liquid Glass Optical Material (WPF ps_3_0)
 // Adapted from physical superellipse SDF + Snell's law bevel refraction + Fresnel rim + chromatic dispersion + contrast adaptation.
 
+float4 material : register(c3); // blur, exposure, saturation, flyout progress (-1 for normal)
 sampler2D backdrop : register(s0);
 float4 geom     : register(c0); // x=width, y=height, z=cornerRadius, w=bendStrength
 float4 lighting : register(c1); // x=lightDirX, y=lightDirY, z=shineStrength, w=contrastAdapt
@@ -33,8 +34,24 @@ float4 main(float2 uv : TEXCOORD) : COLOR
 
     float2 p = (uv - 0.5) * size;
     float dist = roundedBoxSdf(p, halfSize, r);
+    float bulb = 0;
+    if (material.w >= 0) {
+        float t = material.w;
+        float2 ball = p - float2(0, halfSize.y-23);
+        // At rest both SDFs coincide. At full travel the lower edge meets the
+        // circle exactly at its top. A smooth union keeps a continuous neck.
+        float2 panel = ball + float2(0, 136*t);
+        halfSize = lerp(float2(21,21),float2(123,115),t);
+        r = 21+10*t;
+        float panelD = roundedBoxSdf(panel,halfSize,r);
+        float ballD = length(ball)-21;
+        float k = max(.001,32*t);
+        bulb = saturate(.5+.5*(panelD-ballD)/k);
+        dist = lerp(panelD,ballD,bulb)-k*bulb*(1-bulb);
+        p = lerp(panel,ball,bulb);
+    }
     float depth = -dist;
-    float minR = max(6.0, min(halfSize.x, halfSize.y));
+    float minR = lerp(max(6.0, min(halfSize.x, halfSize.y)),21,bulb);
     float scale = clamp(minR / 44.0, 0.65, 1.55);
 
     // Anti-aliased coverage
@@ -47,6 +64,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     float2 grad = (q.x > 0.0 && q.y > 0.0) ? q : ((q.x > q.y) ? float2(1.0, 0.0) : float2(0.0, 1.0));
     float gradLen = max(0.0001, length(grad));
     float2 n = sign(p) * (grad / gradLen);
+    if(material.w>=0) n=normalize(lerp(n,normalize(p+0.0001),bulb)+0.0001);
     float2 radial = p / max(halfSize, float2(1.0, 1.0));
 
     // Bevel slope & Snell's law refraction (n_ior = 1.49)
@@ -63,7 +81,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
 
     // Chromatic dispersion at curved edges
     float2 chromaUv = (dir * (tilt * 2.6 + 0.05) * scale * bend) / size;
-    float2 blurStep = (1.65 * scale) / size;
+    float2 blurStep = (material.x * scale * .45) / size;
     float3 col;
     col.r = sampleSoft(refrUv - chromaUv, blurStep).r;
     col.g = sampleSoft(refrUv, blurStep).g;
@@ -80,6 +98,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
 
     // Contrast adaptation to background luminance + VISION emerald tint
     float luma = dot(col, float3(0.299, 0.587, 0.114));
+    col = saturate(lerp(luma.xxx,col,material.z)*material.y);
     float adaptiveAlpha = saturate(tint.a + adapt * (luma - 0.35) * 0.35);
     col = lerp(col, tint.rgb, adaptiveAlpha);
 

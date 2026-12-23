@@ -91,12 +91,20 @@ namespace ReVIvedRadmin
                 UpdateShaderValue(InputProperty);
                 UpdateShaderValue(GeomProperty);
                 UpdateShaderValue(LightingProperty);
-                UpdateShaderValue(TintProperty);
+                UpdateShaderValue(TintProperty); UpdateShaderValue(MaterialProperty);
             }
         }
 
+        public static readonly DependencyProperty MaterialProperty=DependencyProperty.Register("Material",typeof(Point4D),typeof(LiquidGlassEffect),new UIPropertyMetadata(new Point4D(1,1,1,-1),PixelShaderConstantCallback(3)));
+        public double Morph=-1;
+        public double Exposure=1;
+        public double ColorScale=1;
         public void Configure(double width, double height, double cornerRadius, double bendStrength, double shineStrength, double tintAlpha)
         {
+            var prefs=GlassPreferences.Current;
+            bendStrength*=prefs.Bend/72;
+            shineStrength*=prefs.Reflections?prefs.Shine/80:0;
+            SetValue(MaterialProperty,new Point4D(prefs.Blur+(prefs.Frost?6:0),Exposure*prefs.Brightness/100,ColorScale*prefs.Saturation/100,Morph));
             SetValue(GeomProperty, new Point4D(Math.Max(2, width), Math.Max(2, height), Math.Max(1, cornerRadius), bendStrength));
             var curL = (Point4D)GetValue(LightingProperty);
             SetValue(LightingProperty, new Point4D(curL.X, curL.Y, shineStrength, curL.W));
@@ -148,6 +156,11 @@ namespace ReVIvedRadmin
             }
         }
 
+        public static readonly DependencyProperty MotionProperty=DependencyProperty.RegisterAttached(
+            "Motion",typeof(bool),typeof(LiquidGlassEngine),new FrameworkPropertyMetadata(true,FrameworkPropertyMetadataOptions.Inherits));
+        public static bool GetMotion(DependencyObject node){return (bool)node.GetValue(MotionProperty);}
+        public static void SetMotion(DependencyObject node,bool value){node.SetValue(MotionProperty,value);}
+
         public static bool IsWindowPaused
         {
             get { return _windowPaused; }
@@ -167,6 +180,7 @@ namespace ReVIvedRadmin
             EventManager.RegisterClassHandler(typeof(ComboBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnControlLoaded));
             EventManager.RegisterClassHandler(typeof(TextBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnControlLoaded));
             EventManager.RegisterClassHandler(typeof(PasswordBox), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnControlLoaded));
+            EventManager.RegisterClassHandler(typeof(ProgressBar), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnControlLoaded));
         }
 
         private static void OnControlLoaded(object sender, RoutedEventArgs e)
@@ -198,6 +212,8 @@ namespace ReVIvedRadmin
             else if (ctrl is Slider)
             {
                 var sl = (Slider)ctrl;
+                sl.RemoveHandler(Thumb.DragStartedEvent,new DragStartedEventHandler(OnSliderDragStarted));
+                sl.RemoveHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler(OnSliderDragCompleted));
                 sl.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnSliderDragStarted));
                 sl.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(OnSliderDragCompleted));
             }
@@ -293,7 +309,7 @@ namespace ReVIvedRadmin
             var lens = ctrl.Template.FindName("lgLens", ctrl) as Border;
             if (lens == null) return;
 
-            if (_lowEffectsMode || !LiquidGlassEffect.IsShaderAvailable)
+            if (!GlassPreferences.Hardware)
             {
                 lens.Effect = null;
                 lens.Background = new SolidColorBrush(Color.FromArgb(46, 20, 56, 42));
@@ -372,7 +388,7 @@ namespace ReVIvedRadmin
             if (scale == null || move == null) return;
 
             double targetX = cb.IsChecked == true ? 20.0 : 0.0;
-            if (!animate || _lowEffectsMode || _windowPaused)
+            if (!animate || !GlassPreferences.Motion || _windowPaused)
             {
                 move.BeginAnimation(TranslateTransform.XProperty, null);
                 move.X = targetX;
@@ -415,7 +431,7 @@ namespace ReVIvedRadmin
             var move = grp.Children[1] as TranslateTransform;
             if (scale == null || move == null) return;
 
-            if (_lowEffectsMode || _windowPaused)
+            if (!GlassPreferences.Motion || _windowPaused)
             {
                 menu.Opacity = 1;
                 scale.ScaleX = 1; scale.ScaleY = 1;
@@ -433,7 +449,7 @@ namespace ReVIvedRadmin
         // ---- iOS SPRING ANIMATION: SLIDER DROPLET DEFORMATION ON DRAG ----
         private static void OnSliderDragStarted(object sender, DragStartedEventArgs e)
         {
-            if (_lowEffectsMode || _windowPaused) return;
+            if (!GlassPreferences.Motion || _windowPaused) return;
             var thumb = e.OriginalSource as Thumb;
             var pill = thumb != null && thumb.Template != null ? thumb.Template.FindName("lgThumbSurface", thumb) as FrameworkElement : null;
             var scale = pill != null ? pill.RenderTransform as ScaleTransform : null;
@@ -449,7 +465,7 @@ namespace ReVIvedRadmin
             var pill = thumb != null && thumb.Template != null ? thumb.Template.FindName("lgThumbSurface", thumb) as FrameworkElement : null;
             var scale = pill != null ? pill.RenderTransform as ScaleTransform : null;
             if (scale == null) return;
-            if (_lowEffectsMode || _windowPaused) { scale.ScaleX = 1; scale.ScaleY = 1; return; }
+            if (!GlassPreferences.Motion || _windowPaused) { scale.ScaleX = 1; scale.ScaleY = 1; return; }
             var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.38 };
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
@@ -466,7 +482,7 @@ namespace ReVIvedRadmin
             rootContent.RenderTransform = scale;
             win.Loaded += (s, e) =>
             {
-                if (_lowEffectsMode) return;
+                if (!GlassPreferences.Motion) return;
                 var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.20 };
                 rootContent.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200)));
                 scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
@@ -542,15 +558,19 @@ namespace ReVIvedRadmin
                         <Trigger Property='IsKeyboardFocused' Value='True'>
                             <Setter TargetName='state' Property='BorderBrush' Value='#AA64EDAB'/>
                         </Trigger>
-                        <Trigger Property='IsPressed' Value='True'>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property='IsPressed' Value='True'/>
+                                <Condition Property='local:LiquidGlassEngine.Motion' Value='True'/>
+                            </MultiTrigger.Conditions>
                             <Setter TargetName='state' Property='Background' Value='#26000000'/>
-                            <Trigger.EnterActions>
+                            <MultiTrigger.EnterActions>
                                 <BeginStoryboard><Storyboard>
                                     <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='0.94' Duration='0:0:0.075'/>
                                     <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='0.94' Duration='0:0:0.075'/>
                                 </Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
+                            </MultiTrigger.EnterActions>
+                            <MultiTrigger.ExitActions>
                                 <BeginStoryboard><Storyboard>
                                     <DoubleAnimation Storyboard.TargetName='surface' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.23'>
                                         <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
@@ -559,8 +579,8 @@ namespace ReVIvedRadmin
                                         <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
                                     </DoubleAnimation>
                                 </Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
-                        </Trigger>
+                            </MultiTrigger.ExitActions>
+                        </MultiTrigger>
                         <Trigger Property='IsEnabled' Value='False'>
                             <Setter TargetName='surface' Property='Opacity' Value='0.45'/>
                         </Trigger>
@@ -679,9 +699,13 @@ namespace ReVIvedRadmin
                 <ControlTemplate TargetType='Slider'>
                     <Grid ClipToBounds='False' Background='Transparent'>
                         <Border x:Name='focusRing' CornerRadius='10' BorderThickness='2' BorderBrush='Transparent' Margin='-2' IsHitTestVisible='False'/>
-                        <local:LiquidSliderSurface x:Name='PART_LiquidSurface'/>
+                        <local:LiquidSliderSurface x:Name='PART_LiquidSurface' Margin='-18,-8,-18,-8'/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property='Orientation' Value='Vertical'>
+                            <Setter TargetName='PART_LiquidSurface' Property='LayoutTransform'><Setter.Value><RotateTransform Angle='-90'/></Setter.Value></Setter>
+                            <Setter TargetName='PART_LiquidSurface' Property='Margin' Value='-8,-18,-8,-18'/>
+                        </Trigger>
                         <Trigger Property='IsKeyboardFocused' Value='True'>
                             <Setter TargetName='focusRing' Property='BorderBrush' Value='#AA448CDD'/>
                         </Trigger>
@@ -692,6 +716,13 @@ namespace ReVIvedRadmin
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property='Orientation' Value='Vertical'>
+                <Setter Property='Height' Value='Auto'/>
+                <Setter Property='Width' Value='44'/>
+                <Setter Property='VerticalAlignment' Value='Stretch'/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- LIQUID GLASS TEXTBOX (frosted glass bevel + specular edge + emerald focus) -->
@@ -950,6 +981,7 @@ namespace ReVIvedRadmin
             <Setter.Value>
                 <ControlTemplate TargetType='ProgressBar'>
                     <Grid>
+                        <Border x:Name='lgLens' CornerRadius='4' IsHitTestVisible='False'/>
                         <Border x:Name='PART_Track' CornerRadius='4' Background='#48123226' BorderBrush='#42A9DFC4' BorderThickness='1'/>
                         <Border x:Name='PART_Indicator' CornerRadius='4' HorizontalAlignment='Left' Background='{TemplateBinding Foreground}'>
                             <Border CornerRadius='4' IsHitTestVisible='False'>

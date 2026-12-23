@@ -25,7 +25,7 @@ namespace ReVIvedRadmin
             try
             {
                 var asm = Assembly.GetExecutingAssembly();
-                using (Stream st = asm.GetManifestResourceStream("liquid_slider_capsule.ps"))
+                using (Stream st = asm.GetManifestResourceStream(RenderCapability.IsPixelShaderVersionSupported(3,0)?"liquid_slider_hd.ps":"liquid_slider_capsule.ps"))
                 {
                     if (st == null) return null;
                     var ps = new PixelShader();
@@ -42,6 +42,9 @@ namespace ReVIvedRadmin
         public static readonly DependencyProperty InputProperty =
             RegisterPixelShaderSamplerProperty("Input", typeof(LiquidSliderCapsuleEffect), 0, SamplingMode.Bilinear);
 
+        public static readonly DependencyProperty BehindProperty =
+            RegisterPixelShaderSamplerProperty("Behind",typeof(LiquidSliderCapsuleEffect),1,SamplingMode.Bilinear);
+
         public static readonly DependencyProperty BoxProperty =
             DependencyProperty.Register("Box", typeof(Point4D), typeof(LiquidSliderCapsuleEffect),
                 new UIPropertyMetadata(new Point4D(240, 60, 120, 30), PixelShaderConstantCallback(0)));
@@ -50,6 +53,9 @@ namespace ReVIvedRadmin
             DependencyProperty.Register("Capsule", typeof(Point4D), typeof(LiquidSliderCapsuleEffect),
                 new UIPropertyMetadata(new Point4D(24, 14.5, 0, 0), PixelShaderConstantCallback(1)));
 
+        public static readonly DependencyProperty OpticsProperty =
+            DependencyProperty.Register("Optics",typeof(Point4D),typeof(LiquidSliderCapsuleEffect),
+                new UIPropertyMetadata(new Point4D(1,1,1,0),PixelShaderConstantCallback(3)));
         public static readonly DependencyProperty MotionProperty =
             DependencyProperty.Register("Motion", typeof(Point4D), typeof(LiquidSliderCapsuleEffect),
                 new UIPropertyMetadata(new Point4D(0, 0, 0, 0), PixelShaderConstantCallback(2)));
@@ -66,9 +72,14 @@ namespace ReVIvedRadmin
             {
                 PixelShader = SharedShader;
                 UpdateShaderValue(InputProperty);
+                if(RenderCapability.IsPixelShaderVersionSupported(3,0)){
+                    SetValue(BehindProperty,new VisualBrush(new DrawingVisual()));
+                    UpdateShaderValue(BehindProperty);
+                }
                 UpdateShaderValue(BoxProperty);
                 UpdateShaderValue(CapsuleProperty);
                 UpdateShaderValue(MotionProperty);
+                UpdateShaderValue(OpticsProperty);
             }
         }
 
@@ -78,9 +89,11 @@ namespace ReVIvedRadmin
             double rh = Math.Max(2.0, renderH);
             double safeB = Math.Max(3.0, Math.Min(a, b));
             double seg = Math.Max(0.0, a - safeB);
-            double dispScale = safeB * (0.36 + 0.05 * press);
+            double dispScale = GlassPreferences.Current.Bend/72 * safeB * (0.36 + 0.05 * press);
             double lightX = -0.54 + 0.23 * flow;
 
+            var prefs=GlassPreferences.Current;
+            SetValue(OpticsProperty,new Point4D(prefs.Reflections?prefs.Shine/80:0,prefs.Brightness/100,prefs.Saturation/100,prefs.Blur+(prefs.Frost?6:0)));
             SetValue(BoxProperty, new Point4D(rw, rh, cx, cy));
             SetValue(CapsuleProperty, new Point4D(seg, safeB, 1.92 / safeB, clarity));
             SetValue(MotionProperty, new Point4D(dispScale, 1.0 / rw, 1.0 / rh, lightX));
@@ -99,6 +112,15 @@ namespace ReVIvedRadmin
     /// </summary>
     public sealed class LiquidSliderSurface : FrameworkElement
     {
+        public static readonly DependencyProperty TrackPaintProperty=DependencyProperty.RegisterAttached(
+            "TrackPaint",typeof(Brush),typeof(LiquidSliderSurface),new PropertyMetadata(null,(obj,args)=>{
+                var slider=obj as Slider;
+                var surface=slider==null || slider.Template==null?null:slider.Template.FindName("PART_LiquidSurface",slider) as LiquidSliderSurface;
+                if(surface!=null)surface.InvalidateVisual();
+            }));
+        public static void SetTrackPaint(Slider owner,Brush brush){owner.SetValue(TrackPaintProperty,brush);}
+        public static Brush GetTrackPaint(Slider owner){return (Brush)owner.GetValue(TrackPaintProperty);}
+
         public const double BaseThumbWidth = 48.0;
         public const double BaseThumbHeight = 29.0;
         public const double TrackHeight = 5.0;
@@ -159,19 +181,19 @@ namespace ReVIvedRadmin
         public LiquidSliderSurface()
         {
             Height = 60;
-            Margin = new Thickness(-PadX, -8, -PadX, -8);
+
             SnapsToDevicePixels = false;
             IsHitTestVisible = true;
             Cursor = Cursors.Hand;
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
-            SizeChanged += (s, e) => InvalidateVisual();
+            SizeChanged += (s, e) => {if(_owner!=null){UpdateGeometryAndVisual();UpdateBackdrop();}};
         }
 
         private bool IsReducedMotion()
         {
-            return LiquidGlassEngine.LowEffectsMode || !SystemParameters.ClientAreaAnimation;
+            return !GlassPreferences.Motion;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -187,6 +209,7 @@ namespace ReVIvedRadmin
             if (_owner == null) return;
 
             _owner.ValueChanged -= OnOwnerValueChanged;
+            WatchBounds(true);
             _owner.ValueChanged += OnOwnerValueChanged;
             _owner.PreviewMouseLeftButtonDown -= OnOwnerMouseDown;
             _owner.PreviewMouseLeftButtonDown += OnOwnerMouseDown;
@@ -212,15 +235,19 @@ namespace ReVIvedRadmin
 
             SyncFromOwner(true);
             SyncShaderMode();
+            UpdateBackdrop();
             InvalidateVisual();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            StopRendering();
             ReleaseAllContact();
+            StopRendering();
+            if(_shaderEffect!=null && RenderCapability.IsPixelShaderVersionSupported(3,0))
+                _shaderEffect.SetValue(LiquidSliderCapsuleEffect.BehindProperty,new VisualBrush(new DrawingVisual()));
             if (_owner != null)
             {
+                WatchBounds(false);
                 _owner.ValueChanged -= OnOwnerValueChanged;
                 _owner.PreviewMouseLeftButtonDown -= OnOwnerMouseDown;
                 _owner.PreviewMouseMove -= OnOwnerMouseMove;
@@ -249,6 +276,43 @@ namespace ReVIvedRadmin
             InvalidateVisual();
         }
 
+        // Only ancestor fills and earlier siblings are eligible. Sampling the owner
+        // or an ancestor visual directly would create a recursive VisualBrush.
+        private void UpdateBackdrop()
+        {
+            if(_shaderEffect==null || ActualWidth<1 || ActualHeight<1 || !IsLoaded ||
+               !RenderCapability.IsPixelShaderVersionSupported(3,0))return;
+            var layers=new DrawingVisual();
+            var bounds=new Rect(RenderSize);
+            using(var dc=layers.RenderOpen()){
+                dc.DrawRectangle(Brushes.Transparent,null,bounds);
+                var nodes=new Stack<FrameworkElement>();
+                for(FrameworkElement child=this;child!=null;child=VisualTreeHelper.GetParent(child) as FrameworkElement)
+                    nodes.Push(child);
+                while(nodes.Count>1){
+                    var parent=nodes.Pop();
+                    var panel=parent as Panel;
+                    var border=parent as Border;
+                    var brush=panel!=null?panel.Background:border!=null?border.Background:null;
+                    var transform=TransformToAncestor(parent).Inverse;
+                    if(transform==null)continue;
+                    var rect=transform.TransformBounds(new Rect(parent.RenderSize));
+                    if(brush!=null && brush!=Brushes.Transparent && rect.IntersectsWith(bounds))
+                        dc.DrawRectangle(brush,null,rect);
+                    if(panel==null)continue;
+                    foreach(UIElement sibling in panel.Children){
+                        if(sibling==nodes.Peek())break;
+                        if(!sibling.IsVisible || (!(sibling is Image) && !(sibling is TextBlock) && !(sibling is System.Windows.Shapes.Shape)))continue;
+                        var area=sibling.TransformToVisual(this).TransformBounds(new Rect(sibling.RenderSize));
+                        if(area.IntersectsWith(bounds))
+                            dc.DrawRectangle(new VisualBrush(sibling){AutoLayoutContent=false},null,area);
+                    }
+                }
+            }
+            _shaderEffect.SetValue(LiquidSliderCapsuleEffect.BehindProperty,
+                new VisualBrush(layers){AutoLayoutContent=false,ViewboxUnits=BrushMappingMode.Absolute,Viewbox=bounds,Stretch=Stretch.Fill});
+        }
+
         private double RailWidth()
         {
             return Math.Max(BaseThumbWidth + 4.0, ActualWidth - 2.0 * PadX);
@@ -266,11 +330,20 @@ namespace ReVIvedRadmin
         {
             if (_owner == null) return 0;
             double min = _owner.Minimum, max = _owner.Maximum;
+            if(frac>=1)return max;
             double v = min + Clamp(frac, 0.0, 1.0) * (max - min);
+            if (_owner.IsSnapToTickEnabled && _owner.Ticks!=null && _owner.Ticks.Count>0)
+            {
+                double nearest=(v-min<max-v)?min:max;
+                foreach(double tick in _owner.Ticks)
+                    if(tick>=min && tick<=max && Math.Abs(v-tick)<Math.Abs(v-nearest)) nearest=tick;
+                return nearest;
+            }
             if (_owner.IsSnapToTickEnabled && _owner.TickFrequency > 0)
             {
                 double step = _owner.TickFrequency;
-                v = min + Math.Round((v - min) / step) * step;
+                double candidate=min + Math.Round((v - min) / step,MidpointRounding.AwayFromZero) * step;
+                v = Math.Abs(max-v)<Math.Abs(candidate-v)?max:candidate;
             }
             return Clamp(v, min, max);
         }
@@ -321,6 +394,16 @@ namespace ReVIvedRadmin
             StartRendering();
         }
 
+        private void RangeChanged(object sender,EventArgs e){SyncFromOwner(true);}
+        private void WatchBounds(bool attach)
+        {
+            foreach(var prop in new[]{Slider.MinimumProperty,Slider.MaximumProperty}){
+                var descriptor=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(prop,typeof(Slider));
+                descriptor.RemoveValueChanged(_owner,RangeChanged);
+                if(attach)descriptor.AddValueChanged(_owner,RangeChanged);
+            }
+        }
+
         private void OnOwnerValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             SyncFromOwner(false);
@@ -341,9 +424,11 @@ namespace ReVIvedRadmin
             StartRendering();
         }
 
+        private double AxisLength {get{return _owner.Orientation==Orientation.Vertical?_owner.ActualHeight:_owner.ActualWidth;}}
+        private Point AxisPoint(Point p){return _owner.Orientation==Orientation.Vertical?new Point(AxisLength-p.Y,p.X):p;}
         private double PointerFraction(Point ptOnOwner)
         {
-            double w = _owner != null ? Math.Max(BaseThumbWidth + 4.0, _owner.ActualWidth) : RailWidth();
+            double w = _owner != null ? Math.Max(BaseThumbWidth + 4.0, AxisLength) : RailWidth();
             double usable = Math.Max(1.0, w - BaseThumbWidth);
             return Clamp((ptOnOwner.X - BaseThumbWidth * 0.5) / usable, 0.0, 1.0);
         }
@@ -352,8 +437,8 @@ namespace ReVIvedRadmin
         {
             if (_owner == null || !_owner.IsEnabled || e.ChangedButton != MouseButton.Left) return;
             _owner.Focus();
-            Point pt = e.GetPosition(_owner);
-            double w = Math.Max(BaseThumbWidth + 4.0, _owner.ActualWidth);
+            Point pt = AxisPoint(e.GetPosition(_owner));
+            double w = Math.Max(BaseThumbWidth + 4.0, AxisLength);
             double cx = BaseThumbWidth * 0.5 + (w - BaseThumbWidth) * _shown;
             double hitHalf = BaseThumbWidth * 0.5 * (1.0 + 0.20 * _pressure);
 
@@ -362,7 +447,11 @@ namespace ReVIvedRadmin
             _pressPt = pt;
             _lastPointerX = pt.X;
             _lastMotionMs = _lastTickMs = _clock.Elapsed.TotalMilliseconds;
-            _owner.CaptureMouse();
+            if(!_owner.CaptureMouse()){ReleasePointer(true);return;}
+            if(_pointerMode=="thumb" && _travelActive){
+                _travelActive=false;
+                _owner.SetCurrentValue(Slider.ValueProperty,SnapValueForFraction(_shown));
+            }
             SetMaterialContact();
 
             if (_pointerMode == "rail")
@@ -370,7 +459,7 @@ namespace ReVIvedRadmin
                 // Semantic value updates immediately ONCE; visible capsule & fill glide smoothly!
                 double targetVal = SnapValueForFraction(PointerFraction(pt));
                 if (Math.Abs(_owner.Value - targetVal) > 1e-9)
-                    _owner.Value = targetVal;
+                    _owner.SetCurrentValue(Slider.ValueProperty,targetVal);
                 else
                     SyncFromOwner(false);
             }
@@ -386,7 +475,7 @@ namespace ReVIvedRadmin
                 ReleasePointer(false);
                 return;
             }
-            Point pt = e.GetPosition(_owner);
+            Point pt = AxisPoint(e.GetPosition(_owner));
             double dist = Math.Sqrt((pt.X - _pressPt.X) * (pt.X - _pressPt.X) + (pt.Y - _pressPt.Y) * (pt.Y - _pressPt.Y));
             if (_pointerMode != "drag" && dist > 3.0)
             {
@@ -404,7 +493,7 @@ namespace ReVIvedRadmin
 
                 double targetVal = SnapValueForFraction(PointerFraction(pt));
                 if (Math.Abs(_owner.Value - targetVal) > 1e-9)
-                    _owner.Value = targetVal;
+                    _owner.SetCurrentValue(Slider.ValueProperty,targetVal);
                 _shown = _fraction;
                 StartRendering();
             }
@@ -633,10 +722,11 @@ namespace ReVIvedRadmin
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, rw, rh));
 
             // 2. Thin gray track (rounded stadium ends)
-            dc.DrawRoundedRectangle(TrackLineBrush, null, new Rect(PadX, cy - halfTrack, w, TrackHeight), halfTrack, halfTrack);
+            var spectrum = _owner == null ? null : GetTrackPaint(_owner);
+            dc.DrawRoundedRectangle(spectrum ?? TrackLineBrush, null, new Rect(PadX, cy - halfTrack, w, TrackHeight), halfTrack, halfTrack);
 
             // 3. Theme-matched fill (red in New Year theme, accent color in other themes; invisible at 0%, full right edge at 100%)
-            if (_visibility > 0.001 && _curFillEnd > 0.001)
+            if (spectrum==null && _visibility > 0.001 && _curFillEnd > 0.001)
             {
                 double fillLen = _curFillEnd * _visibility;
                 if (fillLen > 0.2)
@@ -711,7 +801,7 @@ namespace ReVIvedRadmin
 
         private bool IsReducedMotion()
         {
-            return LiquidGlassEngine.LowEffectsMode || !SystemParameters.ClientAreaAnimation;
+            return !GlassPreferences.Motion;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -732,6 +822,8 @@ namespace ReVIvedRadmin
             _owner.Unchecked += OnCheckedChanged;
             _owner.PreviewMouseLeftButtonDown -= OnOwnerDown;
             _owner.PreviewMouseLeftButtonDown += OnOwnerDown;
+            _owner.PreviewMouseMove-=MoveSwitch;
+            _owner.PreviewMouseMove+=MoveSwitch;
             _owner.PreviewMouseLeftButtonUp -= OnOwnerUp;
             _owner.PreviewMouseLeftButtonUp += OnOwnerUp;
             _owner.LostMouseCapture -= OnOwnerCancel;
@@ -751,6 +843,7 @@ namespace ReVIvedRadmin
             {
                 _owner.Checked -= OnCheckedChanged;
                 _owner.Unchecked -= OnCheckedChanged;
+                _owner.PreviewMouseMove-=MoveSwitch;
                 _owner.PreviewMouseLeftButtonDown -= OnOwnerDown;
                 _owner.PreviewMouseLeftButtonUp -= OnOwnerUp;
                 _owner.LostMouseCapture -= OnOwnerCancel;
@@ -773,9 +866,27 @@ namespace ReVIvedRadmin
             UpdateVisual();
         }
 
+        private bool canDrag,dragging;
+        private double startX,startPosition;
+        private void MoveSwitch(object sender,MouseEventArgs e)
+        {
+            if(!_held || !canDrag || !_owner.IsMouseCaptured || e.LeftButton!=MouseButtonState.Pressed)return;
+            double dx=e.GetPosition(this).X-startX;
+            if(!dragging && Math.Abs(dx)<SystemParameters.MinimumHorizontalDragDistance)return;
+            dragging=true;
+            _pos=_posTarget=Math.Max(0,Math.Min(1,startPosition+dx/(TrackW-BaseThumbW-6)));
+            UpdateVisual();
+            e.Handled=true;
+        }
+
         private void OnOwnerDown(object sender, MouseButtonEventArgs e)
         {
             if (_owner == null || !_owner.IsEnabled) return;
+            Point pt=e.GetPosition(this);
+            canDrag=pt.X>=PadX && pt.X<=PadX+TrackW;
+            dragging=false;
+            startX=pt.X;
+            startPosition=_pos;
             _held = true;
             SetClarityGoal(1.0);
             StartRendering();
@@ -783,6 +894,17 @@ namespace ReVIvedRadmin
 
         private void OnOwnerUp(object sender, MouseButtonEventArgs e)
         {
+            if(dragging){
+                bool next=_pos>=.5;
+                dragging=false;
+                e.Handled=true;
+                _owner.ReleaseMouseCapture();
+                if(_owner.IsEnabled && _owner.IsChecked!=next){
+                    _owner.SetCurrentValue(CheckBox.IsCheckedProperty,(bool?)next);
+                    _owner.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent,_owner));
+                }
+                _posTarget=_owner.IsChecked==true?1:0;
+            }
             _held = false;
             SetClarityGoal(0.0);
             StartRendering();
@@ -790,6 +912,8 @@ namespace ReVIvedRadmin
 
         private void OnOwnerCancel(object sender, MouseEventArgs e)
         {
+            dragging=canDrag=false;
+            _posTarget=_owner.IsChecked==true?1:0;
             _held = false;
             SetClarityGoal(0.0);
             StartRendering();

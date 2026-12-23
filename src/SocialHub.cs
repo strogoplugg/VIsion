@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -15,9 +15,9 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("VISION Launcher")]
 [assembly: AssemblyProduct("VISION Launcher")]
-[assembly: AssemblyVersion("3.5.0.0")]
-[assembly: AssemblyFileVersion("3.5.0.0")]
-[assembly: AssemblyInformationalVersion("3.5.0")]
+[assembly: AssemblyVersion("3.6.0.0")]
+[assembly: AssemblyFileVersion("3.6.0.0")]
+[assembly: AssemblyInformationalVersion("3.6.0")]
 
 namespace ReVIvedRadmin
 {
@@ -161,7 +161,7 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.5.0";
+        public const string AppVersion = "3.6.0";
         public bool IsPublicProfileEnabled { get; set; }
         public bool AllowExternalImageUpload { get; set; }
         public Action<string> OnPublicProfileUpdated;
@@ -1134,8 +1134,24 @@ namespace ReVIvedRadmin
             }
         }
 
-        public SocialStateResponse LoginLocal(string username, string password)
+        // This role belongs to the original local account. It is never accepted
+        // from a hub response, a profile display name or a launcher setting.
+        internal static bool IsLauncherOwner(UserAccount account)
         {
+            return account != null &&
+                string.Equals(account.Username,"strogoplugg",StringComparison.OrdinalIgnoreCase) &&
+                account.CreatedUtc=="2026-12-22T17:12:18.3414107Z";
+        }
+
+        public SocialStateResponse LoginLocal(string username,string password)
+        {
+            bool ignored;
+            return LoginLocal(username,password,out ignored);
+        }
+
+        internal SocialStateResponse LoginLocal(string username, string password, out bool owner)
+        {
+            owner=false;
             lock (_lock)
             {
                 var acc = FindUser(username);
@@ -1143,6 +1159,7 @@ namespace ReVIvedRadmin
                     return new SocialStateResponse { Ok = false, Error = "Аккаунт не найден." };
                 if (HashPassword(password, acc.Salt) != acc.PasswordHash)
                     return new SocialStateResponse { Ok = false, Error = "Неверный пароль." };
+                owner=IsLauncherOwner(acc);
                 acc.Status = "online";
                 acc.LastSeenUnix = NowUnix();
                 Save();
@@ -1867,23 +1884,6 @@ namespace ReVIvedRadmin
                         body=Encoding.UTF8.GetString(bytes);
                     }
                     if(Routes211(client,path,body))return;
-                    if (path == "/api/update/launcher.exe")
-                    {
-                        if (!string.IsNullOrEmpty(ExePath) && File.Exists(ExePath))
-                        {
-                            byte[] exeBytes = File.ReadAllBytes(ExePath);
-                            string hdr = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: " + exeBytes.Length + "\r\nConnection: close\r\n\r\n";
-                            byte[] hb = Encoding.ASCII.GetBytes(hdr);
-                            stream.Write(hb, 0, hb.Length);
-                            stream.Write(exeBytes, 0, exeBytes.Length);
-                        }
-                        else
-                        {
-                            byte[] nb = Encoding.ASCII.GetBytes("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                            stream.Write(nb, 0, nb.Length);
-                        }
-                        return;
-                    }
                     if (path == "/api/update/info")
                     {
                         long sz = (!string.IsNullOrEmpty(ExePath) && File.Exists(ExePath)) ? new FileInfo(ExePath).Length : 0;

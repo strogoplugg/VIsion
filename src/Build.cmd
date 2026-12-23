@@ -24,9 +24,10 @@ if not exist "%CSC%" (
     /r:System.Drawing.dll ^
     /r:System.IO.Compression.dll ^
     /r:System.IO.Compression.FileSystem.dll ^
+    /resource:"%ASSETS%\capsule.ps",capsule.ps ^
     /resource:"%ASSETS%\liquid_glass.ps",liquid_glass.ps ^
+    /resource:"%ASSETS%\liquid_slider_hd.ps",liquid_slider_hd.ps ^
     /resource:"%ASSETS%\liquid_slider_capsule.ps",liquid_slider_capsule.ps ^
-    /resource:"%ASSETS%\mods\hollyplugg-music-mod.zip",hollyplugg-music-mod.zip ^
     /resource:"%ASSETS%\fonts\Bubble.g.resources",VIsion.g.resources ^
     /resource:"%ASSETS%\coast-pair.png",coast-pair.png ^
     /resource:"%ASSETS%\vice-sunset.jpg",vice-sunset.jpg ^
@@ -42,7 +43,7 @@ if not exist "%CSC%" (
     /resource:"%ASSETS%\tabs\tab_account.jpg",tab_account.jpg ^
     /resource:"%ASSETS%\tabs\mod_hollyplugg_bg.jpg",mod_hollyplugg_bg.jpg ^
     "%SRC%Game211.cs" "%SRC%Hub211.cs" "%SRC%Desktop211.cs" "%SRC%Mods211.cs" "%SRC%NewYearTheme.cs" "%SRC%CoopTailscale.cs" ^
-    "%SRC%I18n.cs" "%SRC%SocialHub.cs" "%SRC%PingOverlay.cs" "%SRC%Features.cs" "%SRC%LiquidGlass.cs" "%SRC%LiquidSliderV5.cs" "%SRC%V310Services.cs" "%SRC%V310UiPanels.cs" "%SRC%MonitorServices.cs" "%SRC%MonitorUi.cs" "%SRC%Launcher.cs"
+    "%SRC%I18n.cs" "%SRC%SocialHub.cs" "%SRC%PingOverlay.cs" "%SRC%Features.cs" "%SRC%GlassScene.cs" "%SRC%LiquidGlass.cs" "%SRC%LiquidSliderV5.cs" "%SRC%V310Services.cs" "%SRC%V310UiPanels.cs" "%SRC%MonitorServices.cs" "%SRC%MonitorUi.cs" "%SRC%Launcher.cs"
 
 if errorlevel 1 (
     echo BUILD FAILED

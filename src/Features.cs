@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -934,28 +934,17 @@ namespace ReVIvedRadmin
             catch { return null; }
         }
 
-        public static string CreateRollbackScript(string dataDir, string backupFilePath, string targetExePath)
-        {
-            if (!IsValidPeExecutable(backupFilePath))
-                throw new InvalidOperationException("Резервная копия повреждена или отсутствует.");
-            if (string.IsNullOrWhiteSpace(targetExePath))
-                throw new InvalidOperationException("Не удалось определить путь текущего лаунчера.");
-
-            string batPath = Path.Combine(dataDir, "apply-rollback.cmd");
-            // Copy (not move) so backup remains available; never touches %APPDATA%\ReVIved-Radmin user data!
-            string bat = "@echo off\r\n" +
-                         "ping 127.0.0.1 -n 2 >nul\r\n" +
-                         "copy /y \"" + backupFilePath + "\" \"" + targetExePath + "\" >nul\r\n" +
-                         "start \"\" \"" + targetExePath + "\"\r\n" +
-                         "del \"%~f0\" >nul 2>&1\r\n";
-            File.WriteAllText(batPath, bat, Encoding.Default);
-            return batPath;
-        }
-
         public static List<ReleaseNoteEntry> GetBuiltInChangelog()
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "3.6.0",
+                    Date = "2026-12-23",
+                    Summary = "Морфинг-меню Liquid Glass, обновлённые HD-шейдеры стекла, раздельные новогодние эффекты и строгий HTTPS",
+                    Details = "• Новое морфинг-меню Liquid Glass в нижней части интерфейса с плавным раскрытием из круглой кнопки, GPU-преломлением фона и навигацией с клавиатуры\n• Обновлены шейдеры Liquid Glass (capsule.ps, liquid_slider_hd.ps, liquid_glass.ps), физика верхнего селектора вкладок и единое оформление кнопок и диалогов\n• Раздельные живые переключатели новогоднего оформления: снег, гирлянда и новогодние шапки переключаются мгновенно без перезапуска лаунчера\n• Усилена безопасность загрузок: строгий контроль HTTPS на всей цепочке редиректов (DownloadHttps)"
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "3.5.0",

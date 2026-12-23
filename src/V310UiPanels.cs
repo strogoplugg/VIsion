@@ -15,8 +15,8 @@ namespace ReVIvedRadmin
     public partial class MainWindow
     {
         private AtomicConfigStore<LauncherConfig> _cfgStore;
-        private CancellationTokenSource _updateCts;
-        private Button _btnUpdateCancel;
+
+
         private Button _btnStreamerFooter;
         private TextBlock _chkSessionBadge;
 
@@ -518,6 +518,7 @@ namespace ReVIvedRadmin
             dock.Children.Add(tb);
             win.Content = dock;
             LiquidGlassEngine.ApplyGlassDialogReveal(win, dock);
+            ShareGlass(win);
             win.ShowDialog();
         }
 
@@ -561,10 +562,11 @@ namespace ReVIvedRadmin
                 }
             };
 
-            var btnRestoreCfg = MakeButton("Восстановить конфиг (.bak)", BgInput, 210, 32);
+            var btnRestoreCfg = _restoreConfigButton = MakeButton("Восстановить конфиг (.bak)", BgInput, 210, 32);
             btnRestoreCfg.Margin = new Thickness(0, 0, 8, 6);
             btnRestoreCfg.Click += (s, e) =>
             {
+                if(!CanAdmin)return;
                 if (_cfgStore == null || !_cfgStore.IsValidConfigFile(_cfgStore.BackupPath))
                 {
                     _recoveryStatusText.Foreground = AccentWarn;
@@ -574,10 +576,18 @@ namespace ReVIvedRadmin
                 var confirm = MessageBox.Show("Восстановить настройки лаунчера из последней рабочей резервной копии (.bak)?",
                     L.T("recovery_title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (confirm != MessageBoxResult.Yes) return;
+                if(!CanAdmin)return;
                 var restored = _cfgStore.RestoreFromBackup();
                 if (restored.LoadedFromPrimary)
                 {
+                    var previous=_cfg;
                     _cfg = restored.Config;
+                    _cfg.SavedUsername=previous.SavedUsername;
+                    _cfg.SavedPassword=previous.SavedPassword;
+                    _cfg.SocialHubHost=previous.SocialHubHost;
+                    _cfg.AdminModeDisabled=previous.AdminModeDisabled;
+                    GlassPreferences.Current=_cfg.Glass=_cfg.Glass??new GlassPreferences();
+                    SaveConfig();
                     _recoveryStatusText.Foreground = AccentGreen;
                     _recoveryStatusText.Text = "Конфигурация восстановлена из резервной копии.";
                     Redraw211();

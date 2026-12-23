@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -107,7 +107,7 @@ namespace ReVIvedRadmin
                         string exe = "";
                         Work(() =>
                         {
-                            Directory.CreateDirectory(dir); Pack211.Download(url, path, 2147483648L, n => Ui(() => note.Text = kind + "  " + (n / 1048576.0).ToString("0.0") + " MB"));
+                            Directory.CreateDirectory(dir); Pack211.DownloadHttps(url, path, 2147483648L, n => Ui(() => note.Text = kind + "  " + (n / 1048576.0).ToString("0.0") + " MB"));
                             if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                             {
                                 using (var z = ZipFile.OpenRead(path))
