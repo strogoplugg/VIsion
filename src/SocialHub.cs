@@ -6,11 +6,18 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
+
+[assembly: AssemblyTitle("VISION Launcher")]
+[assembly: AssemblyProduct("VISION Launcher")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyInformationalVersion("3.1.0")]
 
 namespace ReVIvedRadmin
 {
@@ -154,7 +161,9 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.0.8";
+        public const string AppVersion = "3.1.0";
+        public bool IsPublicProfileEnabled { get; set; }
+        public bool AllowExternalImageUpload { get; set; }
         public Action<string> OnPublicProfileUpdated;
         public Action OnSocialStateChanged;
         public const int DefaultHubPort = 7778;
@@ -227,11 +236,12 @@ namespace ReVIvedRadmin
         public SocialStateResponse UpdateProfileLocal(string username, string password, string displayName, string profileTheme, string profileBio, string avatarBase64, bool updateAvatar, string profileBanner = null, bool updateBanner = false)
         {
             string resolvedAv = avatarBase64 ?? "";
-            if (updateAvatar && !string.IsNullOrWhiteSpace(resolvedAv) && !resolvedAv.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            bool canUploadCdn = IsPublicProfileEnabled && AllowExternalImageUpload;
+            if (canUploadCdn && updateAvatar && !string.IsNullOrWhiteSpace(resolvedAv) && !resolvedAv.StartsWith("http", StringComparison.OrdinalIgnoreCase))
                 resolvedAv = UploadImageToPublicCdn(resolvedAv);
 
             string resolvedBn = profileBanner ?? "";
-            if (updateBanner && !string.IsNullOrWhiteSpace(resolvedBn) && !resolvedBn.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            if (canUploadCdn && updateBanner && !string.IsNullOrWhiteSpace(resolvedBn) && !resolvedBn.StartsWith("http", StringComparison.OrdinalIgnoreCase))
                 resolvedBn = UploadImageToPublicCdn(resolvedBn);
 
             lock (_lock)
@@ -272,7 +282,8 @@ namespace ReVIvedRadmin
                 string pubBio = acc.ProfileBio;
                 string pubAv = acc.AvatarBase64 ?? "";
                 string pubBn = acc.ProfileBanner ?? "";
-                PublishPublicProfileAsync(pubUser, pubDisp, pubTheme, pubBio, pubAv, pubBn);
+                if (IsPublicProfileEnabled)
+                    PublishPublicProfileAsync(pubUser, pubDisp, pubTheme, pubBio, pubAv, pubBn);
                 return BuildStateLocked(acc);
             }
         }

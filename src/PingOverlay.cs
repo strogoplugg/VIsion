@@ -36,6 +36,7 @@ namespace ReVIvedRadmin
         private readonly string _statusJsonPath;
         private readonly string _hostIp;
         private readonly string _localIp;
+        private bool _streamerMode;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private readonly DispatcherTimer _timer;
         private readonly Border _dot;
@@ -50,12 +51,13 @@ namespace ReVIvedRadmin
             return b;
         }
 
-        public PingOverlayWindow(Process gameProc, string statusJsonPath, string hostIp, string localIp)
+        public PingOverlayWindow(Process gameProc, string statusJsonPath, string hostIp, string localIp, bool streamerMode = false)
         {
             _gameProc = gameProc;
             _statusJsonPath = statusJsonPath;
             _hostIp = hostIp;
             _localIp = localIp;
+            _streamerMode = streamerMode;
 
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
@@ -111,9 +113,10 @@ namespace ReVIvedRadmin
                 FontSize = 13.5,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            string netTag = _streamerMode ? "PRIVATE" : FriendsRoomService.DetectNetworkLabel(hostIp).ToUpperInvariant();
             _subText = new TextBlock
             {
-                Text = "  •  RADMIN",
+                Text = "  •  " + netTag,
                 Foreground = Hex("#B8A8D4"),
                 FontFamily = MainWindow.RoundFont,
                 FontWeight = FontWeights.Normal,
@@ -139,6 +142,16 @@ namespace ReVIvedRadmin
             _timer.Tick += (s, e) => TickUpdate();
             _timer.Start();
             TickUpdate();
+        }
+
+        public void SetStreamerMode(bool enabled)
+        {
+            _streamerMode = enabled;
+            if (_subText != null)
+            {
+                string netTag = _streamerMode ? "PRIVATE" : FriendsRoomService.DetectNetworkLabel(_hostIp).ToUpperInvariant();
+                _subText.Text = "  •  " + netTag;
+            }
         }
 
         private void RepositionTopRight()

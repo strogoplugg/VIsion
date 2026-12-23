@@ -26,6 +26,8 @@ namespace ReVIvedRadmin
         }
 
         private bool _nyRenderingHooked;
+        private bool _nyOverlayAttached;
+        private bool _nyLifecycleHooked;
         private System.Diagnostics.Stopwatch _nyWatch;
         private double _nyLastMs;
         private double _nyTimeSec;
@@ -65,6 +67,7 @@ namespace ReVIvedRadmin
 
         private void StopNewYearAnimations()
         {
+            _nyOverlayAttached = false;
             if (_nyRenderingHooked)
             {
                 try { CompositionTarget.Rendering -= OnNewYearRendering; } catch { }
@@ -80,6 +83,35 @@ namespace ReVIvedRadmin
             _garlandBulbs.Clear();
             _snowShakeFrames = 0;
             _nyDriftDirty = false;
+        }
+
+        private void SyncNewYearRenderingState()
+        {
+            LiquidGlassEngine.IsWindowPaused = !IsVisible || WindowState == WindowState.Minimized;
+            bool shouldRun = _nyOverlayAttached && IsVisible && WindowState != WindowState.Minimized && (IsNewYearSnowActive() || IsNewYearGarlandActive());
+            if (shouldRun)
+            {
+                if (_nyWatch == null) _nyWatch = System.Diagnostics.Stopwatch.StartNew();
+                else if (!_nyWatch.IsRunning) _nyWatch.Start();
+                _nyLastMs = _nyWatch.Elapsed.TotalMilliseconds;
+                if (!_nyRenderingHooked)
+                {
+                    CompositionTarget.Rendering += OnNewYearRendering;
+                    _nyRenderingHooked = true;
+                }
+            }
+            else
+            {
+                if (_nyRenderingHooked)
+                {
+                    try { CompositionTarget.Rendering -= OnNewYearRendering; } catch { }
+                    _nyRenderingHooked = false;
+                }
+                if (_nyWatch != null && _nyWatch.IsRunning)
+                {
+                    try { _nyWatch.Stop(); } catch { }
+                }
+            }
         }
 
         /// <summary>
@@ -373,8 +405,14 @@ namespace ReVIvedRadmin
             _nyGarlandAccumMs = 0;
             _nyDriftAccumMs = 0;
             _nyDriftDirty = false;
-            CompositionTarget.Rendering += OnNewYearRendering;
-            _nyRenderingHooked = true;
+            _nyOverlayAttached = true;
+            if (!_nyLifecycleHooked)
+            {
+                _nyLifecycleHooked = true;
+                this.StateChanged += (s, e) => SyncNewYearRenderingState();
+                this.IsVisibleChanged += (s, e) => SyncNewYearRenderingState();
+            }
+            SyncNewYearRenderingState();
         }
 
         private void OnNewYearRendering(object sender, EventArgs e)

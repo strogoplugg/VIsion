@@ -175,10 +175,11 @@ namespace ReVIvedRadmin
             bool tsAppOpen = IsProcessRunning("tailscale-ipn");
             string chosen=ChooseVpn(radIp,tsIp,radminAppOpen,tsAppOpen,_sidebarPreferTailscale);
             bool showTs=IsTailscaleIp(chosen);
+            bool sm = _cfg != null && _cfg.StreamerMode;
             if (showTs)
             {
                 _activeSidebarIp = tsIp;
-                if (_sideIp != null) _sideIp.Text = tsIp;
+                if (_sideIp != null) _sideIp.Text = StreamerPrivacyService.MaskIp(tsIp, sm);
                 if (_sideHub != null)
                 {
                     _sideHub.Text = "Tailscale активен";
@@ -188,14 +189,14 @@ namespace ReVIvedRadmin
             else if (hasRadmin)
             {
                 _activeSidebarIp = radIp;
-                if (_sideIp != null) _sideIp.Text = radIp;
+                if (_sideIp != null) _sideIp.Text = StreamerPrivacyService.MaskIp(radIp, sm);
                 ShowRadminState(radminAppOpen);
             }
             else
             {
                 string lan = DetectRadminIp();
                 _activeSidebarIp = lan;
-                if (_sideIp != null) _sideIp.Text = string.IsNullOrEmpty(lan) ? "Нет VPN" : lan;
+                if (_sideIp != null) _sideIp.Text = string.IsNullOrEmpty(lan) ? "Нет VPN" : StreamerPrivacyService.MaskIp(lan, sm);
                 ShowRadminState(false);
             }
             RefreshTailscaleCard();
@@ -213,9 +214,10 @@ namespace ReVIvedRadmin
                 _tsStatusBadge.Text = hasIp ? "● Подключён" : (!string.IsNullOrEmpty(tsExe) ? "○ Не запущен" : "○ Не установлен");
                 _tsStatusBadge.Foreground = hasIp ? AccentGreen : TextSub;
             }
+            bool sm = _cfg != null && _cfg.StreamerMode;
             if (_tsIpText != null)
             {
-                _tsIpText.Text = hasIp ? _tailscaleIp : "100.x.x.x (нет соединения)";
+                _tsIpText.Text = hasIp ? StreamerPrivacyService.MaskIp(_tailscaleIp, sm) : "100.x.x.x (нет соединения)";
                 _tsIpText.Foreground = hasIp ? TextMain : TextMuted;
             }
             if (_tsHintText != null)
@@ -681,9 +683,10 @@ namespace ReVIvedRadmin
                 DockPanel.SetDock(btnInv, Dock.Right);
                 row.Children.Add(btnInv);
 
+                bool sm = _cfg != null && _cfg.StreamerMode;
                 var btnConn = MakeButton("▶ Подключиться", AccentGreen, 134, 30);
                 btnConn.IsEnabled = !string.IsNullOrEmpty(targetIp);
-                btnConn.ToolTip = string.IsNullOrEmpty(targetIp) ? "IP друга пока не обнаружен (убедитесь, что вы в одной сети Radmin/Tailscale)" : ("Прямое подключение ViceTwice к " + targetIp + ":" + port);
+                btnConn.ToolTip = string.IsNullOrEmpty(targetIp) ? "IP друга пока не обнаружен (убедитесь, что вы в одной сети Radmin/Tailscale)" : ("Прямое подключение ViceTwice к " + StreamerPrivacyService.MaskIp(targetIp, sm) + ":" + port);
                 btnConn.Click += (s, e) => DirectConnectViceTwice(targetIp, port, friend.Username);
                 DockPanel.SetDock(btnConn, Dock.Right);
                 row.Children.Add(btnConn);
@@ -691,17 +694,20 @@ namespace ReVIvedRadmin
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 bool isOn = friend.Status != "offline";
                 string disp = string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.Username : friend.DisplayName;
+                string shownDisp = sm ? "Друг" : disp;
+                string shownUser = sm ? "hidden" : friend.Username;
+                string shownIp = StreamerPrivacyService.MaskIp(targetIp, sm);
                 string pingStr = friend.PingMs >= 0 ? (" · " + friend.PingMs + " мс") : "";
                 info.Children.Add(new TextBlock
                 {
-                    Text = (isOn ? "● " : "○ ") + disp + " (@" + friend.Username + ")",
+                    Text = (isOn ? "● " : "○ ") + shownDisp + " (@" + shownUser + ")",
                     Foreground = isOn ? TextMain : TextSub,
                     FontSize = 13.5,
                     FontWeight = FontWeights.SemiBold
                 });
                 info.Children.Add(new TextBlock
                 {
-                    Text = !string.IsNullOrEmpty(targetIp) ? ("IP: " + targetIp + pingStr) : "IP не обнаружен · оффлайн или вне сети",
+                    Text = !string.IsNullOrEmpty(targetIp) ? ("IP: " + shownIp + pingStr) : "IP не обнаружен · оффлайн или вне сети",
                     Foreground = !string.IsNullOrEmpty(targetIp) ? AccentGreen : TextMuted,
                     FontSize = 11.5
                 });
@@ -731,9 +737,10 @@ namespace ReVIvedRadmin
                 DockPanel.SetDock(btnConn, Dock.Right);
                 row.Children.Add(btnConn);
 
+                bool smPeer = _cfg != null && _cfg.StreamerMode;
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                info.Children.Add(new TextBlock { Text = "● " + peer.Username + " (в сети Radmin)", Foreground = TextMain, FontSize = 13, FontWeight = FontWeights.SemiBold });
-                info.Children.Add(new TextBlock { Text = "IP: " + peer.Ip, Foreground = AccentGreen, FontSize = 11.5 });
+                info.Children.Add(new TextBlock { Text = "● " + (smPeer ? "Игрок" : peer.Username) + " (в сети)", Foreground = TextMain, FontSize = 13, FontWeight = FontWeights.SemiBold });
+                info.Children.Add(new TextBlock { Text = "IP: " + StreamerPrivacyService.MaskIp(peer.Ip, smPeer), Foreground = AccentGreen, FontSize = 11.5 });
                 row.Children.Add(info);
                 card.Child = row;
                 _vtFriendsPanel.Children.Add(card);

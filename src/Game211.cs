@@ -473,7 +473,8 @@ namespace ReVIvedRadmin
 
             reloadVideo = () =>
             {
-                fingerprint = VideoStamp(); if (slotFolder != null) slotFolder.Text = SaveDir(); string label; original = ReadVideo(out label); target = IniPath(); source.Text = L.T("feature211_25") + label;
+                bool sm = _cfg != null && _cfg.StreamerMode;
+                fingerprint = VideoStamp(); if (slotFolder != null) slotFolder.Text = StreamerPrivacyService.MaskPath(SaveDir(), sm); string label; original = ReadVideo(out label); target = IniPath(); source.Text = L.T("feature211_25") + StreamerPrivacyService.MaskPath(label, sm);
                 Mirror(original); foreach (var pair in controls) pair.Value.Text = ForkFiles.Get(original, pair.Key);
                 ReadVodkaOverlayTheme(out origThemePreset, out origThemeColors, out origHideBanner);
                 int pidx = Array.FindIndex(vodkaPresets, x => string.Equals(x, origThemePreset, StringComparison.OrdinalIgnoreCase));

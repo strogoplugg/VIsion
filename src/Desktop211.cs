@@ -207,6 +207,7 @@ namespace ReVIvedRadmin
             sp.Children.Add(FieldRow("Режим снега:", snowBox));
             sp.Children.Add(Toggle("🎄 Гирлянда и ёлочные шары в шапке (временно)", _cfg.EnableNewYearGarland, x => { _cfg.EnableNewYearGarland = x; Redraw211(); }));
             sp.Children.Add(Toggle("🎅 Новогодние шапки на кнопках и аватарках (временно)", _cfg.EnableNewYearHats, x => { _cfg.EnableNewYearHats = x; Redraw211(); }));
+            sp.Children.Add(Toggle(L.T("low_effects_mode"), _cfg.LowEffectsMode, x => { _cfg.LowEffectsMode = x; LiquidGlassEngine.LowEffectsMode = x; }));
             sp.Children.Add(Toggle(L.T("feature211_71"), _cfg.EnableGameBoost, x => _cfg.EnableGameBoost = x));
             sp.Children.Add(Toggle(L.T("feature211_72"), _cfg.EnableDiscordRpc, x => { _cfg.EnableDiscordRpc = x; UpdateRpc(); }));
             sp.Children.Add(Toggle(L.T("feature211_73"), _cfg.CloseToTray, x => _cfg.CloseToTray = x));

@@ -14,11 +14,17 @@ using System.Windows.Markup;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
+[assembly: AssemblyTitle("VISION Launcher Setup")]
+[assembly: AssemblyProduct("VISION Launcher")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyInformationalVersion("3.1.0")]
+
 namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "3.0.8";
+        public const string SetupVersion = "3.1.0";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");

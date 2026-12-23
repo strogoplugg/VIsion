@@ -10,6 +10,9 @@ if ($hubText -match 'AppVersion\s*=\s*"([^"]+)"') { $ver = $Matches[1] } else { 
 $setupCs = Join-Path $srcDir "Setup.cs"
 $setupText = [IO.File]::ReadAllText($setupCs, [Text.Encoding]::UTF8)
 $setupText = [regex]::Replace($setupText, 'SetupVersion\s*=\s*"[^"]+"', "SetupVersion = `"$ver`"")
+$setupText = [regex]::Replace($setupText, 'AssemblyVersion\("[^"]+"\)', "AssemblyVersion(`"$ver.0`")")
+$setupText = [regex]::Replace($setupText, 'AssemblyFileVersion\("[^"]+"\)', "AssemblyFileVersion(`"$ver.0`")")
+$setupText = [regex]::Replace($setupText, 'AssemblyInformationalVersion\("[^"]+"\)', "AssemblyInformationalVersion(`"$ver`")")
 [IO.File]::WriteAllText($setupCs, $setupText, (New-Object Text.UTF8Encoding($true)))
 
 foreach ($unit in @("Game211.cs","Hub211.cs","Desktop211.cs","Mods211.cs")) {

@@ -571,117 +571,14 @@ namespace ReVIvedRadmin
 
         public static DiagnosticItem CheckTargetServer(string host, int port)
         {
-            string h = (host ?? "").Trim();
-            if (string.IsNullOrEmpty(h))
-            {
-                return new DiagnosticItem
-                {
-                    Name = L.T("diag_srv_name"),
-                    Status = DiagnosticStatus.Unchecked,
-                    Summary = L.T("diag_srv_empty"),
-                    Reason = L.T("diag_srv_empty_r"),
-                    Hint = L.T("diag_srv_empty_h")
-                };
-            }
-
-            if (port < 1 || port > 65535)
-            {
-                return new DiagnosticItem
-                {
-                    Name = L.T("diag_srv_name"),
-                    Status = DiagnosticStatus.Error,
-                    Summary = L.T("diag_srv_badport") + " (" + port + ")",
-                    Reason = L.T("diag_srv_badport_r"),
-                    Hint = L.T("diag_srv_badport_h")
-                };
-            }
-
-            IPAddress parsedIp;
-            bool isIp = IPAddress.TryParse(h, out parsedIp);
-            if (!isIp)
-            {
-                try
-                {
-                    var addrs = Dns.GetHostAddresses(h);
-                    if (addrs == null || addrs.Length == 0)
-                        throw new Exception("DNS");
-                }
-                catch
-                {
-                    return new DiagnosticItem
-                    {
-                        Name = L.T("diag_srv_name"),
-                        Status = DiagnosticStatus.Error,
-                        Summary = L.T("diag_srv_badhost") + ": " + h,
-                        Reason = L.T("diag_srv_badhost_r"),
-                        Hint = L.T("diag_srv_badhost_h")
-                    };
-                }
-            }
-
-            long pingMs = -1;
-            string pingErr = "";
-            try
-            {
-                using (var p = new Ping())
-                {
-                    var reply = p.Send(h, 1500);
-                    if (reply != null && reply.Status == IPStatus.Success)
-                        pingMs = reply.RoundtripTime;
-                    else if (reply != null)
-                        pingErr = reply.Status.ToString();
-                }
-            }
-            catch (Exception ex) { pingErr = ex.Message; }
-
-            // Also check if peer's ReVIved Social Hub (TCP 7778) is reachable
-            bool hubAlive = false;
-            try
-            {
-                using (var tcp = new TcpClient())
-                {
-                    var ar = tcp.BeginConnect(h, SocialService.DefaultHubPort, null, null);
-                    if (ar.AsyncWaitHandle.WaitOne(700, false) && tcp.Connected)
-                    {
-                        tcp.EndConnect(ar);
-                        hubAlive = true;
-                    }
-                }
-            }
-            catch { }
-
-            if (pingMs >= 0)
-            {
-                string extra = hubAlive ? " • Launcher Hub OK" : "";
-                return new DiagnosticItem
-                {
-                    Name = L.T("diag_srv_name"),
-                    Status = DiagnosticStatus.Ok,
-                    Summary = h + ":" + port + " — " + pingMs + " " + L.T("ping_ms") + extra,
-                    Reason = L.T("diag_srv_ok_r"),
-                    Hint = ""
-                };
-            }
-
-            if (hubAlive)
-            {
-                return new DiagnosticItem
-                {
-                    Name = L.T("diag_srv_name"),
-                    Status = DiagnosticStatus.Ok,
-                    Summary = h + ":" + port + " — " + L.T("diag_srv_hub_ok"),
-                    Reason = L.T("diag_srv_icmp_blocked"),
-                    Hint = ""
-                };
-            }
-
+            var report = ConnectionDiagnosticsService.CheckTargetHostLive(host, port);
             return new DiagnosticItem
             {
                 Name = L.T("diag_srv_name"),
-                Status = DiagnosticStatus.Warning,
-                Summary = h + ":" + port + " — " + L.T("diag_srv_no_reply"),
-                Reason = string.IsNullOrEmpty(pingErr) ? L.T("diag_srv_no_reply_r") : (L.T("diag_srv_no_reply_r") + " (" + pingErr + ")"),
-                Hint = L.T("diag_srv_no_reply_h")
+                Status = report.OverallStatus,
+                Summary = report.OverallSummary,
+                Reason = report.Reason,
+                Hint = report.Hint
             };
         }
 
@@ -1059,6 +956,13 @@ namespace ReVIvedRadmin
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "3.1.0",
+                    Date = "2026-12-23",
+                    Summary = L.T("cl_310_sum"),
+                    Details = L.T("cl_310_det")
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "3.0.8",
@@ -1593,31 +1497,7 @@ namespace ReVIvedRadmin
         /// </summary>
         public static CoopSaveSnapshotInfo CreateCoopSnapshot(string dataDir, string label = "")
         {
-            string root = GetCoopSaveRoot(dataDir);
-            string p1Dir = Path.Combine(root, "p1");
-            if (!Directory.Exists(p1Dir) || Directory.GetFiles(p1Dir, "*", SearchOption.AllDirectories).Length == 0)
-                return null;
-
-            string snapsRoot = Path.Combine(root, "snapshots");
-            Directory.CreateDirectory(snapsRoot);
-            string tag = DateTime.Now.ToString("yyyyMMdd-HHmmss") + (string.IsNullOrWhiteSpace(label) ? "" : ("-" + Regex.Replace(label, @"[^A-Za-z0-9_\-]", "")));
-            string snapDir = Path.Combine(snapsRoot, tag);
-            CopySaveTreeSafe(p1Dir, snapDir);
-
-            // Prune oldest snapshots beyond 5
-            try
-            {
-                var dirs = Directory.GetDirectories(snapsRoot)
-                    .OrderByDescending(d => Path.GetFileName(d), StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                for (int i = 5; i < dirs.Count; i++)
-                    try { Directory.Delete(dirs[i], true); } catch { }
-            }
-            catch { }
-
-            int cnt = 0;
-            try { cnt = Directory.GetFiles(snapDir, "*", SearchOption.AllDirectories).Length; } catch { }
-            return new CoopSaveSnapshotInfo { Name = tag, FullPath = snapDir, FileCount = cnt };
+            return SafeSaveManager.CreateCoopSnapshotSafe(dataDir, label, false, null);
         }
 
         public static List<CoopSaveSnapshotInfo> ListCoopSnapshots(string dataDir)
@@ -1627,6 +1507,7 @@ namespace ReVIvedRadmin
             if (!Directory.Exists(snapsRoot)) return list;
             foreach (string d in Directory.GetDirectories(snapsRoot).OrderByDescending(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
+                if (Path.GetFileName(d).StartsWith(".", StringComparison.Ordinal)) continue;
                 int cnt = 0;
                 try { cnt = Directory.GetFiles(d, "*", SearchOption.AllDirectories).Length; } catch { }
                 list.Add(new CoopSaveSnapshotInfo { Name = Path.GetFileName(d), FullPath = d, FileCount = cnt });
@@ -1635,22 +1516,14 @@ namespace ReVIvedRadmin
         }
 
         /// <summary>
-        /// Safely restores a co-op snapshot into p1 and p2 (creating a safety backup first).
+        /// Safely restores a co-op snapshot into p1 and p2 via SafeSaveManager
+        /// (verifies source + SHA-256, stages copy, excludes selected snapshot from rotation, rolls back on error).
         /// Never touches the user's main solo save folder.
         /// </summary>
         public static bool RestoreCoopSnapshot(string dataDir, string snapshotPath)
         {
-            if (string.IsNullOrWhiteSpace(snapshotPath) || !Directory.Exists(snapshotPath)) return false;
-            string root = GetCoopSaveRoot(dataDir);
-            string p1Dir = Path.Combine(root, "p1");
-            string p2Dir = Path.Combine(root, "p2");
-
-            CreateCoopSnapshot(dataDir, "pre-restore");
-            if (Directory.Exists(p1Dir)) try { Directory.Delete(p1Dir, true); } catch { }
-            if (Directory.Exists(p2Dir)) try { Directory.Delete(p2Dir, true); } catch { }
-            CopySaveTreeSafe(snapshotPath, p1Dir);
-            CopySaveTreeSafe(snapshotPath, p2Dir);
-            return true;
+            var res = SafeSaveManager.RestoreCoopSnapshotSafe(dataDir, snapshotPath);
+            return res != null && res.Ok;
         }
 
         /// <summary>
