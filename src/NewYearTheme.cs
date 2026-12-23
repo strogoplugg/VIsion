@@ -406,9 +406,11 @@ namespace ReVIvedRadmin
                     e.Handled = true;
                     ShatterAndResetSnowDrift();
                 };
+                var rimBrush = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
+                rimBrush.Freeze();
                 _snowDriftRimPath = new System.Windows.Shapes.Path
                 {
-                    Stroke = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
+                    Stroke = rimBrush,
                     StrokeThickness = 1.2,
                     IsHitTestVisible = false
                 };

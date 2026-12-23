@@ -248,10 +248,32 @@ namespace ReVIvedRadmin
             }
         }
 
+        private static readonly SolidColorBrush _fallbackLensBrush = CreateFrozenBrush(Color.FromArgb(46, 20, 56, 42));
+        private static readonly SolidColorBrush _fallbackBackdropBrush = CreateFrozenBrush(Color.FromArgb(90, 14, 42, 31));
+        private static readonly System.Diagnostics.Stopwatch _pointerThrottle = System.Diagnostics.Stopwatch.StartNew();
+        private static double _lastPointerMoveMs;
+        private static Point _lastPointerPt;
+
+        private static SolidColorBrush CreateFrozenBrush(Color c)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
         public static void HandlePointerMove(Window win, MouseEventArgs args)
         {
             if (_lowEffectsMode || _windowPaused || win == null || !win.IsVisible || win.WindowState == WindowState.Minimized)
                 return;
+
+            // Throttle high-polling gaming mice (1000 Hz) to 120 Hz (8.33 ms) + 2px deadzone
+            double nowMs = _pointerThrottle.Elapsed.TotalMilliseconds;
+            if (nowMs - _lastPointerMoveMs < 8.0) return;
+            Point winPt = args.GetPosition(win);
+            if (Math.Abs(winPt.X - _lastPointerPt.X) < 2.0 && Math.Abs(winPt.Y - _lastPointerPt.Y) < 2.0)
+                return;
+            _lastPointerMoveMs = nowMs;
+            _lastPointerPt = winPt;
 
             var src = args.OriginalSource as DependencyObject;
             Control hit = null;
@@ -312,7 +334,7 @@ namespace ReVIvedRadmin
             if (!GlassPreferences.Hardware)
             {
                 lens.Effect = null;
-                lens.Background = new SolidColorBrush(Color.FromArgb(46, 20, 56, 42));
+                lens.Background = _fallbackLensBrush;
                 return;
             }
 
@@ -350,17 +372,19 @@ namespace ReVIvedRadmin
                     Rect pos = target.TransformToAncestor(parent).TransformBounds(new Rect(target.RenderSize));
                     if (pos.IsEmpty || pos.Width <= 0 || pos.Height <= 0) continue;
                     var drawing = new GeometryDrawing(fill, null, new RectangleGeometry(new Rect(frame.RenderSize)));
-                    return new DrawingBrush(drawing)
+                    var db = new DrawingBrush(drawing)
                     {
                         ViewboxUnits = BrushMappingMode.Absolute,
                         Viewbox = pos,
                         Stretch = Stretch.Fill,
                         Opacity = 0.85
                     };
+                    if (db.CanFreeze) db.Freeze();
+                    return db;
                 }
             }
             catch { }
-            return new SolidColorBrush(Color.FromArgb(90, 14, 42, 31));
+            return _fallbackBackdropBrush;
         }
 
         // ---- iOS SPRING ANIMATION: CHECKBOX LIQUID GLASS DROPLET SWITCH ----
