@@ -265,6 +265,12 @@ namespace ReVIvedRadmin
         public static void ApplyGlassToControl(Control ctrl)
         {
             if (ctrl == null || ctrl.Template == null || ctrl.ActualWidth < 1 || ctrl.ActualHeight < 1) return;
+            if (ctrl is Slider)
+            {
+                var surf = ctrl.Template.FindName("PART_LiquidSurface", ctrl) as LiquidSliderSurface;
+                if (surf != null) surf.SyncShaderMode();
+                return;
+            }
             var lens = ctrl.Template.FindName("lgLens", ctrl) as Border;
             if (lens == null) return;
 
@@ -654,66 +660,27 @@ namespace ReVIvedRadmin
         </Setter>
     </Style>
 
-    <!-- LIQUID GLASS SLIDER (glass channel + deformable refracting capsule thumb) -->
+    <!-- LIQUID GLASS v5 SLIDER (exact 48x29 opaque pearl capsule -> +20% refracting glass on press/drag/key, rail-tap glide, 0%/100% endpoints) -->
     <Style TargetType='Slider'>
         <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
-        <Setter Property='Height' Value='28'/>
+        <Setter Property='Height' Value='44'/>
         <Setter Property='VerticalAlignment' Value='Center'/>
+        <Setter Property='ClipToBounds' Value='False'/>
         <Setter Property='Template'>
             <Setter.Value>
                 <ControlTemplate TargetType='Slider'>
-                    <Grid VerticalAlignment='Center'>
-                        <Border Height='6' CornerRadius='3' Background='#48123226' BorderBrush='#44A9DFC4' BorderThickness='1' VerticalAlignment='Center'/>
-                        <Track x:Name='PART_Track'>
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Command='Slider.DecreaseLarge' Focusable='False'>
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType='RepeatButton'>
-                                            <Border Height='6' CornerRadius='3,0,0,3' VerticalAlignment='Center'>
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint='0,0' EndPoint='1,0'>
-                                                        <GradientStop Color='#CC2EB882' Offset='0'/>
-                                                        <GradientStop Color='#FF64EDAB' Offset='1'/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.DecreaseRepeatButton>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Command='Slider.IncreaseLarge' Focusable='False' Opacity='0'/>
-                            </Track.IncreaseRepeatButton>
-                            <Track.Thumb>
-                                <Thumb Cursor='Hand'>
-                                    <Thumb.Template>
-                                        <ControlTemplate TargetType='Thumb'>
-                                            <Grid x:Name='lgThumbSurface' Width='30' Height='20' RenderTransformOrigin='0.5,0.5'>
-                                                <Grid.RenderTransform><ScaleTransform ScaleX='1' ScaleY='1'/></Grid.RenderTransform>
-                                                <Border x:Name='lgLens' CornerRadius='10' Background='#CCFFFFFF' IsHitTestVisible='False'/>
-                                                <Border CornerRadius='10' BorderThickness='1.1'>
-                                                    <Border.BorderBrush>
-                                                        <LinearGradientBrush StartPoint='0.15,0' EndPoint='0.85,1'>
-                                                            <GradientStop Color='#F8FFFFFF' Offset='0'/>
-                                                            <GradientStop Color='#55D4FFF0' Offset='0.5'/>
-                                                            <GradientStop Color='#CCFFFFFF' Offset='1'/>
-                                                        </LinearGradientBrush>
-                                                    </Border.BorderBrush>
-                                                    <Border.Background>
-                                                        <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
-                                                            <GradientStop Color='#EAFFFFFF' Offset='0'/>
-                                                            <GradientStop Color='#A6E2FFF2' Offset='0.55'/>
-                                                            <GradientStop Color='#D4C8FFE7' Offset='1'/>
-                                                        </LinearGradientBrush>
-                                                    </Border.Background>
-                                                </Border>
-                                            </Grid>
-                                        </ControlTemplate>
-                                    </Thumb.Template>
-                                </Thumb>
-                            </Track.Thumb>
-                        </Track>
+                    <Grid ClipToBounds='False' Background='Transparent'>
+                        <Border x:Name='focusRing' CornerRadius='10' BorderThickness='2' BorderBrush='Transparent' Margin='-2' IsHitTestVisible='False'/>
+                        <local:LiquidSliderSurface x:Name='PART_LiquidSurface'/>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsKeyboardFocused' Value='True'>
+                            <Setter TargetName='focusRing' Property='BorderBrush' Value='#AA448CDD'/>
+                        </Trigger>
+                        <Trigger Property='IsEnabled' Value='False'>
+                            <Setter TargetName='PART_LiquidSurface' Property='Opacity' Value='0.45'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -985,7 +952,11 @@ namespace ReVIvedRadmin
         </Setter>
     </Style>
 </ResourceDictionary>";
-            return (ResourceDictionary)XamlReader.Parse(xaml);
+            var ctx = new ParserContext();
+            ctx.XmlnsDictionary.Add("", "http://schemas.microsoft.com/winfx/2006/xaml/presentation");
+            ctx.XmlnsDictionary.Add("x", "http://schemas.microsoft.com/winfx/2006/xaml");
+            ctx.XmlnsDictionary.Add("local", "clr-namespace:ReVIvedRadmin;assembly=" + typeof(LiquidSliderSurface).Assembly.GetName().Name);
+            return (ResourceDictionary)XamlReader.Parse(xaml, ctx);
         }
     }
 }

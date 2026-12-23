@@ -1746,6 +1746,9 @@ namespace ReVIvedRadmin
 
         private bool _draggingTab;
         private double _grabOffset;
+        private double _lastTabDragX;
+        private double _tabDragSqueeze;
+        private ScaleTransform _tabSqueeze = new ScaleTransform(1, 1);
         private VisualBrush _tabLens;
         private Border _magnifier;
         private int TabAt(double x)
@@ -1771,7 +1774,33 @@ namespace ReVIvedRadmin
             double x=Math.Max(0,Math.Min(_tabs.ActualWidth-width,center-width/2));
             _tabLine.Width=width;
             _tabPosition.X=x;
+            // Top selector drag gesture (Liquid-Glass-v5): capsule & hovered icon become wider and lower (not uniform shrink!)
+            if (SystemParameters.ClientAreaAnimation && !LiquidGlassEngine.LowEffectsMode)
+            {
+                double speed = Math.Min(1.0, Math.Abs(center - _lastTabDragX) / 22.0);
+                _lastTabDragX = center;
+                double goal = 0.72 + 0.28 * speed;
+                _tabDragSqueeze += (goal - _tabDragSqueeze) * 0.45;
+                _tabSqueeze.ScaleX = 1.0 + 0.14 * _tabDragSqueeze;
+                _tabSqueeze.ScaleY = 1.0 / (1.0 + 0.22 * _tabDragSqueeze);
+                ApplyTabIconStretch(i, _tabDragSqueeze);
+            }
             _tabLens.Viewbox=new Rect(x+width*0.025,3,width*0.95,40);
+        }
+
+        private void ApplyTabIconStretch(int activeIdx, double squeeze)
+        {
+            for (int k = 0; k < _navButtons.Count; k++)
+            {
+                var sp = _navButtons[k].Content as StackPanel;
+                var icon = (sp != null && sp.Children.Count > 0) ? sp.Children[0] as FrameworkElement : null;
+                if (icon == null) continue;
+                var st = icon.RenderTransform as ScaleTransform;
+                if (st == null || st.IsFrozen) { st = new ScaleTransform(1, 1); icon.RenderTransformOrigin = new Point(0.5, 0.5); icon.RenderTransform = st; }
+                double s = (k == activeIdx && squeeze > 0.01) ? (1.0 + 0.135 * squeeze) : 1.0;
+                st.ScaleX = s;
+                st.ScaleY = 1.0 / s;
+            }
         }
 
         private void BeginDrop(double x)
@@ -1779,8 +1808,12 @@ namespace ReVIvedRadmin
             _draggingTab=true;
             var b=_navButtons[_currentPageIndex];
             _grabOffset=x-b.TranslatePoint(new Point(b.ActualWidth/2,0),_tabs).X;
+            _lastTabDragX = x - _grabOffset;
+            _tabDragSqueeze = 0;
             _tabPosition.BeginAnimation(TranslateTransform.XProperty,null);
             _tabLine.BeginAnimation(WidthProperty,null);
+            _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            _tabSqueeze.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             _magnifier.Visibility=Visibility.Visible;
             _tabLine.Height=42;
             _navButtons[_currentPageIndex].Background=Brushes.Transparent;
@@ -1791,8 +1824,21 @@ namespace ReVIvedRadmin
         {
             if(!_draggingTab)return;
             _draggingTab=false;
+            _tabDragSqueeze = 0;
             _magnifier.Visibility=Visibility.Hidden;
             _tabLine.Height=42;
+            ApplyTabIconStretch(-1, 0);
+            if (SystemParameters.ClientAreaAnimation && !LiquidGlassEngine.LowEffectsMode)
+            {
+                var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
+                _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
+                _tabSqueeze.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
+            }
+            else
+            {
+                _tabSqueeze.ScaleX = 1.0;
+                _tabSqueeze.ScaleY = 1.0;
+            }
             
             if(_tabs.IsMouseCaptured)_tabs.ReleaseMouseCapture();
             int next=TabAt(x-_grabOffset);
@@ -1817,9 +1863,14 @@ namespace ReVIvedRadmin
             coat.GradientStops.Add(new GradientStop(Color.FromArgb(6,178,210,255),0.65));
             coat.GradientStops.Add(new GradientStop(Color.FromArgb(81,184,223,255),1));
             inside.Children.Add(new Border{Background=coat,CornerRadius=new CornerRadius(21)});
+            var tabTransform = new TransformGroup();
+            tabTransform.Children.Add(_tabSqueeze);
+            tabTransform.Children.Add(_tabPosition);
+            host.ClipToBounds = false;
+            _tabs.ClipToBounds = false;
             _tabLine=new Border {Height=42,Width=1,Child=inside,CornerRadius=new CornerRadius(21),
                 BorderBrush=new LinearGradientBrush(Color.FromArgb(242,255,255,255),Color.FromArgb(102,191,228,255),65),
-                BorderThickness=new Thickness(1.2),RenderTransform=_tabPosition,IsHitTestVisible=false,
+                BorderThickness=new Thickness(1.2),RenderTransformOrigin=new Point(0.5,0.5),RenderTransform=tabTransform,IsHitTestVisible=false,
                 HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
             host.Children.Add(_tabLine);
             _tabs.PreviewMouseLeftButtonDown+=(o,e)=>{
