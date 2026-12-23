@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.1.0",
+                    Date = "2026-12-24",
+                    Summary = "Интеграция собственного Rust-сервера VISION Online (60 TPS) и живой опрос /api/status",
+                    Details = "• В комплект лаунчера добавлен собственный нативный Rust-сервер VISION Online (server/vision-server.exe + Lua-режим freeroam.lua, 60 TPS, AOI-сетка, SQLite)\n• Во вкладке «Свой сервер» добавлена карточка управления VISION Online: запуск/остановка сервера, живой лог и честный опрос /api/status (онлайн игроков, TPS, время тика, версия протокола, аптайм и HTTP RTT)"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.0.1",
                     Date = "2026-12-23",
                     Summary = "Возвращён оригинальный дизайн VISION + глубокая оптимизация WPF, Rust-ядро (vision_core.dll) и 120 FPS",
