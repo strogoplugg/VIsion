@@ -401,11 +401,83 @@ namespace ReVIvedRadmin
                 L.T("feature211_21"), L.T("gfx_shadows"), L.T("gfx_lighting"), L.T("gfx_reflections"), L.T("gfx_volumetrics"), L.T("gfx_water"),
                 L.T("feature211_22"), L.T("feature211_23"), L.T("feature211_24")
             };
+            var sliderSyncs = new List<Action>();
             for (int i = 0; i < gfxKeys.Length; i++)
             {
                 string k = gfxKeys[i];
                 var c = Choice(GfxOptionsForKey(k), -1); c.IsEditable = true; c.Width = 198; controls[k] = c;
-                var box = new StackPanel { Margin = new Thickness(0, 4, 14, 5) }; box.Children.Add(Note(i < captions.Length ? captions[i] : k)); box.Children.Add(c); fields.Children.Add(box);
+                var box = new StackPanel { Margin = new Thickness(0, 4, 14, 5) };
+                string cap = i < captions.Length ? captions[i] : k;
+
+                bool isPctSlider = (k == "traffic_density" || k == "crowd_density" || k == "draw_scale");
+                bool isSharpSlider = (k == "upscaler_sharpening");
+                if (isPctSlider || isSharpSlider)
+                {
+                    var valLbl = new TextBlock { Text = "—", Foreground = TextMain, FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right };
+                    var hdr = new DockPanel { Width = 226 };
+                    DockPanel.SetDock(valLbl, Dock.Right);
+                    hdr.Children.Add(valLbl);
+                    hdr.Children.Add(Note(cap));
+                    box.Children.Add(hdr);
+
+                    var sl = new Slider
+                    {
+                        Width = 226,
+                        Minimum = isSharpSlider ? 0.0 : (k == "draw_scale" ? 20.0 : 0.0),
+                        Maximum = isSharpSlider ? 1.0 : 150.0,
+                        TickFrequency = isSharpSlider ? 0.05 : 5.0,
+                        IsSnapToTickEnabled = true,
+                        SmallChange = isSharpSlider ? 0.05 : 5.0,
+                        LargeChange = isSharpSlider ? 0.10 : 10.0
+                    };
+                    bool updating = false;
+                    sl.ValueChanged += (s, e) =>
+                    {
+                        if (updating) return;
+                        updating = true;
+                        if (isSharpSlider)
+                        {
+                            string txt = sl.Value <= 0.001 ? "off" : sl.Value.ToString("0.00", CultureInfo.InvariantCulture);
+                            valLbl.Text = txt;
+                            c.Text = txt;
+                        }
+                        else
+                        {
+                            string txt = ((int)Math.Round(sl.Value)).ToString(CultureInfo.InvariantCulture) + "%";
+                            valLbl.Text = txt;
+                            c.Text = txt;
+                        }
+                        updating = false;
+                    };
+                    sliderSyncs.Add(() =>
+                    {
+                        updating = true;
+                        string raw = (c.Text ?? "").Trim().TrimEnd('%');
+                        double parsed;
+                        if (isSharpSlider)
+                        {
+                            if (string.Equals(raw, "off", StringComparison.OrdinalIgnoreCase) || !double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+                                parsed = 0.0;
+                            sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
+                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? "default" : c.Text;
+                        }
+                        else
+                        {
+                            if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+                                parsed = 100.0;
+                            sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
+                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? "default" : (parsed.ToString("0", CultureInfo.InvariantCulture) + "%");
+                        }
+                        updating = false;
+                    });
+                    box.Children.Add(sl);
+                }
+                else
+                {
+                    box.Children.Add(Note(cap));
+                    box.Children.Add(c);
+                }
+                fields.Children.Add(box);
             }
 
             // VODKA Shader Compilation Window & Overlay Colors (LARP_OVERLAY_THEME)
@@ -476,6 +548,7 @@ namespace ReVIvedRadmin
                 bool sm = _cfg != null && _cfg.StreamerMode;
                 fingerprint = VideoStamp(); if (slotFolder != null) slotFolder.Text = StreamerPrivacyService.MaskPath(SaveDir(), sm); string label; original = ReadVideo(out label); target = IniPath(); source.Text = L.T("feature211_25") + StreamerPrivacyService.MaskPath(label, sm);
                 Mirror(original); foreach (var pair in controls) pair.Value.Text = ForkFiles.Get(original, pair.Key);
+                foreach (var syncSl in sliderSyncs) syncSl();
                 ReadVodkaOverlayTheme(out origThemePreset, out origThemeColors, out origHideBanner);
                 int pidx = Array.FindIndex(vodkaPresets, x => string.Equals(x, origThemePreset, StringComparison.OrdinalIgnoreCase));
                 shaderPresetBox.SelectedIndex = pidx >= 0 ? pidx : 0;
@@ -493,6 +566,7 @@ namespace ReVIvedRadmin
                 controls["rt"].Text = n < 3 ? "off" : n == 3 ? "software" : "hardware";
                 controls["depth_of_field"].Text = n >= 3 ? "on" : "off";
                 controls["motion_blur"].Text = n == 4 ? "on" : "off";
+                foreach (var syncSl in sliderSyncs) syncSl();
             };
             sp.Children.Add(Row(preset, Btn(L.T("feature211_26"), () => { preset.SelectedIndex = 0; reloadVideo(); }, 252), Btn(L.T("feature211_27"), () =>
             {

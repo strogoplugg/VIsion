@@ -121,8 +121,21 @@ namespace ReVIvedRadmin
         private static bool _handlersRegistered;
         private static bool _lowEffectsMode;
         private static bool _windowPaused;
+        private static Color _accentColor = Color.FromRgb(224, 75, 90); // Default New Year red; synced live from Palette()
         private static readonly List<WeakReference> _trackedControls = new List<WeakReference>();
         private static LiquidGlassEffect _activeHoverEffect;
+
+        public static Color AccentColor { get { return _accentColor; } }
+
+        public static void SetThemeAccent(Brush brush)
+        {
+            var sb = brush as SolidColorBrush;
+            if (sb != null)
+            {
+                _accentColor = sb.Color;
+                RefreshAllTracked();
+            }
+        }
 
         public static bool LowEffectsMode
         {
@@ -768,54 +781,93 @@ namespace ReVIvedRadmin
         </Setter>
     </Style>
 
-    <!-- LIQUID GLASS COMBOBOX + ANIMATED POP-IN GLASS MENU -->
+    <!-- UNIFIED LIQUID GLASS v5 COMBOBOX (capsule glass, vector chevron, iOS spring press and pop-in menu) -->
     <Style TargetType='ComboBox'>
         <Setter Property='Foreground' Value='#FFF7EB'/>
-        <Setter Property='Background' Value='#660E271D'/>
-        <Setter Property='BorderBrush' Value='#66A9DFC4'/>
+        <Setter Property='Background' Value='#1D4836'/>
+        <Setter Property='BorderBrush' Value='Transparent'/>
         <Setter Property='BorderThickness' Value='1'/>
-        <Setter Property='Padding' Value='10,5'/>
+        <Setter Property='Padding' Value='12,5'/>
         <Setter Property='Cursor' Value='Hand'/>
         <Setter Property='Template'>
             <Setter.Value>
                 <ControlTemplate TargetType='ComboBox'>
-                    <Grid>
-                        <Border x:Name='lgLens' CornerRadius='12' IsHitTestVisible='False'/>
+                    <Grid x:Name='comboRoot' RenderTransformOrigin='0.5,0.5'>
+                        <Grid.RenderTransform><ScaleTransform ScaleX='1' ScaleY='1'/></Grid.RenderTransform>
+                        <Border x:Name='lgLens' CornerRadius='18' IsHitTestVisible='False'/>
                         <ToggleButton x:Name='ToggleButton' Focusable='False'
                                       IsChecked='{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}'
                                       ClickMode='Press'>
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType='ToggleButton'>
-                                    <Border x:Name='tbBd' Background='#660E271D' BorderBrush='{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}' BorderThickness='1' CornerRadius='12'>
+                                    <Grid x:Name='tbSurf' RenderTransformOrigin='0.5,0.5'>
+                                        <Grid.RenderTransform><ScaleTransform ScaleX='1' ScaleY='1'/></Grid.RenderTransform>
+                                        <Border x:Name='tbBd' Background='#A6133326' CornerRadius='18'/>
+                                        <Border CornerRadius='18' BorderThickness='1.15' IsHitTestVisible='False'>
+                                            <Border.BorderBrush>
+                                                <LinearGradientBrush StartPoint='0.15,0' EndPoint='0.85,1'>
+                                                    <GradientStop Color='#EBFFFFFF' Offset='0'/>
+                                                    <GradientStop Color='#3AD4FFF0' Offset='0.32'/>
+                                                    <GradientStop Color='#26A9DFC4' Offset='0.70'/>
+                                                    <GradientStop Color='#C8FFF1DD' Offset='1'/>
+                                                </LinearGradientBrush>
+                                            </Border.BorderBrush>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
+                                                    <GradientStop Color='#40FFFFFF' Offset='0'/>
+                                                    <GradientStop Color='#0AFFFFFF' Offset='0.38'/>
+                                                    <GradientStop Color='#0A021810' Offset='0.72'/>
+                                                    <GradientStop Color='#249FFFD6' Offset='1'/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name='tbHover' CornerRadius='18' Background='Transparent' IsHitTestVisible='False'/>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width='*'/>
-                                                <ColumnDefinition Width='30'/>
+                                                <ColumnDefinition Width='32'/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan='2' CornerRadius='11' IsHitTestVisible='False'>
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>
-                                                        <GradientStop Color='#2AFFFFFF' Offset='0'/>
-                                                        <GradientStop Color='#05FFFFFF' Offset='0.42'/>
-                                                        <GradientStop Color='#1464EDAB' Offset='1'/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                            </Border>
-                                            <TextBlock x:Name='chev' Grid.Column='1' Text='▾' Foreground='#D0DFD6' HorizontalAlignment='Center' VerticalAlignment='Center' RenderTransformOrigin='0.5,0.5'>
-                                                <TextBlock.RenderTransform><RotateTransform Angle='0'/></TextBlock.RenderTransform>
-                                            </TextBlock>
+                                            <Path x:Name='chev' Grid.Column='1' Data='M0,0 L4.5,5 L9,0' Stroke='#E6F4EC' StrokeThickness='1.85'
+                                                  StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'
+                                                  Width='10' Height='6' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center' RenderTransformOrigin='0.5,0.5'>
+                                                <Path.RenderTransform><RotateTransform Angle='0'/></Path.RenderTransform>
+                                            </Path>
                                         </Grid>
-                                    </Border>
+                                    </Grid>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property='IsChecked' Value='True'>
+                                        <Trigger Property='IsMouseOver' Value='True'>
+                                            <Setter TargetName='tbHover' Property='Background' Value='#22FFFFFF'/>
+                                        </Trigger>
+                                        <Trigger Property='IsPressed' Value='True'>
+                                            <Setter TargetName='tbHover' Property='Background' Value='#24000000'/>
                                             <Trigger.EnterActions>
                                                 <BeginStoryboard><Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName='chev' Storyboard.TargetProperty='(UIElement.RenderTransform).(RotateTransform.Angle)' To='180' Duration='0:0:0.18'/>
+                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='0.95' Duration='0:0:0.075'/>
+                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='0.95' Duration='0:0:0.075'/>
                                                 </Storyboard></BeginStoryboard>
                                             </Trigger.EnterActions>
                                             <Trigger.ExitActions>
                                                 <BeginStoryboard><Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName='chev' Storyboard.TargetProperty='(UIElement.RenderTransform).(RotateTransform.Angle)' To='0' Duration='0:0:0.18'/>
+                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.23'>
+                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.23'>
+                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                        <Trigger Property='IsChecked' Value='True'>
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName='chev' Storyboard.TargetProperty='(UIElement.RenderTransform).(RotateTransform.Angle)' To='180' Duration='0:0:0.20'>
+                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.25'/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName='chev' Storyboard.TargetProperty='(UIElement.RenderTransform).(RotateTransform.Angle)' To='0' Duration='0:0:0.20'/>
                                                 </Storyboard></BeginStoryboard>
                                             </Trigger.ExitActions>
                                         </Trigger>
@@ -823,11 +875,11 @@ namespace ReVIvedRadmin
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
-                        <TextBox x:Name='PART_EditableTextBox' Visibility='Collapsed' Margin='2,2,32,2' Padding='6,0' VerticalContentAlignment='Center' BorderThickness='0' Background='Transparent' Foreground='{TemplateBinding Foreground}'/>
+                        <TextBox x:Name='PART_EditableTextBox' Visibility='Collapsed' Margin='6,2,34,2' Padding='6,0' VerticalContentAlignment='Center' BorderThickness='0' Background='Transparent' Foreground='{TemplateBinding Foreground}'/>
                         <ContentPresenter x:Name='selected211' IsHitTestVisible='False' Content='{TemplateBinding SelectionBoxItem}'
-                                          Margin='12,0,30,0' VerticalAlignment='Center' HorizontalAlignment='Left'/>
+                                          Margin='14,0,34,0' VerticalAlignment='Center' HorizontalAlignment='Left'/>
                         <Popup x:Name='PART_Popup' IsOpen='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False'>
-                            <Border x:Name='lgPopupSurface' MinWidth='{TemplateBinding ActualWidth}' Margin='0,6,0,6' Padding='5' CornerRadius='14' BorderThickness='1' RenderTransformOrigin='0.5,0'>
+                            <Border x:Name='lgPopupSurface' MinWidth='{TemplateBinding ActualWidth}' Margin='0,6,0,6' Padding='5' CornerRadius='16' BorderThickness='1.1' RenderTransformOrigin='0.5,0'>
                                 <Border.RenderTransform>
                                     <TransformGroup>
                                         <ScaleTransform ScaleX='1' ScaleY='1'/>
@@ -842,9 +894,9 @@ namespace ReVIvedRadmin
                                 </Border.Background>
                                 <Border.BorderBrush>
                                     <LinearGradientBrush StartPoint='0.1,0' EndPoint='0.9,1'>
-                                        <GradientStop Color='#AAFFFFFF' Offset='0'/>
-                                        <GradientStop Color='#3864EDAB' Offset='0.45'/>
-                                        <GradientStop Color='#78A9DFC4' Offset='1'/>
+                                        <GradientStop Color='#D8FFFFFF' Offset='0'/>
+                                        <GradientStop Color='#4464EDAB' Offset='0.45'/>
+                                        <GradientStop Color='#90A9DFC4' Offset='1'/>
                                     </LinearGradientBrush>
                                 </Border.BorderBrush>
                                 <ScrollViewer MaxHeight='240'>

@@ -36,6 +36,16 @@ namespace LiquidGlassCapture
             using (var fs = File.Create(outPath)) enc.Save(fs);
         }
 
+        static void ExpandGraphicsExpander(DependencyObject root)
+        {
+            if (root == null) return;
+            var exp = root as Expander;
+            if (exp != null) exp.IsExpanded = true;
+            int n = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < n; i++)
+                ExpandGraphicsExpander(VisualTreeHelper.GetChild(root, i));
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -124,6 +134,16 @@ namespace LiquidGlassCapture
                 if (sv7 != null) sv7.ScrollToVerticalOffset(620);
                 Pump(win.Dispatcher, 350);
                 SaveVisualPng(win, Path.Combine(outDir, "lg_03_settings_toggles.png"));
+
+                // 3b. Expand Graphics settings & capture ComboBoxes + theme-colored Sliders
+                if (sv7 != null)
+                {
+                    ExpandGraphicsExpander(sv7);
+                    Pump(win.Dispatcher, 350);
+                    sv7.ScrollToVerticalOffset(1050);
+                    Pump(win.Dispatcher, 350);
+                    SaveVisualPng(win, Path.Combine(outDir, "lg_04_graphics_sliders.png"));
+                }
 
                 // 4. Verify LowEffectsMode toggle + minimize pause
                 LiquidGlassEngine.LowEffectsMode = true;

@@ -76,6 +76,7 @@ namespace ReVIvedRadmin
    "1C0D18 281221 351929 48243A 64344A FF8294 FF745D 71E3BC FFD289 612338"};
             palette = colors[Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme))].Split(' ');
             BgWindow = Hex("#" + palette[0]); BgSidebar = Hex("#" + palette[1]); BgCard = Hex("#" + palette[2]); BgInput = Hex("#" + palette[3]); BorderCol = Hex("#" + palette[4]); Primary = Hex("#" + palette[5]); AccentCoral = Hex("#" + palette[6]); AccentGreen = Hex("#" + palette[7]); AccentWarn = Hex("#" + palette[8]); NavActiveBg = Hex("#" + palette[9]);
+            LiquidGlassEngine.SetThemeAccent(Primary);
             TextSub = new SolidColorBrush(BlendInk(BgWindow,TextMain,0.81));
             TextMuted = new SolidColorBrush(BlendInk(BgWindow,TextMain,0.68));
         }

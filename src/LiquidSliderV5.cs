@@ -635,15 +635,16 @@ namespace ReVIvedRadmin
             // 2. Thin gray track (rounded stadium ends)
             dc.DrawRoundedRectangle(TrackLineBrush, null, new Rect(PadX, cy - halfTrack, w, TrackHeight), halfTrack, halfTrack);
 
-            // 3. Blue fill (completely invisible at 0%, reaches right edge at 100%)
+            // 3. Theme-matched fill (red in New Year theme, accent color in other themes; invisible at 0%, full right edge at 100%)
             if (_visibility > 0.001 && _curFillEnd > 0.001)
             {
                 double fillLen = _curFillEnd * _visibility;
                 if (fillLen > 0.2)
                 {
+                    var fillBrush = new SolidColorBrush(LiquidGlassEngine.AccentColor);
                     dc.PushOpacity(_visibility);
                     double fr = Math.Min(halfTrack, fillLen * 0.5);
-                    dc.DrawRoundedRectangle(TrackFillBrush, null, new Rect(PadX, cy - halfTrack, fillLen, TrackHeight), fr, fr);
+                    dc.DrawRoundedRectangle(fillBrush, null, new Rect(PadX, cy - halfTrack, fillLen, TrackHeight), fr, fr);
                     dc.Pop();
                 }
             }
@@ -908,10 +909,11 @@ namespace ReVIvedRadmin
         {
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, Width, Height));
 
-            // Interpolate track color smoothly from dark glass gray (OFF) -> vibrant emerald (ON)
-            byte r = (byte)Math.Round(24 + (52 - 24) * _pos);
-            byte g = (byte)Math.Round(54 + (201 - 54) * _pos);
-            byte bl = (byte)Math.Round(44 + (138 - 44) * _pos);
+            // Interpolate track color smoothly from dark glass gray (OFF) -> current theme accent (ON)
+            Color acc = LiquidGlassEngine.AccentColor;
+            byte r = (byte)Math.Round(24 + (acc.R - 24) * _pos);
+            byte g = (byte)Math.Round(54 + (acc.G - 54) * _pos);
+            byte bl = (byte)Math.Round(44 + (acc.B - 44) * _pos);
             byte al = (byte)Math.Round(175 + (60) * _pos);
             var trackBrush = new SolidColorBrush(Color.FromArgb(al, r, g, bl));
             var trackPen = new Pen(new SolidColorBrush(Color.FromArgb(110, 180, 235, 210)), 1.0);

@@ -270,7 +270,7 @@ namespace ReVIvedRadmin
         {
             InitMonitorServices();
             var outer = new StackPanel();
-            outer.Children.Add(HeaderBlock(L.T("mon_title"), L.T("mon_sub"), "tab_settings.jpg"));
+            outer.Children.Add(HeaderBlock(L.T("mon_title"), L.T("mon_sub"), "tab_monitor.jpg"));
 
             // Control bar card
             var ctrlStack = new StackPanel();
