@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.8",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Плавный 60+ FPS снег и фикс иконки в превью панели задач",
+                    Details = "Анимация снега переведена на VSync (CompositionTarget.Rendering) с GPU TranslateTransform без пересчёта layout; для окна лаунчера принудительно выставляются Win32 ICON_SMALL/ICON_BIG (16x16 и 32x32) из VI-иконки."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.7",
                     Date = "2026-12-23",
                     Source = "local",

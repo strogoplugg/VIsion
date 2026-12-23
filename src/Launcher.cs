@@ -387,6 +387,43 @@ namespace ReVIvedRadmin
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool IsIconic(IntPtr hWnd);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private IntPtr _appSmallHicon = IntPtr.Zero;
+        private IntPtr _appBigHicon = IntPtr.Zero;
+
+        private void ApplyWin32WindowIcons()
+        {
+            try
+            {
+                IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return;
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("revi-icon.png"))
+                {
+                    if (s == null) return;
+                    using (var srcBmp = new System.Drawing.Bitmap(s))
+                    {
+                        using (var b16 = new System.Drawing.Bitmap(16, 16))
+                        using (var g16 = System.Drawing.Graphics.FromImage(b16))
+                        {
+                            g16.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g16.DrawImage(srcBmp, 0, 0, 16, 16);
+                            _appSmallHicon = b16.GetHicon();
+                        }
+                        using (var b32 = new System.Drawing.Bitmap(32, 32))
+                        using (var g32 = System.Drawing.Graphics.FromImage(b32))
+                        {
+                            g32.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g32.DrawImage(srcBmp, 0, 0, 32, 32);
+                            _appBigHicon = b32.GetHicon();
+                        }
+                    }
+                }
+                if (_appSmallHicon != IntPtr.Zero) SendMessage(hwnd, 0x0080, IntPtr.Zero, _appSmallHicon);
+                if (_appBigHicon != IntPtr.Zero) SendMessage(hwnd, 0x0080, new IntPtr(1), _appBigHicon);
+            }
+            catch { }
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hWnd, out WIN32_RECT lpRect);
@@ -517,6 +554,7 @@ namespace ReVIvedRadmin
             Title = "VIsion v" + SocialService.AppVersion;
             var appIcon = LoadEmbeddedImage("revi-icon.png");
             if (appIcon != null) Icon = appIcon;
+            SourceInitialized += (s, e) => ApplyWin32WindowIcons();
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.CanResize;
             WindowChrome.SetWindowChrome(this, new WindowChrome

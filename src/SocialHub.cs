@@ -154,7 +154,7 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "3.0.7";
+        public const string AppVersion = "3.0.8";
         public Action<string> OnPublicProfileUpdated;
         public Action OnSocialStateChanged;
         public const int DefaultHubPort = 7778;

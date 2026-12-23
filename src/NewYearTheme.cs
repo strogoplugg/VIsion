@@ -14,16 +14,25 @@ namespace ReVIvedRadmin
         private class SnowFlakeItem
         {
             public Ellipse Shape;
+            public TranslateTransform Transform;
             public double X, Y, Size, SpeedY, DriftAmp, Phase, PhaseSpeed;
         }
 
         private class SnowBurstParticle
         {
             public Ellipse Shape;
+            public TranslateTransform Transform;
             public double X, Y, Vx, Vy, Alpha, Decay;
         }
 
-        private DispatcherTimer _nyTimer;
+        private bool _nyRenderingHooked;
+        private System.Diagnostics.Stopwatch _nyWatch;
+        private double _nyLastMs;
+        private double _nyTimeSec;
+        private double _nyGarlandAccumMs;
+        private double _nyDriftAccumMs;
+        private int _nyGarlandPhase;
+        private bool _nyDriftDirty;
         private Canvas _snowCanvas;
         private Canvas _snowDriftCanvas;
         private System.Windows.Shapes.Path _snowDriftPath;
@@ -56,15 +65,21 @@ namespace ReVIvedRadmin
 
         private void StopNewYearAnimations()
         {
-            if (_nyTimer != null)
+            if (_nyRenderingHooked)
             {
-                try { _nyTimer.Stop(); } catch { }
-                _nyTimer = null;
+                try { CompositionTarget.Rendering -= OnNewYearRendering; } catch { }
+                _nyRenderingHooked = false;
+            }
+            if (_nyWatch != null)
+            {
+                try { _nyWatch.Stop(); } catch { }
+                _nyWatch = null;
             }
             _snowFlakes.Clear();
             _snowBurst.Clear();
             _garlandBulbs.Clear();
             _snowShakeFrames = 0;
+            _nyDriftDirty = false;
         }
 
         /// <summary>
@@ -279,7 +294,9 @@ namespace ReVIvedRadmin
                 {
                     Margin = new Thickness(0, 110, 0, 55),
                     IsHitTestVisible = false,
-                    ClipToBounds = true
+                    ClipToBounds = true,
+                    UseLayoutRounding = false,
+                    SnapsToDevicePixels = false
                 };
                 Panel.SetZIndex(_snowCanvas, 50);
                 windowRoot.Children.Add(_snowCanvas);
@@ -350,9 +367,25 @@ namespace ReVIvedRadmin
                 _snowDriftCanvas = null;
             }
 
-            _nyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-            _nyTimer.Tick += (s, e) => TickNewYearEffects();
-            _nyTimer.Start();
+            _nyWatch = System.Diagnostics.Stopwatch.StartNew();
+            _nyLastMs = 0;
+            _nyTimeSec = 0;
+            _nyGarlandAccumMs = 0;
+            _nyDriftAccumMs = 0;
+            _nyDriftDirty = false;
+            CompositionTarget.Rendering += OnNewYearRendering;
+            _nyRenderingHooked = true;
+        }
+
+        private void OnNewYearRendering(object sender, EventArgs e)
+        {
+            if (_nyWatch == null) return;
+            double nowMs = _nyWatch.Elapsed.TotalMilliseconds;
+            double dtMs = nowMs - _nyLastMs;
+            if (dtMs < 1.0) return;
+            _nyLastMs = nowMs;
+            if (dtMs > 50.0) dtMs = 50.0;
+            TickNewYearEffects(dtMs);
         }
 
         private string GetSnowMode()
@@ -409,16 +442,19 @@ namespace ReVIvedRadmin
             for (int i = 0; i < count; i++)
             {
                 double sz = minSize + _nyRng.NextDouble() * sizeSpan;
+                var tt = new TranslateTransform();
                 var el = new Ellipse
                 {
                     Width = sz,
                     Height = sz,
                     Fill = (sz > (minSize + sizeSpan * 0.45)) ? flakeBrush : flakeSoftBrush,
-                    IsHitTestVisible = false
+                    IsHitTestVisible = false,
+                    RenderTransform = tt
                 };
                 var item = new SnowFlakeItem
                 {
                     Shape = el,
+                    Transform = tt,
                     X = _nyRng.NextDouble() * w,
                     Y = _nyRng.NextDouble() * h,
                     Size = sz,
@@ -427,16 +463,18 @@ namespace ReVIvedRadmin
                     Phase = _nyRng.NextDouble() * Math.PI * 2.0,
                     PhaseSpeed = (0.02 + _nyRng.NextDouble() * 0.03) * (mode == "blizzard" ? 1.8 : 1.0)
                 };
-                Canvas.SetLeft(el, item.X);
-                Canvas.SetTop(el, item.Y);
+                tt.X = item.X;
+                tt.Y = item.Y;
                 _snowCanvas.Children.Add(el);
                 _snowFlakes.Add(item);
             }
         }
 
-        private void TickNewYearEffects()
+        private void TickNewYearEffects(double dtMs)
         {
-            if (!IsVisible) return;
+            if (!IsVisible || WindowState == WindowState.Minimized) return;
+            double step = dtMs / 33.3333; // normalized to original 30fps tuning, rendered smoothly at full VSync FPS
+            _nyTimeSec += dtMs * 0.001;
             _nyTickCount++;
 
             if (_snowCanvas != null)
@@ -445,18 +483,17 @@ namespace ReVIvedRadmin
                 double h = _snowCanvas.ActualHeight;
                 if (w >= 40 && h >= 40)
                 {
-                    bool driftChanged = false;
                     string snowMode = GetSnowMode();
-                    double windX = snowMode == "blizzard" ? (3.2 + Math.Sin(_nyTickCount * 0.04) * 1.4) : 0.0;
+                    double windX = snowMode == "blizzard" ? (3.2 + Math.Sin(_nyTimeSec * 1.2) * 1.4) : 0.0;
                     double maxDrift = snowMode == "snowy" ? 40.0 : (snowMode == "blizzard" ? 38.0 : 34.0);
                     double addMult = snowMode == "blizzard" ? 1.35 : (snowMode == "snowy" ? 1.55 : 1.0);
 
                     for (int i = 0; i < _snowFlakes.Count; i++)
                     {
                         var f = _snowFlakes[i];
-                        f.Phase += f.PhaseSpeed;
-                        f.Y += f.SpeedY;
-                        f.X += Math.Sin(f.Phase) * f.DriftAmp + windX;
+                        f.Phase += f.PhaseSpeed * step;
+                        f.Y += f.SpeedY * step;
+                        f.X += (Math.Sin(f.Phase) * f.DriftAmp + windX) * step;
 
                         if (f.X < -6) f.X = w + 4;
                         else if (f.X > w + 6) f.X = -4;
@@ -474,19 +511,22 @@ namespace ReVIvedRadmin
                                 _snowBins[bin] = Math.Min(maxDrift, _snowBins[bin] + add);
                                 if (bin > 0) _snowBins[bin - 1] = Math.Min(maxDrift, _snowBins[bin - 1] + add * 0.42);
                                 if (bin < _snowBins.Length - 1) _snowBins[bin + 1] = Math.Min(maxDrift, _snowBins[bin + 1] + add * 0.42);
-                                driftChanged = true;
+                                _nyDriftDirty = true;
                             }
                             f.Y = -f.Size - _nyRng.NextDouble() * 14;
                             f.X = _nyRng.NextDouble() * w;
                         }
 
-                        Canvas.SetLeft(f.Shape, f.X);
-                        Canvas.SetTop(f.Shape, f.Y);
+                        f.Transform.X = f.X;
+                        f.Transform.Y = f.Y;
                     }
 
-                    if (driftChanged && (_nyTickCount % 6 == 0))
+                    _nyDriftAccumMs += dtMs;
+                    if (_nyDriftDirty && _nyDriftAccumMs >= 180.0)
                     {
-                        if (_nyTickCount % 18 == 0)
+                        _nyDriftAccumMs = 0;
+                        _nyDriftDirty = false;
+                        if (_nyTickCount % 3 == 0)
                         {
                             for (int i = 1; i < _snowBins.Length - 1; i++)
                                 _snowBins[i] = _snowBins[i] * 0.88 + (_snowBins[i - 1] + _snowBins[i + 1]) * 0.06;
@@ -519,11 +559,11 @@ namespace ReVIvedRadmin
                 for (int i = _snowBurst.Count - 1; i >= 0; i--)
                 {
                     var bp = _snowBurst[i];
-                    bp.X += bp.Vx;
-                    bp.Y += bp.Vy;
-                    bp.Vy += 0.24; // gravity
-                    bp.Vx *= 0.98;
-                    bp.Alpha -= bp.Decay;
+                    bp.X += bp.Vx * step;
+                    bp.Y += bp.Vy * step;
+                    bp.Vy += 0.24 * step; // gravity
+                    bp.Vx *= Math.Pow(0.98, step);
+                    bp.Alpha -= bp.Decay * step;
                     if (bp.Alpha <= 0.02 || bp.Y > _snowDriftCanvas.Height + 28)
                     {
                         _snowDriftCanvas.Children.Remove(bp.Shape);
@@ -532,19 +572,21 @@ namespace ReVIvedRadmin
                     else
                     {
                         bp.Shape.Opacity = bp.Alpha;
-                        Canvas.SetLeft(bp.Shape, bp.X);
-                        Canvas.SetTop(bp.Shape, bp.Y);
+                        bp.Transform.X = bp.X;
+                        bp.Transform.Y = bp.Y;
                     }
                 }
             }
 
-            // Gentle twinkling on top garland bulbs (~every 12 frames = ~0.4s)
-            if (_nyTickCount % 12 == 0 && _garlandBulbs.Count > 0)
+            // Gentle twinkling on top garland bulbs (~every 0.4s)
+            _nyGarlandAccumMs += dtMs;
+            if (_nyGarlandAccumMs >= 400.0 && _garlandBulbs.Count > 0)
             {
-                int phase = (_nyTickCount / 12) % 3;
+                _nyGarlandAccumMs = 0;
+                _nyGarlandPhase = (_nyGarlandPhase + 1) % 3;
                 for (int i = 0; i < _garlandBulbs.Count; i++)
                 {
-                    _garlandBulbs[i].Opacity = ((i + phase) % 3 == 0) ? 1.0 : ((i + phase) % 3 == 1 ? 0.72 : 0.45);
+                    _garlandBulbs[i].Opacity = ((i + _nyGarlandPhase) % 3 == 0) ? 1.0 : ((i + _nyGarlandPhase) % 3 == 1 ? 0.72 : 0.45);
                 }
             }
         }
@@ -571,19 +613,20 @@ namespace ReVIvedRadmin
                 double by = ch - _nyRng.NextDouble() * bh;
                 double sz = 2.6 + _nyRng.NextDouble() * 4.2;
 
+                var btt = new TranslateTransform(bx, by);
                 var el = new Ellipse
                 {
                     Width = sz,
                     Height = sz,
                     Fill = (_nyRng.Next(2) == 0) ? pWhite : pIce,
-                    IsHitTestVisible = false
+                    IsHitTestVisible = false,
+                    RenderTransform = btt
                 };
-                Canvas.SetLeft(el, bx);
-                Canvas.SetTop(el, by);
                 _snowDriftCanvas.Children.Add(el);
                 _snowBurst.Add(new SnowBurstParticle
                 {
                     Shape = el,
+                    Transform = btt,
                     X = bx,
                     Y = by,
                     Vx = (_nyRng.NextDouble() - 0.5) * 7.2,
