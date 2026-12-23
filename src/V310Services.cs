@@ -1255,6 +1255,32 @@ namespace ReVIvedRadmin
             if (res.RolledBack) AppendJournal(journalPath, "ROLLBACK COMPLETE: restored " + applied.Count + " files.");
         }
 
+        public static void DownloadAuthorizedExecutable(
+            string url,
+            string destPath,
+            string allowedRepoSlug,
+            CancellationToken cancelToken,
+            Action<long, long> onBytes)
+        {
+            if (!IsAuthorizedUpdateUrl(url, allowedRepoSlug))
+                throw new InvalidOperationException("Недоверенный источник обновления отклонён: " + url);
+
+            string tmp = destPath + ".dl-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                string sep = url.Contains("?") ? "&" : "?";
+                DownloadFileWithCancel(url + sep + "t=" + DateTime.UtcNow.Ticks, tmp, 0, cancelToken, onBytes);
+                if (!UpdateHistoryManager.IsValidPeExecutable(tmp))
+                    throw new InvalidDataException("Скачанный файл не является корректным исполняемым файлом (.exe).");
+                if (File.Exists(destPath)) File.Delete(destPath);
+                File.Move(tmp, destPath);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+        }
+
         private static void DownloadFileWithCancel(
             string url,
             string destPath,
@@ -1266,6 +1292,8 @@ namespace ReVIvedRadmin
             req.UserAgent = "VIsion/" + SocialService.AppVersion;
             req.AllowAutoRedirect = true;
             req.AutomaticDecompression = DecompressionMethods.None;
+            req.CachePolicy = new System.Net.Cache.HttpRequestCachePolicy(System.Net.Cache.HttpRequestCacheLevel.NoCacheNoStore);
+            req.Headers["Cache-Control"] = "no-cache";
             req.Timeout = 25000;
             req.ReadWriteTimeout = 45000;
 

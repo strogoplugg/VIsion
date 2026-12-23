@@ -7536,15 +7536,17 @@ namespace ReVIvedRadmin
                 try
                 {
                     string repoSlug = ResolveUpdateRepo();
-                    string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json";
+                    string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
                     if (!TransactionalUpdater.IsAuthorizedUpdateUrl(manifestUrl, repoSlug))
                         throw new InvalidOperationException("Недоверенный URL манифеста обновления.");
 
                     var mreq = (HttpWebRequest)WebRequest.Create(manifestUrl);
                     mreq.UserAgent = "VIsion/" + SocialService.AppVersion;
                     mreq.AllowAutoRedirect = true;
-                    mreq.Timeout = 10000;
-                    mreq.ReadWriteTimeout = 10000;
+                    mreq.CachePolicy = new System.Net.Cache.HttpRequestCachePolicy(System.Net.Cache.HttpRequestCacheLevel.NoCacheNoStore);
+                    mreq.Headers["Cache-Control"] = "no-cache";
+                    mreq.Timeout = 12000;
+                    mreq.ReadWriteTimeout = 12000;
                     string manifestJson = "";
                     using (var reg = cancelToken.Register(() => { try { mreq.Abort(); } catch { } }))
                     using (var mresp = (HttpWebResponse)mreq.GetResponse())
@@ -7580,10 +7582,62 @@ namespace ReVIvedRadmin
                     }
                     else if (txRes.Ok)
                     {
-                        deltaDone = true;
-                        deltaUpdatedCount = txRes.UpdatedFilesCount;
-                        downloadedPath = txRes.StagedMainExePath ?? "";
-                        isSetupPkg = false;
+                        // If 0 files changed in manifest comparison while a newer version is reported,
+                        // either VIsion.exe on disk is already the newer version (just restart!) or fallback to authorized HTTPS EXE download.
+                        if (txRes.UpdatedFilesCount == 0 && SocialService.CompareVersions(targetVer, SocialService.AppVersion) > 0)
+                        {
+                            bool diskAlreadyNewer = false;
+                            try
+                            {
+                                if (File.Exists(finalTargetExe))
+                                {
+                                    var fvi = FileVersionInfo.GetVersionInfo(finalTargetExe);
+                                    if (!string.IsNullOrWhiteSpace(fvi.ProductVersion) &&
+                                        SocialService.CompareVersions(fvi.ProductVersion, SocialService.AppVersion) > 0)
+                                        diskAlreadyNewer = true;
+                                }
+                            }
+                            catch { }
+
+                            if (diskAlreadyNewer)
+                            {
+                                string stagedCopy = Path.Combine(installDirRoot, "VIsion.exe.new");
+                                File.Copy(finalTargetExe, stagedCopy, true);
+                                downloadedPath = stagedCopy;
+                                isSetupPkg = false;
+                                deltaDone = true;
+                                deltaUpdatedCount = 1;
+                            }
+                            else
+                            {
+                                // Authorized HTTPS direct download fallback (VIsion.exe from GitHub Release)
+                                string directExeUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/VIsion.exe";
+                                string dstNew = Path.Combine(installDirRoot, "VIsion.exe.new");
+                                TransactionalUpdater.DownloadAuthorizedExecutable(directExeUrl, dstNew, repoSlug, cancelToken, (r, t) =>
+                                {
+                                    Dispatcher.BeginInvoke(new Action(() =>
+                                    {
+                                        int pct = t > 0 ? (int)Math.Min(99, (r * 100L) / t) : 50;
+                                        string sz = t > 0
+                                            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/{1:0.0} МБ", r / 1048576.0, t / 1048576.0)
+                                            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0} МБ", r / 1048576.0);
+                                        _btnUpdate.Content = ActionCaption("Загрузка " + pct + "% (" + sz + ")");
+                                        _updStatusText.Text = "Скачивание VIsion.exe v" + targetVer + " (" + sz + ")...";
+                                    }));
+                                });
+                                downloadedPath = dstNew;
+                                isSetupPkg = false;
+                                deltaDone = true;
+                                deltaUpdatedCount = 1;
+                            }
+                        }
+                        else
+                        {
+                            deltaDone = true;
+                            deltaUpdatedCount = txRes.UpdatedFilesCount;
+                            downloadedPath = txRes.StagedMainExePath ?? "";
+                            isSetupPkg = false;
+                        }
                     }
                     else
                     {
@@ -7620,8 +7674,12 @@ namespace ReVIvedRadmin
                     if (wasDeltaOnlyAssets)
                     {
                         _updateBusy = false;
+                        _availUpdateUrl = "";
+                        _availUpdateVersion = "";
                         _btnUpdate.IsEnabled = true;
                         _btnUpdate.Content = ActionCaption(L.T("upd_check"));
+                        _btnUpdate.Background = BgInput;
+                        _btnUpdate.Foreground = TextMain;
                         _updStatusText.Foreground = AccentGreen;
                         _updStatusText.Text = deltaUpdatedCount > 0
                             ? ("Обновлено файлов: " + deltaUpdatedCount + " (v" + targetVer + ")")
