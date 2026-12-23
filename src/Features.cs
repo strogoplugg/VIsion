@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.2.0",
+                    Date = "2026-12-24",
+                    Summary = "Браузер серверов VIsiONLINE (vision-master /api/servers) на вкладке «Играть»",
+                    Details = "• Добавлена карточка «VIsiONLINE — Браузер серверов» на вкладке «Играть» с живым запросом к мастер-серверу (GET /api/servers), отображением онлайна, TPS, режима, версии протокола и выбором сервера в один клик\n• Поддержка маскировки адресов в Режиме стримера и работа как с локальным master-сервером, так и с вашим HTTPS VPS"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.1.1",
                     Date = "2026-12-24",
                     Summary = "Ребрендинг собственного мультиплеера в VIsiONLINE",

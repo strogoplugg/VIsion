@@ -3352,6 +3352,7 @@ namespace ReVIvedRadmin
             };
             columns.SizeChanged += (s,e) => { if (e.WidthChanged) relocate(); };
             relocate();
+            outer.Children.Add(BuildVIsiOnlineBrowserCard());
             UpdateChecklist();
             return outer;
         }

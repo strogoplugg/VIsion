@@ -39,6 +39,209 @@ namespace ReVIvedRadmin
         private TextBox _voLogBox;
         private Button _voToggleBtn;
 
+        // VIsiONLINE Server Browser (vision-master GET /api/servers)
+        private TextBox _voMasterUrlBox;
+        private TextBlock _voBrowserStatus;
+        private StackPanel _voBrowserList;
+
+        public sealed class VIsiOnlineServerItem
+        {
+            public string Id;
+            public string Name;
+            public string Address;
+            public string Gamemode;
+            public int ProtocolVersion;
+            public int PlayersOnline;
+            public int MaxPlayers;
+            public double Tps;
+            public bool RequiresAuth;
+        }
+
+        public static List<VIsiOnlineServerItem> QueryMasterServers(string masterBaseUrl, int timeoutMs, out string error)
+        {
+            error = null;
+            var list = new List<VIsiOnlineServerItem>();
+            string baseUrl = string.IsNullOrWhiteSpace(masterBaseUrl) ? "http://127.0.0.1:7780" : masterBaseUrl.Trim().TrimEnd('/');
+            if (!baseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !baseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                baseUrl = "https://" + baseUrl;
+
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create(baseUrl + "/api/servers");
+                req.Method = "GET";
+                req.Timeout = timeoutMs;
+                req.ReadWriteTimeout = timeoutMs;
+                req.UserAgent = "VISION-Launcher/" + SocialService.AppVersion;
+
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                {
+                    string json = sr.ReadToEnd();
+                    var ser = new JavaScriptSerializer();
+                    var root = ser.DeserializeObject(json) as Dictionary<string, object>;
+                    if (root == null || !root.ContainsKey("servers")) return list;
+                    var arr = root["servers"] as object[];
+                    if (arr == null) return list;
+                    foreach (var obj in arr)
+                    {
+                        var m = obj as Dictionary<string, object>;
+                        if (m == null) continue;
+                        list.Add(new VIsiOnlineServerItem
+                        {
+                            Id = m.ContainsKey("id") ? Convert.ToString(m["id"]) : "",
+                            Name = m.ContainsKey("name") ? Convert.ToString(m["name"]) : "VIsiONLINE",
+                            Address = m.ContainsKey("address") ? Convert.ToString(m["address"]) : "",
+                            Gamemode = m.ContainsKey("gamemode") ? Convert.ToString(m["gamemode"]) : "Freeroam",
+                            ProtocolVersion = m.ContainsKey("protocol_version") ? Convert.ToInt32(m["protocol_version"]) : 0,
+                            PlayersOnline = m.ContainsKey("players_online") ? Convert.ToInt32(m["players_online"]) : 0,
+                            MaxPlayers = m.ContainsKey("max_players") ? Convert.ToInt32(m["max_players"]) : 128,
+                            Tps = m.ContainsKey("tps") ? Convert.ToDouble(m["tps"]) : 0.0,
+                            RequiresAuth = m.ContainsKey("requires_auth") && Convert.ToBoolean(m["requires_auth"])
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+            return list;
+        }
+
+        private UIElement BuildVIsiOnlineBrowserCard()
+        {
+            var body = new StackPanel();
+            body.Children.Add(new TextBlock
+            {
+                Text = GT(
+                    "Живой список серверов VIsiONLINE из мастер-сервера (GET /api/servers). Укажите адрес вашего VPS (https://online.domain.com) или локальный http://127.0.0.1:7780.",
+                    "Live VIsiONLINE server browser via vision-master (GET /api/servers). Enter your VPS HTTPS domain or local http://127.0.0.1:7780.",
+                    "Живий список серверів VIsiONLINE з майстер-сервера (GET /api/servers)."),
+                Foreground = TextSub,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+
+            var top = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            _voMasterUrlBox = MakeTextBox("http://127.0.0.1:7780", 260);
+            _voMasterUrlBox.Margin = new Thickness(0, 0, 8, 4);
+            var btnRefresh = MakeButton(GT("↻ Обновить серверы", "↻ Refresh servers", "↻ Оновити сервери"), BgInput, 175, 34);
+            btnRefresh.Margin = new Thickness(0, 0, 0, 4);
+            btnRefresh.Click += (s, e) => RefreshVIsiOnlineServersAsync();
+            top.Children.Add(_voMasterUrlBox);
+            top.Children.Add(btnRefresh);
+            body.Children.Add(top);
+
+            _voBrowserStatus = new TextBlock
+            {
+                Text = GT("Нажмите «Обновить серверы» для запроса к мастер-серверу VIsiONLINE.", "Click 'Refresh servers' to query vision-master.", "Натисніть «Оновити сервери»."),
+                Foreground = TextSub,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            body.Children.Add(_voBrowserStatus);
+
+            _voBrowserList = new StackPanel();
+            body.Children.Add(_voBrowserList);
+
+            var card = MakeCard(GT("VIsiONLINE — Браузер серверов", "VIsiONLINE — Server Browser", "VIsiONLINE — Браузер серверів"), body, "browser");
+            var fe = card as FrameworkElement;
+            if (fe != null) fe.Margin = new Thickness(22, 0, 22, 16);
+            return card;
+        }
+
+        private void RefreshVIsiOnlineServersAsync()
+        {
+            string url = _voMasterUrlBox != null ? _voMasterUrlBox.Text.Trim() : "http://127.0.0.1:7780";
+            bool sm = _cfg != null && _cfg.StreamerMode;
+            if (_voBrowserStatus != null)
+            {
+                _voBrowserStatus.Foreground = TextSub;
+                _voBrowserStatus.Text = "Запрос списка серверов (" + StreamerPrivacyService.MaskIp(url, sm) + ")...";
+            }
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string err;
+                var servers = QueryMasterServers(url, 2500, out err);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_voBrowserStatus == null || _voBrowserList == null) return;
+                    _voBrowserList.Children.Clear();
+                    if (!string.IsNullOrEmpty(err))
+                    {
+                        _voBrowserStatus.Foreground = AccentCoral;
+                        _voBrowserStatus.Text = "Мастер-сервер недоступен: " + err;
+                        return;
+                    }
+                    if (servers.Count == 0)
+                    {
+                        _voBrowserStatus.Foreground = AccentWarn;
+                        _voBrowserStatus.Text = "Мастер-сервер отвечает, но активных игровых серверов пока нет.";
+                        return;
+                    }
+                    _voBrowserStatus.Foreground = AccentGreen;
+                    _voBrowserStatus.Text = "Найдено серверов VIsiONLINE: " + servers.Count;
+
+                    foreach (var srv in servers)
+                    {
+                        var row = new Border
+                        {
+                            Background = BgInput,
+                            BorderBrush = BorderCol,
+                            BorderThickness = new Thickness(1),
+                            CornerRadius = new CornerRadius(10),
+                            Padding = new Thickness(12, 8, 12, 8),
+                            Margin = new Thickness(0, 0, 0, 6)
+                        };
+                        var dock = new DockPanel();
+                        var btnSel = MakeButton(GT("Выбрать", "Select", "Обрати"), Primary, 108, 30);
+                        btnSel.Foreground = BgSidebar;
+                        DockPanel.SetDock(btnSel, Dock.Right);
+                        var captured = srv;
+                        btnSel.Click += (s2, e2) =>
+                        {
+                            string addr = captured.Address ?? "";
+                            string h = addr;
+                            string p = "7777";
+                            int colon = addr.LastIndexOf(':');
+                            if (colon > 0) { h = addr.Substring(0, colon); p = addr.Substring(colon + 1); }
+                            if (_joinIp != null) _joinIp.Text = h;
+                            if (_joinPort != null) _joinPort.Text = p;
+                            _voBrowserStatus.Foreground = AccentGreen;
+                            _voBrowserStatus.Text = "Выбран сервер: " + captured.Name + " (" + StreamerPrivacyService.MaskIp(addr, sm) + ")";
+                        };
+                        dock.Children.Add(btnSel);
+
+                        var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                        info.Children.Add(new TextBlock
+                        {
+                            Text = srv.Name + "  ·  " + srv.Gamemode + "  ·  v" + srv.ProtocolVersion,
+                            Foreground = TextMain,
+                            FontWeight = FontWeights.SemiBold,
+                            FontSize = 13
+                        });
+                        info.Children.Add(new TextBlock
+                        {
+                            Text = string.Format(
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                "{0}  ·  Игроки: {1}/{2}  ·  TPS: {3:0.0}{4}",
+                                StreamerPrivacyService.MaskIp(srv.Address, sm),
+                                srv.PlayersOnline, srv.MaxPlayers, srv.Tps,
+                                srv.RequiresAuth ? "  ·  🔒 Auth" : ""),
+                            Foreground = TextSub,
+                            FontSize = 11.5
+                        });
+                        dock.Children.Add(info);
+                        row.Child = dock;
+                        _voBrowserList.Children.Add(row);
+                    }
+                }));
+            });
+        }
+
         /// <summary>
         /// Queries real GET http://host:httpPort/api/status from a VISION Online Rust server.
         /// Never fabricates status: returns Reachable=false with exact error if unreachable.
