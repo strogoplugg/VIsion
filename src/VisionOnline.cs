@@ -76,7 +76,7 @@ namespace ReVIvedRadmin
                     }
 
                     res.Reachable = true;
-                    res.Name = map.ContainsKey("name") ? Convert.ToString(map["name"]) : "VISION Online";
+                    res.Name = map.ContainsKey("name") ? Convert.ToString(map["name"]) : "VIsiONLINE";
                     res.ProtocolVersion = map.ContainsKey("protocol_version") ? Convert.ToInt32(map["protocol_version"]) : 0;
                     res.TickRate = map.ContainsKey("tick_rate") ? Convert.ToInt32(map["tick_rate"]) : 60;
                     res.Tps = map.ContainsKey("tps") ? Convert.ToDouble(map["tps"]) : 0.0;
@@ -101,9 +101,9 @@ namespace ReVIvedRadmin
             body.Children.Add(new TextBlock
             {
                 Text = GT(
-                    "Собственный выделенный Rust-сервер VISION Online (60 TPS, AOI-сетка, Lua-режимы, SQLite, HTTP /api/status).",
-                    "Native Rust VISION Online dedicated server (60 TPS, AOI grid, Lua gamemodes, SQLite, HTTP /api/status).",
-                    "Власний виділений Rust-сервер VISION Online (60 TPS, AOI-сітка, Lua-режими, SQLite, HTTP /api/status)."),
+                    "Собственный выделенный Rust-сервер VIsiONLINE (60 TPS, AOI-сетка, Lua-режимы, SQLite, HTTP /api/status).",
+                    "Native Rust VIsiONLINE dedicated server (60 TPS, AOI grid, Lua gamemodes, SQLite, HTTP /api/status).",
+                    "Власний виділений Rust-сервер VIsiONLINE (60 TPS, AOI-сітка, Lua-режими, SQLite, HTTP /api/status)."),
                 Foreground = TextSub,
                 FontSize = 12.5,
                 TextWrapping = TextWrapping.Wrap,
@@ -121,7 +121,7 @@ namespace ReVIvedRadmin
             body.Children.Add(row);
 
             var btns = new WrapPanel { Margin = new Thickness(0, 2, 0, 8) };
-            _voToggleBtn = MakeButton(GT("▶ Запустить VISION Online", "▶ Start VISION Online", "▶ Запустити VISION Online"), Primary, 226, 36);
+            _voToggleBtn = MakeButton(GT("▶ Запустить VIsiONLINE", "▶ Start VIsiONLINE", "▶ Запустити VIsiONLINE"), Primary, 226, 36);
             _voToggleBtn.Foreground = BgSidebar;
             _voToggleBtn.Margin = new Thickness(0, 0, 8, 6);
             _voToggleBtn.Click += (s, e) =>
@@ -165,11 +165,11 @@ namespace ReVIvedRadmin
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 11.5,
-                Text = "VISION Online Server готов к запуску.\r\n"
+                Text = "VIsiONLINE Server готов к запуску.\r\n"
             };
             body.Children.Add(_voLogBox);
 
-            return MakeCard(GT("VISION Online — Свой Rust-сервер (60 TPS)", "VISION Online — Native Rust Server (60 TPS)", "VISION Online — Власний Rust-сервер (60 TPS)"), body, "host");
+            return MakeCard(GT("VIsiONLINE — Свой Rust-сервер (60 TPS)", "VIsiONLINE — Native Rust Server (60 TPS)", "VIsiONLINE — Власний Rust-сервер (60 TPS)"), body, "host");
         }
 
         private StackPanel LabeledField(string label, FrameworkElement field)
@@ -231,14 +231,14 @@ namespace ReVIvedRadmin
                 {
                     if (_voToggleBtn != null)
                     {
-                        _voToggleBtn.Content = ActionCaption(GT("▶ Запустить VISION Online", "▶ Start VISION Online", "▶ Запустити VISION Online"));
+                        _voToggleBtn.Content = ActionCaption(GT("▶ Запустить VIsiONLINE", "▶ Start VIsiONLINE", "▶ Запустити VIsiONLINE"));
                         _voToggleBtn.Background = Primary;
                         _voToggleBtn.Foreground = BgSidebar;
                     }
                     if (_voStatusText != null)
                     {
                         _voStatusText.Foreground = TextSub;
-                        _voStatusText.Text = "VISION Online Server остановлен.";
+                        _voStatusText.Text = "VIsiONLINE Server остановлен.";
                     }
                 }));
 
@@ -246,11 +246,11 @@ namespace ReVIvedRadmin
                 _voServerProc.BeginOutputReadLine();
                 _voServerProc.BeginErrorReadLine();
 
-                _voToggleBtn.Content = ActionCaption(GT("■ Остановить VISION Online", "■ Stop VISION Online", "■ Зупинити VISION Online"));
+                _voToggleBtn.Content = ActionCaption(GT("■ Остановить VIsiONLINE", "■ Stop VIsiONLINE", "■ Зупинити VIsiONLINE"));
                 _voToggleBtn.Background = AccentCoral;
                 _voToggleBtn.Foreground = TextMain;
                 _voStatusText.Foreground = AccentGreen;
-                _voStatusText.Text = "Запущен VISION Online Server (UDP :" + udpPort + ", HTTP :" + httpPort + ")";
+                _voStatusText.Text = "Запущен VIsiONLINE Server (UDP :" + udpPort + ", HTTP :" + httpPort + ")";
 
                 // Auto-probe /api/status after startup settles
                 ThreadPool.QueueUserWorkItem(_ =>
@@ -273,7 +273,7 @@ namespace ReVIvedRadmin
                 if (_voServerProc != null && !_voServerProc.HasExited)
                 {
                     _voServerProc.Kill();
-                    AppendVisionOnlineLog("VISION Online Server остановлен пользователем.");
+                    AppendVisionOnlineLog("VIsiONLINE Server остановлен пользователем.");
                 }
             }
             catch { }

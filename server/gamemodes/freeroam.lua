@@ -1,4 +1,4 @@
--- VISION Online — Freeroam Gamemode (Lua 5.4)
+-- VIsiONLINE — Freeroam Gamemode (Lua 5.4)
 -- Commands:
 --   /help                  - list available commands
 --   /veh [model_id]        - spawn a vehicle next to you (default: 411)
@@ -13,7 +13,7 @@ local TELEPORT_PRESETS = {
 
 function on_player_join(player_id, player_name)
     server.log("Freeroam: player joined: " .. player_name .. " (#" .. tostring(player_id) .. ")")
-    server.send_chat(player_id, "Welcome to VISION Online Freeroam, " .. player_name .. "! Type /help for commands.", "Freeroam")
+    server.send_chat(player_id, "Welcome to VIsiONLINE Freeroam, " .. player_name .. "! Type /help for commands.", "Freeroam")
     server.send_chat(0, player_name .. " joined the server.", "System")
 end
 

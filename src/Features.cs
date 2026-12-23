@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.1.1",
+                    Date = "2026-12-24",
+                    Summary = "Ребрендинг собственного мультиплеера в VIsiONLINE",
+                    Details = "• Сервер, Lua-режим freeroam.lua, HTTP /api/status и панель управления в лаунчере переименованы в VIsiONLINE"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.1.0",
                     Date = "2026-12-24",
                     Summary = "Интеграция собственного Rust-сервера VISION Online (60 TPS) и живой опрос /api/status",
