@@ -68,9 +68,17 @@ namespace ReVIvedRadmin
         public bool EnableNewYearHats {get;set;}
         public bool EnableMfgUnlocker {get;set;}
         public string SnowMode {get;set;}
+        public int VtMode { get; set; }
+        public string VtAddress { get; set; }
+        public string VtPort { get; set; }
+        public bool VtFriendlyFire { get; set; }
+        public bool VtDoors { get; set; }
+        public bool VtCarFollow { get; set; }
+        public bool VtWorldSync { get; set; }
         public LauncherConfig()
         {
             EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Новогодняя (временно)";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
+            VtMode = 0; VtAddress = ""; VtPort = "7777"; VtFriendlyFire = false; VtDoors = true; VtCarFollow = true; VtWorldSync = true;
             VodkaDir = "";
             GameDir = "";
             AppDataDir = "";
@@ -2758,7 +2766,9 @@ namespace ReVIvedRadmin
 
             var form = new StackPanel();
             _joinIp = MakeTextBox(_cfg.LastJoinHost, 230);
+            _joinIp.LostFocus += (s, e) => { _cfg.LastJoinHost = (_joinIp.Text ?? "").Trim(); SaveConfig(); };
             _joinPort = MakeTextBox(_cfg.LastJoinPort.ToString(), 90);
+            _joinPort.LostFocus += (s, e) => { int p; if (int.TryParse((_joinPort.Text ?? "").Trim(), out p) && p > 0) { _cfg.LastJoinPort = p; SaveConfig(); } };
             _joinPass = MakePasswordBox(230);
 
             _joinConsole = new ComboBox { Width = 260, Height = 36 };
@@ -2788,10 +2798,14 @@ namespace ReVIvedRadmin
             _joinFps.Items.Add("120"); _joinFps.Items.Add("90"); _joinFps.Items.Add("60"); _joinFps.Items.Add("45"); _joinFps.Items.Add("30");
             _joinFps.SelectedItem = _cfg.FrameRate.ToString();
             if (_joinFps.SelectedIndex < 0) _joinFps.SelectedItem = "60";
+            _joinFps.SelectionChanged += (s, e) => { int f; if (_joinFps.SelectedItem != null && int.TryParse(_joinFps.SelectedItem.ToString(), out f)) { _cfg.FrameRate = f; SaveConfig(); } };
 
             _joinUltrawide = new CheckBox { Content = L.T("play_uw"), IsChecked = _cfg.Ultrawide, Margin = new Thickness(0, 4, 0, 8) };
+            _joinUltrawide.Click += (s, e) => { _cfg.Ultrawide = _joinUltrawide.IsChecked == true; SaveConfig(); };
             _joinPingHud = new CheckBox { Content = L.T("play_ping_hud"), IsChecked = _cfg.ShowPingHud, Margin = new Thickness(0, 0, 0, 8) };
+            _joinPingHud.Click += (s, e) => { _cfg.ShowPingHud = _joinPingHud.IsChecked == true; SaveConfig(); };
             _joinAmbient = new CheckBox { Content = L.T("play_worldsync"), IsChecked = _cfg.WorldSync, Foreground = TextSub, Margin = new Thickness(0, 0, 0, 8) };
+            _joinAmbient.Click += (s, e) => { _cfg.WorldSync = _joinAmbient.IsChecked == true; SaveConfig(); };
             _joinMfgUnlocker = new CheckBox { Content = L.T("play_mfg"), IsChecked = _cfg.EnableMfgUnlocker, Margin = new Thickness(0, 0, 0, 16) };
             _joinMfgUnlocker.Click += (s, e) => { _cfg.EnableMfgUnlocker = _joinMfgUnlocker.IsChecked == true; SaveConfig(); };
 
@@ -3242,23 +3256,30 @@ namespace ReVIvedRadmin
             var bindRow = WithAction(_hostBind, btnDetect);
 
             _hostPort = MakeTextBox(_cfg.HostPort.ToString(), 90);
+            _hostPort.LostFocus += (s, e) => { int p; if (int.TryParse((_hostPort.Text ?? "").Trim(), out p) && p > 0) { _cfg.HostPort = p; SaveConfig(); } };
             _hostName = MakeTextBox(_cfg.HostName, 280);
+            _hostName.LostFocus += (s, e) => { _cfg.HostName = (_hostName.Text ?? "").Trim(); SaveConfig(); };
             _hostMotd = MakeTextBox(_cfg.HostMotd, 360);
+            _hostMotd.LostFocus += (s, e) => { _cfg.HostMotd = (_hostMotd.Text ?? "").Trim(); SaveConfig(); };
             _hostPass = MakePasswordBox(230);
 
             _hostMaxPlayers = new ComboBox { Width = 120, Height = 36 };
             for (int i = 2; i <= 10; i++) _hostMaxPlayers.Items.Add(i);
             _hostMaxPlayers.SelectedItem = Math.Max(2, Math.Min(10, _cfg.HostMaxPlayers));
+            _hostMaxPlayers.SelectionChanged += (s, e) => { if (_hostMaxPlayers.SelectedItem is int) { _cfg.HostMaxPlayers = (int)_hostMaxPlayers.SelectedItem; SaveConfig(); } };
 
             _hostPvp = new ComboBox { Width = 140, Height = 36 };
             _hostPvp.Items.Add("off"); _hostPvp.Items.Add("opt-in"); _hostPvp.Items.Add("on");
             _hostPvp.SelectedItem = _cfg.HostPvp ?? "off";
+            _hostPvp.SelectionChanged += (s, e) => { if (_hostPvp.SelectedItem != null) { _cfg.HostPvp = _hostPvp.SelectedItem.ToString(); SaveConfig(); } };
             var pvpRow = new DockPanel();
             pvpRow.Children.Add(_hostPvp);
             pvpRow.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "off = пассажир садится на F (on = выкидывает водителя)", Foreground = TextSub, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
 
             _hostAmbient = new CheckBox { Content = "World Sync (трафик/NPC) — НЕ рекомендуется (лаги, рассинхрон и краш пула педов)", IsChecked = _cfg.HostAmbient, Foreground = TextSub, Margin = new Thickness(0, 4, 0, 8) };
+            _hostAmbient.Click += (s, e) => { _cfg.HostAmbient = _hostAmbient.IsChecked == true; SaveConfig(); };
             _hostVoice = new CheckBox { Content = "Голосовой чат сервера (voice)", IsChecked = _cfg.HostVoice, Margin = new Thickness(0, 0, 0, 16) };
+            _hostVoice.Click += (s, e) => { _cfg.HostVoice = _hostVoice.IsChecked == true; SaveConfig(); };
 
             form.Children.Add(Fields(Field("Radmin IP (bind):", bindRow, 5), Field("Порт (UDP):", _hostPort, 2),
                 Field("Название сервера:", _hostName, 4)));
@@ -5891,6 +5912,7 @@ namespace ReVIvedRadmin
 
             var form = new StackPanel();
             _setFork = MakeTextBox(_cfg.VodkaDir, 360);
+            _setFork.LostFocus += (s, e) => { _cfg.VodkaDir = (_setFork.Text ?? "").Trim(); SaveConfig(); };
             var btnBrowseFork = MakeButton(L.T("set_browse"), BgInput, 100, 36);
             btnBrowseFork.Margin = new Thickness(8, 0, 0, 0);
             btnBrowseFork.Click += (s, e) =>
@@ -5913,7 +5935,7 @@ namespace ReVIvedRadmin
             btnFindVodka.Click += (s, e) =>
             {
                 string f = AutoDetectVodka();
-                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "VODKA: " + f; }
+                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "VODKA: " + f; }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "vodka.exe не найдена автоматически."; }
             };
             var btnFindLarp = MakeButton(L.T("set_find_larp"), BgInput, 165, 32);
@@ -5921,7 +5943,7 @@ namespace ReVIvedRadmin
             btnFindLarp.Click += (s, e) =>
             {
                 string f = AutoDetectLarpcity();
-                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "Larpcity: " + f; }
+                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "Larpcity: " + f; }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "larp.exe не найдена автоматически."; }
             };
             forkAutoBtns.Children.Add(btnFindVodka);
@@ -5939,7 +5961,7 @@ namespace ReVIvedRadmin
                     string f = detector();
                     if (!string.IsNullOrEmpty(f))
                     {
-                        _setFork.Text = f; if(reloadVideo!=null)reloadVideo();
+                        _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo();
                         _setMsg.Foreground = AccentGreen;
                         _setMsg.Text = label + ": " + f;
                     }
@@ -5971,13 +5993,19 @@ namespace ReVIvedRadmin
             addNewForkChip("PengVIn", PengVInRadicleUrl, AutoDetectPengVIn);
 
             _setGame = MakeTextBox(_cfg.GameDir, 360);
+            _setGame.LostFocus += (s, e) => { _cfg.GameDir = (_setGame.Text ?? "").Trim(); SaveConfig(); };
             var btnBrowseGame = MakeButton(L.T("set_browse"), BgInput, 100, 36);
             btnBrowseGame.Margin = new Thickness(8, 0, 0, 0);
             btnBrowseGame.Click += (s, e) =>
             {
                 using (var dlg = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = _setGame.Text })
                 {
-                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) _setGame.Text = dlg.SelectedPath;
+                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    {
+                        _setGame.Text = dlg.SelectedPath;
+                        _cfg.GameDir = dlg.SelectedPath;
+                        SaveConfig();
+                    }
                 }
             };
             var gameRow = WithAction(_setGame, btnBrowseGame);
@@ -5995,6 +6023,7 @@ namespace ReVIvedRadmin
             };
 
             _setHub = MakeTextBox(_cfg.SocialHubHost, 260);
+            _setHub.LostFocus += (s, e) => { _cfg.SocialHubHost = (_setHub.Text ?? "").Trim(); if (_accHub != null) _accHub.Text = _cfg.SocialHubHost; SaveConfig(); };
 
             var launcherPathBox = MakeTextBox(_rootDir, 360);
             launcherPathBox.IsReadOnly = true;

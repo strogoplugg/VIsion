@@ -1061,6 +1061,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "3.0.7",
+                    Date = "2026-12-23",
+                    Source = "local",
+                    Summary = "Сохранение всех переключателей и настроек при перезапуске",
+                    Details = "Исправлен сброс World Sync, Ultrawide, Ping HUD, FPS, параметров хостинга (PvP, макс. игроков, World Sync, голосовой чат, порт/название/MOTD), всех опций ViceTwice (режим, IP, порт, огонь по своим, двери, следование машины, синхронизация мира) и автопоиска путей форков."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "3.0.6",
                     Date = "2026-12-23",
                     Source = "local",

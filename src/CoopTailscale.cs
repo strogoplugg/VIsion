@@ -854,12 +854,15 @@ namespace ReVIvedRadmin
             _vtModeBox.Items.Add("Создать комнату (Host)");
             _vtModeBox.Items.Add("Подключиться к другу (Join)");
             _vtModeBox.Items.Add("Настроить в меню игры (Off)");
-            _vtModeBox.SelectedIndex = 0;
+            _vtModeBox.SelectedIndex = Math.Max(0, Math.Min(2, _cfg.VtMode));
+            _vtModeBox.SelectionChanged += (s, e) => { if (_vtModeBox.SelectedIndex >= 0) { _cfg.VtMode = _vtModeBox.SelectedIndex; SaveConfig(); } };
 
-            string defaultIp = DetectTailscaleIp();
+            string defaultIp = !string.IsNullOrWhiteSpace(_cfg.VtAddress) ? _cfg.VtAddress : DetectTailscaleIp();
             if (string.IsNullOrEmpty(defaultIp)) defaultIp = _radminIp;
             _vtAddressBox = MakeTextBox(defaultIp, 260);
-            _vtPortBox = MakeTextBox("7777", 100);
+            _vtAddressBox.LostFocus += (s, e) => { _cfg.VtAddress = (_vtAddressBox.Text ?? "").Trim(); SaveConfig(); };
+            _vtPortBox = MakeTextBox(string.IsNullOrWhiteSpace(_cfg.VtPort) ? "7777" : _cfg.VtPort, 100);
+            _vtPortBox.LostFocus += (s, e) => { _cfg.VtPort = (_vtPortBox.Text ?? "7777").Trim(); SaveConfig(); };
 
             sesBody.Children.Add(Field("Режим ViceTwice", _vtModeBox, 1));
             sesBody.Children.Add(Fields(Field("IP-адрес хоста (Tailscale / Radmin / LAN)", _vtAddressBox, 3), Field("Порт", _vtPortBox, 1)));
@@ -870,7 +873,7 @@ namespace ReVIvedRadmin
             btnUseTs.Click += (s, e) =>
             {
                 string ip = DetectTailscaleIp();
-                if (!string.IsNullOrEmpty(ip)) { _vtAddressBox.Text = ip; if (_vtFeedback != null) { _vtFeedback.Foreground = AccentGreen; _vtFeedback.Text = "Подставлен Tailscale IP: " + ip; } }
+                if (!string.IsNullOrEmpty(ip)) { _vtAddressBox.Text = ip; _cfg.VtAddress = ip; SaveConfig(); if (_vtFeedback != null) { _vtFeedback.Foreground = AccentGreen; _vtFeedback.Text = "Подставлен Tailscale IP: " + ip; } }
                 else if (_vtFeedback != null) { _vtFeedback.Foreground = AccentCoral; _vtFeedback.Text = "Tailscale IP не найден — запустите Tailscale."; }
             };
             quickIpRow.Children.Add(btnUseTs);
@@ -881,6 +884,7 @@ namespace ReVIvedRadmin
             {
                 _radminIp = DetectRadminIp();
                 _vtAddressBox.Text = _radminIp;
+                _cfg.VtAddress = _radminIp; SaveConfig();
                 if (_vtFeedback != null) { _vtFeedback.Foreground = AccentGreen; _vtFeedback.Text = "Подставлен Radmin IP: " + _radminIp; }
             };
             quickIpRow.Children.Add(btnUseRadmin);
@@ -900,10 +904,14 @@ namespace ReVIvedRadmin
             sesBody.Children.Add(quickIpRow);
 
             var optsRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-            _vtFriendlyFire = new CheckBox { Content = "Огонь по своим", IsChecked = false, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
-            _vtDoors = new CheckBox { Content = "Синхронизация дверей", IsChecked = true, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
-            _vtCarFollow = new CheckBox { Content = "Следование машины", IsChecked = true, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
-            _vtWorldSync = new CheckBox { Content = "Синхронизация мира", IsChecked = true, Foreground = TextMain, Margin = new Thickness(0, 0, 0, 6) };
+            _vtFriendlyFire = new CheckBox { Content = "Огонь по своим", IsChecked = _cfg.VtFriendlyFire, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
+            _vtFriendlyFire.Click += (s, e) => { _cfg.VtFriendlyFire = _vtFriendlyFire.IsChecked == true; SaveConfig(); };
+            _vtDoors = new CheckBox { Content = "Синхронизация дверей", IsChecked = _cfg.VtDoors, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
+            _vtDoors.Click += (s, e) => { _cfg.VtDoors = _vtDoors.IsChecked == true; SaveConfig(); };
+            _vtCarFollow = new CheckBox { Content = "Следование машины", IsChecked = _cfg.VtCarFollow, Foreground = TextMain, Margin = new Thickness(0, 0, 18, 6) };
+            _vtCarFollow.Click += (s, e) => { _cfg.VtCarFollow = _vtCarFollow.IsChecked == true; SaveConfig(); };
+            _vtWorldSync = new CheckBox { Content = "Синхронизация мира", IsChecked = _cfg.VtWorldSync, Foreground = TextMain, Margin = new Thickness(0, 0, 0, 6) };
+            _vtWorldSync.Click += (s, e) => { _cfg.VtWorldSync = _vtWorldSync.IsChecked == true; SaveConfig(); };
             optsRow.Children.Add(_vtFriendlyFire);
             optsRow.Children.Add(_vtDoors);
             optsRow.Children.Add(_vtCarFollow);
