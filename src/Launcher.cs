@@ -637,6 +637,7 @@ namespace ReVIvedRadmin
             {
                 try { DismissTrayPanel();if(tray!=null)tray.Dispose();if(rpc!=null)rpc.Dispose();_timer.Stop(); } catch { }
                 try { if (_pingOverlay != null) _pingOverlay.Close(); } catch { }
+                DisposeMonitorServices();
                 StopServer();
                 _social.StopHub();
             };
@@ -1982,8 +1983,8 @@ namespace ReVIvedRadmin
             _tabs.SizeChanged += (s, e) => PositionTab(false);
             DockPanel.SetDock(_tabs, Dock.Top);
             rail.Children.Add(tabHost);
-            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_split"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings") };
-            string[] navKeys = { "play", "coop", "split", "host", "mods", "friends", "account", "settings" };
+            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_split"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
+            string[] navKeys = { "play", "coop", "split", "host", "mods", "friends", "account", "settings", "radar" };
             for (int i = 0; i < navTitles.Length; i++)
             {
                 int idx = i;
@@ -2083,6 +2084,7 @@ namespace ReVIvedRadmin
             _pages.Add(WrapScroll(BuildFriendsTab()));
             _pages.Add(WrapScroll(BuildAccountTab()));
             _pages.Add(WrapScroll(BuildSettingsTab()));
+            _pages.Add(WrapScroll(BuildMonitorTab()));
 
             var rightDock = new DockPanel();
             var topDock = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -2438,7 +2440,7 @@ namespace ReVIvedRadmin
                 return true;
             }
             int index=(int)key-(int)System.Windows.Input.Key.D1;
-            if (key==System.Windows.Input.Key.Tab) index=(_currentPageIndex+1)%8;
+            if (key==System.Windows.Input.Key.Tab) index=(_currentPageIndex+1)%Math.Max(1,_navButtons.Count);
             if(index<0 || index>=_navButtons.Count || !_navButtons[index].IsEnabled) return false;
             SelectPage(index);
             return true;

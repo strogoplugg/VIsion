@@ -390,6 +390,7 @@ namespace ReVIvedRadmin
             if (_vtAddressBox != null) _vtAddressBox.Effect = blur;
             if (_profNickBox != null) _profNickBox.Effect = blur;
             if (_profBioBox != null) _profBioBox.Effect = blur;
+            if (_monHostBox != null) _monHostBox.Effect = blur;
 
             // Update live ping overlay if running
             if (_pingOverlay != null)
