@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.2.1",
+                    Date = "2026-12-26",
+                    Summary = "Удалена интеграция VIsiONLINE из лаунчера",
+                    Details = "• Убраны карточки VIsiONLINE со вкладок «Играть» и «Свой сервер», а также встроенный vision-server.exe и gamemodes/freeroam.lua"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.2.0",
                     Date = "2026-12-24",
                     Summary = "Браузер серверов VIsiONLINE (vision-master /api/servers) на вкладке «Играть»",

@@ -710,7 +710,6 @@ namespace ReVIvedRadmin
                 try { if (_pingOverlay != null) _pingOverlay.Close(); } catch { }
                 DisposeMonitorServices();
                 StopServer();
-                StopVisionOnlineServer();
                 _social.StopHub();
             };
         }
@@ -3352,7 +3351,6 @@ namespace ReVIvedRadmin
             };
             columns.SizeChanged += (s,e) => { if (e.WidthChanged) relocate(); };
             relocate();
-            outer.Children.Add(BuildVIsiOnlineBrowserCard());
             UpdateChecklist();
             return outer;
         }
@@ -3767,7 +3765,6 @@ namespace ReVIvedRadmin
                 VerticalContentAlignment = VerticalAlignment.Top
             };
             outer.Children.Add(MakeCard(L.T("host_console"), _hostLog, "console"));
-            outer.Children.Add(BuildVisionOnlineServerCard());
             return outer;
         }
 
