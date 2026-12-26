@@ -1768,39 +1768,139 @@ namespace ReVIvedRadmin
                    " | GTA VI: " + (string.IsNullOrEmpty(_cfg.GameDir) ? "—" : _cfg.GameDir);
         }
 
-        internal static bool IsVodkaExe(string exePath)
+        internal static bool IsVodkaContinuedExe(string exePath)
         {
             if (string.IsNullOrWhiteSpace(exePath)) return false;
-            return exePath.EndsWith("vodka-continued.exe", StringComparison.OrdinalIgnoreCase)
-                || exePath.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(Path.GetFileName(exePath), "vodka-continued.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool IsClassicVodkaExe(string exePath)
+        {
+            if (string.IsNullOrWhiteSpace(exePath)) return false;
+            return string.Equals(Path.GetFileName(exePath), "vodka.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool IsVodkaExe(string exePath)
+        {
+            return IsVodkaContinuedExe(exePath) || IsClassicVodkaExe(exePath);
+        }
+
+        internal static string GetCoreId(string exePath)
+        {
+            if (IsVodkaContinuedExe(exePath)) return "vodka-continued";
+            if (IsClassicVodkaExe(exePath)) return "vodka";
+            if (!string.IsNullOrWhiteSpace(exePath) && Path.GetFileName(exePath).IndexOf("friendzone", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "friendzone";
+            return "other";
+        }
+
+        internal static string GetCoreDisplayName(string exePath)
+        {
+            string id = GetCoreId(exePath);
+            if (id == "vodka-continued") return "VODKA Continued";
+            if (id == "vodka") return "VODKA";
+            if (id == "friendzone") return "Friendzone";
+            return string.IsNullOrWhiteSpace(exePath) ? "—" : Path.GetFileNameWithoutExtension(exePath);
+        }
+
+        private string GetIsolatedCoreCacheDir(string forkExe)
+        {
+            string coreId = GetCoreId(forkExe);
+            string cacheDir = Path.Combine(_dataDir, "cores", coreId, "cache");
+            try { Directory.CreateDirectory(cacheDir); } catch { }
+            return cacheDir;
+        }
+
+        private bool IsVodkaConfigMatchingCore(Dictionary<string, object> vdoc, string forkExe)
+        {
+            if (vdoc == null || string.IsNullOrWhiteSpace(forkExe)) return false;
+            try
+            {
+                if (vdoc.ContainsKey("paths") && vdoc["paths"] is Dictionary<string, object>)
+                {
+                    var vp = (Dictionary<string, object>)vdoc["paths"];
+                    if (vp.ContainsKey("larpExe") && vp["larpExe"] != null)
+                    {
+                        string cfgExe = vp["larpExe"].ToString().Trim();
+                        if (!string.IsNullOrEmpty(cfgExe))
+                            return string.Equals(GetCoreId(cfgExe), GetCoreId(forkExe), StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch { }
+            return IsClassicVodkaExe(forkExe);
+        }
+
+        private void ApplyIsolatedCoreEnv(ProcessStartInfo psi, string forkExe)
+        {
+            string forkDir = Path.GetDirectoryName(forkExe) ?? _rootDir;
+            psi.EnvironmentVariables["LARP_DATA_DIR"] = Path.Combine(_cfg.AppDataDir, "data");
+            // Strictly isolate PSO/DXIL shader cache per core so vodka.exe and vodka-continued.exe never corrupt each other
+            psi.EnvironmentVariables["LARP_CACHE_DIR"] = GetIsolatedCoreCacheDir(forkExe);
+            psi.EnvironmentVariables["LARP_DLSS_PATH"] = Path.Combine(forkDir, "dlss");
+            psi.EnvironmentVariables["LARP_STREAMLINE_DIR"] = Path.Combine(forkDir, "streamline");
+            if (Directory.Exists(Path.Combine(forkDir, "fsr")))
+                psi.EnvironmentVariables["LARP_FSR_PATH"] = Path.Combine(forkDir, "fsr");
+            if (Directory.Exists(Path.Combine(forkDir, "xess")))
+                psi.EnvironmentVariables["LARP_XESS_PATH"] = Path.Combine(forkDir, "xess");
+            if (Directory.Exists(Path.Combine(forkDir, "shader-replace")))
+                psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = Path.Combine(forkDir, "shader-replace");
+            else if (psi.EnvironmentVariables.ContainsKey("LARP_SHADER_REPLACE"))
+                psi.EnvironmentVariables.Remove("LARP_SHADER_REPLACE");
+            if (File.Exists(Path.Combine(forkDir, "bindings.ini")))
+                psi.EnvironmentVariables["LARP_BINDINGS"] = Path.Combine(forkDir, "bindings.ini");
+            psi.EnvironmentVariables["LARP_MODS_DIR"] = GetActiveModsDir();
+        }
+
+        private string CheckConflictingCoreRunning(string forkExe)
+        {
+            string myId = GetCoreId(forkExe);
+            string[] checkProcs = myId == "vodka-continued" ? new[] { "vodka" }
+                                : (myId == "vodka" ? new[] { "vodka-continued" } : new string[0]);
+            foreach (string pn in checkProcs)
+            {
+                try
+                {
+                    if (Process.GetProcessesByName(pn).Length > 0)
+                        return pn + ".exe";
+                }
+                catch { }
+            }
+            return null;
         }
 
         private static string FindForkExe(string dir)
         {
             if (string.IsNullOrWhiteSpace(dir)) return "";
-            string[] names = {
-                "vodka-continued.exe", "vodka.exe", "friendzone.exe",
-            };
-            if (File.Exists(dir))
+            string trimmed = dir.Trim().Trim('"');
+            if (File.Exists(trimmed))
             {
-                string fn = Path.GetFileName(dir).ToLowerInvariant();
-                foreach (string n in names)
-                    if (fn == n) return dir;
+                string fn = Path.GetFileName(trimmed).ToLowerInvariant();
+                if (fn == "vodka-continued.exe" || fn == "vodka.exe" || fn == "friendzone.exe")
+                    return trimmed;
             }
-            if (!Directory.Exists(dir)) return "";
+            if (!Directory.Exists(trimmed)) return "";
+            string folderLow = Path.GetFileName(trimmed.TrimEnd('\\', '/')).ToLowerInvariant();
+            string[] names;
+            if (folderLow.Contains("friendzone"))
+                names = new[] { "friendzone.exe", "vodka-continued.exe", "vodka.exe" };
+            else if (folderLow.Contains("vodka") && !folderLow.Contains("continued"))
+                names = new[] { "vodka.exe", "vodka-continued.exe", "friendzone.exe" };
+            else
+                names = new[] { "vodka-continued.exe", "vodka.exe", "friendzone.exe" };
+
             foreach (string n in names)
             {
-                string p1 = Path.Combine(dir, n);
+                string p1 = Path.Combine(trimmed, n);
                 if (File.Exists(p1)) return p1;
-                string p2 = Path.Combine(dir, "bin", n);
+                string p2 = Path.Combine(trimmed, "bin", n);
                 if (File.Exists(p2)) return p2;
-                string p3 = Path.Combine(dir, "target", "release", n);
+                string p3 = Path.Combine(trimmed, "target", "release", n);
                 if (File.Exists(p3)) return p3;
             }
-            // Also check 1-level subdirectories (e.g., engines\*, release\*)
             try
             {
-                foreach (string sub in Directory.GetDirectories(dir))
+                foreach (string sub in Directory.GetDirectories(trimmed))
                 {
                     foreach (string n in names)
                     {
@@ -1877,7 +1977,7 @@ namespace ReVIvedRadmin
                         if (paths.ContainsKey("larpExe") && paths["larpExe"] != null)
                         {
                             string p = paths["larpExe"].ToString();
-                            if (File.Exists(p) && IsVodkaExe(p))
+                            if (File.Exists(p) && IsClassicVodkaExe(p))
                                 found = Path.GetDirectoryName(p);
                         }
                     }
@@ -1892,7 +1992,7 @@ namespace ReVIvedRadmin
                     Path.Combine(userProf, "Desktop", "VODKA")
                 };
                 foreach (var c in cands)
-                    if (File.Exists(Path.Combine(c, "vodka-continued.exe")) || File.Exists(Path.Combine(c, "vodka.exe"))) { found = c; break; }
+                    if (File.Exists(Path.Combine(c, "vodka.exe"))) { found = c; break; }
             }
             if (!string.IsNullOrEmpty(found))
             {
@@ -7045,19 +7145,22 @@ namespace ReVIvedRadmin
 
 
             var forkAutoBtns = new WrapPanel { Margin = new Thickness(176, 0, 0, 10) };
-            var btnFindVodkaCont = MakeButton(GT("Найти VODKA Continued", "Find VODKA Continued", "Знайти VODKA Continued"), Primary, 200, 32);
+            var btnFindVodkaCont = MakeButton(GT("Выбрать VODKA Continued", "Use VODKA Continued", "Обрати VODKA Continued"), Primary, 210, 32);
             btnFindVodkaCont.Foreground = BgSidebar;
             btnFindVodkaCont.Margin = new Thickness(0, 0, 8, 6);
+            btnFindVodkaCont.ToolTip = GT("Переключиться на ядро vodka-continued.exe с изолированным кэшем и шейдерами", "Switch to vodka-continued.exe core with isolated cache & shaders", "Перемкнутися на ядро vodka-continued.exe з ізольованим кешем");
             btnFindVodkaCont.Click += (s, e) =>
             {
                 string f = AutoDetectVodkaContinued();
                 if (!string.IsNullOrEmpty(f))
                 {
-                    _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig();
+                    string exactExe = Path.Combine(f, "vodka-continued.exe");
+                    string targetVal = File.Exists(exactExe) ? exactExe : f;
+                    _setFork.Text = targetVal; _cfg.VodkaDir = targetVal; SaveConfig();
                     if (reloadVideo != null) reloadVideo();
                     RefreshInstalledMods();
                     _setMsg.Foreground = AccentGreen;
-                    _setMsg.Text = "VODKA Continued: " + f;
+                    _setMsg.Text = "Активное ядро: VODKA Continued (кэш и шейдеры изолированы) → " + targetVal;
                 }
                 else
                 {
@@ -7065,16 +7168,36 @@ namespace ReVIvedRadmin
                     _setMsg.Text = "vodka-continued.exe не найдена автоматически.";
                 }
             };
-            var btnFindVodka = MakeButton(L.T("set_find_vodka"), BgInput, 155, 32);
+            var btnFindVodka = MakeButton(GT("Выбрать VODKA", "Use VODKA", "Обрати VODKA"), BgInput, 155, 32);
             btnFindVodka.Margin = new Thickness(0, 0, 8, 6);
+            btnFindVodka.ToolTip = GT("Переключиться на классическое ядро vodka.exe с изолированным кэшем и шейдерами", "Switch to classic vodka.exe core with isolated cache & shaders", "Перемкнутися на класичне ядро vodka.exe з ізольованим кешем");
             btnFindVodka.Click += (s, e) =>
             {
                 string f = AutoDetectVodka();
-                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "VODKA: " + f; }
+                if (!string.IsNullOrEmpty(f))
+                {
+                    string exactExe = Path.Combine(f, "vodka.exe");
+                    string targetVal = File.Exists(exactExe) ? exactExe : f;
+                    _setFork.Text = targetVal; _cfg.VodkaDir = targetVal; SaveConfig();
+                    if (reloadVideo != null) reloadVideo();
+                    RefreshInstalledMods();
+                    _setMsg.Foreground = AccentGreen;
+                    _setMsg.Text = "Активное ядро: VODKA (кэш и шейдеры изолированы) → " + targetVal;
+                }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "vodka.exe не найдена автоматически."; }
+            };
+            var activeCoreExe = FindForkExe(_cfg.VodkaDir);
+            var coreInfoBadge = new TextBlock
+            {
+                Text = GT("Ядро: ", "Core: ", "Ядро: ") + GetCoreDisplayName(activeCoreExe) + GT(" · кэш и шейдеры изолированы", " · isolated cache & shaders", " · ізольований кеш і шейдери"),
+                Foreground = AccentGreen,
+                FontSize = 11.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 4, 0, 6)
             };
             forkAutoBtns.Children.Add(btnFindVodkaCont);
             forkAutoBtns.Children.Add(btnFindVodka);
+            forkAutoBtns.Children.Add(coreInfoBadge);
 
             _setGame = MakeTextBox(_cfg.GameDir, 360);
             _setGame.LostFocus += (s, e) => { _cfg.GameDir = (_setGame.Text ?? "").Trim(); SaveConfig(); };
@@ -8952,6 +9075,13 @@ namespace ReVIvedRadmin
                 return;
             }
 
+            string conflictCore = CheckConflictingCoreRunning(forkExe);
+            if (!string.IsNullOrEmpty(conflictCore))
+            {
+                _playStatus.Foreground = AccentCoral;
+                _playStatus.Text = "Конфликт ядер: сначала закройте уже запущенный " + conflictCore + ", затем запускайте " + Path.GetFileName(forkExe) + ".";
+                return;
+            }
             EnsureForkRuntimes(forkDir);
             string modSrc = Path.Combine(_rootDir, "mods", "revived-0.1.173-lan.dll");
             string modsDir = GetActiveModsDir();
@@ -8990,21 +9120,12 @@ namespace ReVIvedRadmin
                 CreateNoWindow = true
             };
 
-            // Defaults (only used if the active fork has no launcher-config.json / settings.ini of its own)
-            psi.EnvironmentVariables["LARP_DATA_DIR"] = Path.Combine(_cfg.AppDataDir, "data");
-            psi.EnvironmentVariables["LARP_CACHE_DIR"] = Path.Combine(_cfg.AppDataDir, "cache");
-            psi.EnvironmentVariables["LARP_DLSS_PATH"] = Path.Combine(forkDir, "dlss");
-            psi.EnvironmentVariables["LARP_STREAMLINE_DIR"] = Path.Combine(forkDir, "streamline");
-            if (Directory.Exists(Path.Combine(forkDir, "fsr")))
-                psi.EnvironmentVariables["LARP_FSR_PATH"] = Path.Combine(forkDir, "fsr");
-            if (Directory.Exists(Path.Combine(forkDir, "xess")))
-                psi.EnvironmentVariables["LARP_XESS_PATH"] = Path.Combine(forkDir, "xess");
-            if (Directory.Exists(Path.Combine(forkDir, "shader-replace")))
-                psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = Path.Combine(forkDir, "shader-replace");
+            // Isolated per-core runtime environment (prevents vodka.exe vs vodka-continued.exe cache/shader/mod conflicts)
+            ApplyIsolatedCoreEnv(psi, forkExe);
             psi.EnvironmentVariables["LARP_PROMPTS"] = "auto";
             psi.EnvironmentVariables["LARP_DS_TRIGGERS"] = "1";
 
-            // Apply all user settings saved in VODKA's launcher-config.json (MFG Frame Gen, RT, DLSS, tearing, vsync, DualSense, paths, etc.)
+            // Apply launch settings from app.skuza.vodka/launcher-config.json ONLY if it belongs to the SAME core (never cross-contaminate VODKA and VODKA Continued!)
             bool appliedVodkaCfg = false;
             if (isVodka)
             {
@@ -9014,7 +9135,7 @@ namespace ReVIvedRadmin
                     if (File.Exists(vodkaCfgPath))
                     {
                         var vdoc = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(vodkaCfgPath, Encoding.UTF8));
-                        if (vdoc != null)
+                        if (vdoc != null && IsVodkaConfigMatchingCore(vdoc, forkExe))
                         {
                             appliedVodkaCfg = true;
                             if (vdoc.ContainsKey("paths") && vdoc["paths"] is Dictionary<string, object>)
@@ -9022,10 +9143,9 @@ namespace ReVIvedRadmin
                                 var vp = (Dictionary<string, object>)vdoc["paths"];
                                 Func<string, string> gp = k => vp.ContainsKey(k) && vp[k] != null ? vp[k].ToString().Trim() : "";
                                 if (!string.IsNullOrEmpty(gp("dataDir"))) psi.EnvironmentVariables["LARP_DATA_DIR"] = gp("dataDir");
-                                if (!string.IsNullOrEmpty(gp("cacheDir"))) psi.EnvironmentVariables["LARP_CACHE_DIR"] = gp("cacheDir");
-                                if (!string.IsNullOrEmpty(gp("bindings"))) psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
-                                if (!string.IsNullOrEmpty(gp("shaderReplace"))) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = gp("shaderReplace");
-                                if (!string.IsNullOrEmpty(_cfg.CustomModsDir) && Directory.Exists(_cfg.CustomModsDir)) psi.EnvironmentVariables["LARP_MODS_DIR"] = _cfg.CustomModsDir.Trim(); else if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
+                                // Keep LARP_CACHE_DIR, LARP_SHADER_REPLACE, and LARP_MODS_DIR strictly isolated to the selected core!
+                                if (!string.IsNullOrEmpty(gp("bindings")) && !File.Exists(Path.Combine(forkDir, "bindings.ini")))
+                                    psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
                             }
                             if (vdoc.ContainsKey("launch") && vdoc["launch"] is Dictionary<string, object>)
                             {

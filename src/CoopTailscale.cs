@@ -656,17 +656,18 @@ namespace ReVIvedRadmin
                 CreateNoWindow = true
             };
 
+            string conflictCore = CheckConflictingCoreRunning(forkExe);
+            if (!string.IsNullOrEmpty(conflictCore))
+            {
+                if (_vtFeedback != null)
+                {
+                    _vtFeedback.Foreground = AccentCoral;
+                    _vtFeedback.Text = "Конфликт ядер: сначала закройте запущенный " + conflictCore + ", затем запускайте " + Path.GetFileName(forkExe) + ".";
+                }
+                return;
+            }
             EnsureForkRuntimes(forkDir);
-            psi.EnvironmentVariables["LARP_DATA_DIR"] = Path.Combine(_cfg.AppDataDir, "data");
-            psi.EnvironmentVariables["LARP_CACHE_DIR"] = Path.Combine(_cfg.AppDataDir, "cache");
-            psi.EnvironmentVariables["LARP_DLSS_PATH"] = Path.Combine(forkDir, "dlss");
-            psi.EnvironmentVariables["LARP_STREAMLINE_DIR"] = Path.Combine(forkDir, "streamline");
-            if (Directory.Exists(Path.Combine(forkDir, "fsr")))
-                psi.EnvironmentVariables["LARP_FSR_PATH"] = Path.Combine(forkDir, "fsr");
-            if (Directory.Exists(Path.Combine(forkDir, "xess")))
-                psi.EnvironmentVariables["LARP_XESS_PATH"] = Path.Combine(forkDir, "xess");
-            if (Directory.Exists(Path.Combine(forkDir, "shader-replace")))
-                psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = Path.Combine(forkDir, "shader-replace");
+            ApplyIsolatedCoreEnv(psi, forkExe);
             psi.EnvironmentVariables["LARP_PROMPTS"] = "auto";
             psi.EnvironmentVariables["LARP_DS_TRIGGERS"] = "1";
 
@@ -678,17 +679,15 @@ namespace ReVIvedRadmin
                     if (File.Exists(vodkaCfgPath))
                     {
                         var vdoc = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(vodkaCfgPath, Encoding.UTF8));
-                        if (vdoc != null)
+                        if (vdoc != null && IsVodkaConfigMatchingCore(vdoc, forkExe))
                         {
                             if (vdoc.ContainsKey("paths") && vdoc["paths"] is Dictionary<string, object>)
                             {
                                 var vp = (Dictionary<string, object>)vdoc["paths"];
                                 Func<string, string> gp = k => vp.ContainsKey(k) && vp[k] != null ? vp[k].ToString().Trim() : "";
                                 if (!string.IsNullOrEmpty(gp("dataDir"))) psi.EnvironmentVariables["LARP_DATA_DIR"] = gp("dataDir");
-                                if (!string.IsNullOrEmpty(gp("cacheDir"))) psi.EnvironmentVariables["LARP_CACHE_DIR"] = gp("cacheDir");
-                                if (!string.IsNullOrEmpty(gp("bindings"))) psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
-                                if (!string.IsNullOrEmpty(gp("shaderReplace"))) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = gp("shaderReplace");
-                                if (!string.IsNullOrEmpty(_cfg.CustomModsDir) && Directory.Exists(_cfg.CustomModsDir)) psi.EnvironmentVariables["LARP_MODS_DIR"] = _cfg.CustomModsDir.Trim(); else if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
+                                if (!string.IsNullOrEmpty(gp("bindings")) && !File.Exists(Path.Combine(forkDir, "bindings.ini")))
+                                    psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
                             }
                             if (vdoc.ContainsKey("launch") && vdoc["launch"] is Dictionary<string, object>)
                             {

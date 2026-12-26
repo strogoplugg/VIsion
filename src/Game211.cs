@@ -105,10 +105,28 @@ namespace ReVIvedRadmin
         string ForkRoot() { var exe = FindForkExe(_cfg.VodkaDir); return String.IsNullOrEmpty(exe) ? _cfg.VodkaDir ?? "" : Path.GetDirectoryName(exe); }
         string ForkKind()
         {
-            var n = ((FindForkExe(_cfg.VodkaDir) ?? "") + " " + _cfg.VodkaDir).ToLowerInvariant();
-            return n.Contains("friendzone") ? "Friendzone" : "VODKA";
+            var exe = FindForkExe(_cfg.VodkaDir);
+            if (IsVodkaContinuedExe(exe)) return "VODKA Continued";
+            if (IsClassicVodkaExe(exe)) return "VODKA";
+            var n = ((exe ?? "") + " " + _cfg.VodkaDir).ToLowerInvariant();
+            if (n.Contains("friendzone")) return "Friendzone";
+            if (n.Contains("continued")) return "VODKA Continued";
+            return "VODKA";
         }
-            string JsonPath() { return ForkKind() == "VODKA" ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"app.skuza.vodka\launcher-config.json") : ""; }
+        string JsonPath()
+        {
+            string kind = ForkKind();
+            if (kind != "VODKA" && kind != "VODKA Continued") return "";
+            string p = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"app.skuza.vodka\launcher-config.json");
+            if (!File.Exists(p)) return "";
+            try
+            {
+                var doc = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(p));
+                if (!IsVodkaConfigMatchingCore(doc, FindForkExe(_cfg.VodkaDir))) return "";
+            }
+            catch { }
+            return p;
+        }
         Obj ForkJson() { try { if (File.Exists(JsonPath())) return new JavaScriptSerializer().Deserialize<Obj>(File.ReadAllText(JsonPath())) ?? new Obj(); } catch { } return new Obj(); }
         string ActiveData()
         {

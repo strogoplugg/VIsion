@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.5",
+                    Date = "2026-12-27",
+                    Summary = "Полная изоляция ядер VODKA Continued и VODKA без конфликтов EXE/кэша/шейдеров",
+                    Details = "• Кэш шейдеров (LARP_CACHE_DIR), shader-replace, DLSS/Streamline и моды теперь строго изолированы отдельно для vodka-continued.exe и vodka.exe\n• Конфиг app.skuza.vodka\\launcher-config.json применяется только если его larpExe совпадает с выбранным ядром — настройки одного форка больше не ломают другой\n• Кнопки «Выбрать VODKA Continued» и «Выбрать VODKA» привязываются к точному .exe; перед запуском проверяется, не запущено ли конфликтующее ядро"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.4",
                     Date = "2026-12-27",
                     Summary = "Заставка проигрывается даже при отключённых анимациях Windows",
