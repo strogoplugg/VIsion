@@ -62,12 +62,13 @@ namespace ReVIvedRadmin
             return w;
         }
         void PopupPanel(UIElement body, string title) { Dialog211(body, title).ShowDialog(); }
-        static string[] Themes = { "Новогодняя", "Vice Sunset", "Ocean Neon", "Emerald Keys", "Midnight Vice", "Crimson Heat" };
-        readonly string[] originalColors = "0E1020 131629 191D34 282E4A 303552 65EAD5 FF838F 63E9CB FFC787 233F48".Split(' ');
+        static string[] Themes = { "ZexM Obsidian", "Новогодняя", "Vice Sunset", "Ocean Neon", "Emerald Keys", "Midnight Vice", "Crimson Heat" };
+        readonly string[] originalColors = "080A0F 0E1118 141925 1C2333 2E3A52 FF4769 FF6B81 3BE8B0 FFC857 2A1622".Split(' ');
         string[] palette;
         void Palette()
         {
             string[] colors ={
+   "080A0F 0E1118 141925 1C2333 2E3A52 FF4769 FF6B81 3BE8B0 FFC857 2A1622",
    "061911 0C281D 123728 1D4836 42745A FF6171 FF8D80 64EDAB FFDB88 732536",
    "0E1020 131629 191D34 282E4A 303552 65EAD5 FF838F 63E9CB FFC787 233F48",
    "061425 081D32 0C2742 143856 235174 59D6FF FF899A 6BFFDB FCE394 114964",

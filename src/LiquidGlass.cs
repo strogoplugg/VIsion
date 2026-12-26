@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -716,14 +716,14 @@ namespace ReVIvedRadmin
         </Style.Triggers>
     </Style>
 
-    <!-- LIQUID GLASS TEXTBOX (frosted glass bevel + specular edge + emerald focus) -->
+    <!-- LIQUID GLASS TEXTBOX (frosted obsidian glass bevel + specular edge + accent focus) -->
     <Style TargetType='TextBox'>
-        <Setter Property='Background' Value='#660E271D'/>
+        <Setter Property='Background' Value='#66101520'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
-        <Setter Property='BorderBrush' Value='#58A9DFC4'/>
+        <Setter Property='BorderBrush' Value='#589EB2D4'/>
         <Setter Property='BorderThickness' Value='1'/>
-        <Setter Property='CaretBrush' Value='#64EDAB'/>
-        <Setter Property='SelectionBrush' Value='#64EDAB'/>
+        <Setter Property='CaretBrush' Value='#FF4769'/>
+        <Setter Property='SelectionBrush' Value='#FF4769'/>
         <Setter Property='Padding' Value='12,6'/>
         <Setter Property='Template'>
             <Setter.Value>
@@ -748,11 +748,11 @@ namespace ReVIvedRadmin
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property='IsMouseOver' Value='True'>
-                            <Setter TargetName='bd' Property='BorderBrush' Value='#88B4F2D4'/>
+                            <Setter TargetName='bd' Property='BorderBrush' Value='#88C4D8F4'/>
                         </Trigger>
                         <Trigger Property='IsKeyboardFocused' Value='True'>
-                            <Setter TargetName='bd' Property='BorderBrush' Value='#FF64EDAB'/>
-                            <Setter TargetName='bd' Property='Background' Value='#84113325'/>
+                            <Setter TargetName='bd' Property='BorderBrush' Value='#FFFF4769'/>
+                            <Setter TargetName='bd' Property='Background' Value='#84182032'/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -762,11 +762,11 @@ namespace ReVIvedRadmin
 
     <!-- LIQUID GLASS PASSWORDBOX -->
     <Style TargetType='PasswordBox'>
-        <Setter Property='Background' Value='#660E271D'/>
+        <Setter Property='Background' Value='#66101520'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
-        <Setter Property='BorderBrush' Value='#58A9DFC4'/>
+        <Setter Property='BorderBrush' Value='#589EB2D4'/>
         <Setter Property='BorderThickness' Value='1'/>
-        <Setter Property='CaretBrush' Value='#64EDAB'/>
+        <Setter Property='CaretBrush' Value='#FF4769'/>
         <Setter Property='Padding' Value='12,6'/>
         <Setter Property='Template'>
             <Setter.Value>
@@ -791,11 +791,11 @@ namespace ReVIvedRadmin
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property='IsMouseOver' Value='True'>
-                            <Setter TargetName='bd' Property='BorderBrush' Value='#88B4F2D4'/>
+                            <Setter TargetName='bd' Property='BorderBrush' Value='#88C4D8F4'/>
                         </Trigger>
                         <Trigger Property='IsKeyboardFocused' Value='True'>
-                            <Setter TargetName='bd' Property='BorderBrush' Value='#FF64EDAB'/>
-                            <Setter TargetName='bd' Property='Background' Value='#84113325'/>
+                            <Setter TargetName='bd' Property='BorderBrush' Value='#FFFF4769'/>
+                            <Setter TargetName='bd' Property='Background' Value='#84182032'/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

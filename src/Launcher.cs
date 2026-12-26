@@ -87,7 +87,7 @@ namespace ReVIvedRadmin
         public string LastSessionNetworkType { get; set; }
         public LauncherConfig()
         {
-            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Новогодняя";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
+            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="ZexM Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
             VtMode = 0; VtAddress = ""; VtPort = "7777"; VtFriendlyFire = false; VtDoors = true; VtCarFollow = true; VtWorldSync = true;
             StreamerMode = false; LowEffectsMode = false; ProfileVisibility = "local"; ExternalImageUploadConsent = false;
             LastSessionName = ""; LastSessionHost = ""; LastSessionPort = 7777; LastSessionUtc = ""; LastSessionParticipants = new List<string>(); LastSessionNetworkType = "";
@@ -2083,126 +2083,160 @@ namespace ReVIvedRadmin
             _navButtons.Clear();
             _friendsNavLabel = null;
             _coverLayers.Clear();
-            var rail = new DockPanel { Background = BgSidebar, LastChildFill = true };
-            DockPanel.SetDock(rail, Dock.Top);
-            rootDock.Children.Add(rail);
-            _tabs = new Grid { Margin = new Thickness(16, 10, 16, 9), VerticalAlignment = VerticalAlignment.Top };
-            _tabSqueeze = new ScaleTransform();
-            _tabPosition = new TranslateTransform();
-            var tabHost=new Grid{Margin=_tabs.Margin,Height=46};
-            _tabs.Margin=new Thickness(0);
-            _tabs.Background=BgSidebar;
-            tabHost.Children.Add(_tabs);
-            AttachDrop(tabHost);
-            _tabs.SizeChanged += (s, e) => PositionTab(false);
-            DockPanel.SetDock(_tabs, Dock.Top);
-            rail.Children.Add(tabHost);
-            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
-            string[] navKeys = { "play", "coop", "host", "mods", "friends", "account", "settings", "radar" };
-            for (int i = 0; i < navTitles.Length; i++)
+
+            // ---- ZEXM-STYLE LEFT DASHBOARD SIDEBAR (Profile, Quick Play, Network, Streamer, Updates) ----
+            var sideDock = new DockPanel { LastChildFill = true };
+            var leftSidebar = new Border
             {
-                int idx = i;
-                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i==1 ? 1.38 : i==2 ? 1.22 : i==3 ? 0.82 : 1, GridUnitType.Star) });
-                var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                var iconWrap = new Border
-                {
-                    Width = 20,
-                    Height = 20,
-                    Margin = new Thickness(0, 0, 8, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Child = MakeVectorIcon(navKeys[i], 20)
-                };
-                row.Children.Add(iconWrap);
-                var lbl = new TextBlock { Text = navTitles[i], VerticalAlignment = VerticalAlignment.Center, FontSize = 14 };
-                if (navKeys[i] == "friends") _friendsNavLabel = lbl;
-                row.Children.Add(lbl);
-                var btn = new Button
-                {
-                    Tag="GlassNav", BorderThickness=new Thickness(0), FocusVisualStyle=null, Content = row, Height = 40, Margin = new Thickness(3,2,3,4), ToolTip = navTitles[i]+"    Ctrl+"+(i+1), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Center,
-                    Foreground = TextSub, FontSize = 14, Padding = new Thickness(9, 0, 9, 0)
-                };
-                btn.MouseEnter+=(s,e)=>btn.Foreground=TextMain;
-                btn.MouseLeave+=(s,e)=>btn.Foreground=idx==_currentPageIndex?TextMain:TextSub;
-                btn.Click += (s, e) => { if(idx!=_currentPageIndex) SelectPage(idx); };
-                _navButtons.Add(btn);
-                Grid.SetColumn(btn, i);
-                _tabs.Children.Add(btn);
-            }
+                Width = 236,
+                Background = BgSidebar,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                Padding = new Thickness(14, 14, 14, 14),
+                Child = sideDock
+            };
+            DockPanel.SetDock(leftSidebar, Dock.Left);
+            rootDock.Children.Add(leftSidebar);
 
-            // Fixed multiplayer and update controls stay accessible while scrolling.
-            var bottom = new DockPanel { LastChildFill = true };
-            var footer = new Border { Child = bottom, Background = BgSidebar, BorderBrush = BorderCol,
-                BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(22, 8, 22, 8) };
-            DockPanel.SetDock(footer, Dock.Bottom);
-            rootDock.Children.Add(footer);
-
-            var ipStack = new StackPanel { MaxWidth = 102, VerticalAlignment = VerticalAlignment.Center };
-            _sideIp = new TextBlock { Text = _radminIp, FontSize = 12.5, FontFamily = RoundFont,
-                Foreground = TextMain, FontWeight = FontWeights.Normal };
-            _sideHub = new TextBlock { Text = _social.HubStatusText, FontSize = 10.5, Foreground = AccentGreen,
-                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 104, HorizontalAlignment = HorizontalAlignment.Left };
-            ipStack.Children.Add(new Viewbox { Child = _sideIp, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left });
-            ipStack.Children.Add(_sideHub);
-            var ipRow = new StackPanel { Orientation = Orientation.Horizontal };
-            ipRow.Children.Add(new Border { Child = MakeVectorIcon("radar", 18, AccentGreen), Margin = new Thickness(0, 0, 6, 0) });
-            ipRow.Children.Add(ipStack);
-            ipRow.Children.Add(new Border { Child = MakeVectorIcon("copy", 14, TextMuted), Margin = new Thickness(4, 0, 0, 0) });
-            var ipCard = new Border { Child = ipRow, Height = 38, Padding = new Thickness(8, 0, 8, 0),
-                Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand,
-                CornerRadius = new CornerRadius(6) };
-            ipCard.ToolTip = "ЛКМ — скопировать IP  ·  ПКМ — переключить Radmin / Tailscale";
-            ipCard.MouseEnter += (s, e) => ipCard.Background = NavActiveBg;
-            ipCard.MouseLeave += (s, e) => ipCard.Background = Brushes.Transparent;
-            ipCard.MouseLeftButtonUp += (s, e) => { try { string copyIp = !string.IsNullOrEmpty(_activeSidebarIp) ? _activeSidebarIp : _radminIp; Clipboard.SetText(copyIp); _sideHub.Text = "IP скопирован!"; } catch { } };
-            ipCard.MouseRightButtonUp += (s, e) => ToggleSidebarVpnMode();
-            UpdateSidebarVpnStatus();
-
+            // Sidebar Top: Profile Card + Active Fork + Quick Play CTA + Network Card
+            var sideTop = new StackPanel();
+            DockPanel.SetDock(sideTop, Dock.Top);
 
             var uRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var avatar = new Grid { Width = 36, Height = 36, Margin = new Thickness(0, 0, 10, 0) };
-            _sideAvatarHost = new Border { Width = 36, Height = 36 };
+            var avatar = new Grid { Width = 40, Height = 40, Margin = new Thickness(0, 0, 10, 0) };
+            _sideAvatarHost = new Border { Width = 40, Height = 40 };
             avatar.Children.Add(_sideAvatarHost);
-            _sideDot = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), BorderBrush = BgSidebar, BorderThickness = new Thickness(2),
+            _sideDot = new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(5.5), BorderBrush = BgSidebar, BorderThickness = new Thickness(2),
                 VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right, Background = TextMuted };
             avatar.Children.Add(_sideDot);
             UpdateSideAvatar();
             uRow.Children.Add(avatar);
-            var uText = new StackPanel { MaxWidth = 108, VerticalAlignment = VerticalAlignment.Center };
-            _sideUser = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Text = L.T("not_logged_in"), FontSize = 13, FontWeight = FontWeights.Normal, Foreground = TextMain };
-            _sideUserSub = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Text = L.T("click_to_login"), FontSize = 10.5, Foreground = TextSub };
+            var uText = new StackPanel { MaxWidth = 142, VerticalAlignment = VerticalAlignment.Center };
+            _sideUser = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Text = L.T("not_logged_in"), FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = TextMain };
+            _sideUserSub = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Text = L.T("click_to_login"), FontSize = 11, Foreground = TextSub };
             uText.Children.Add(_sideUser);
             uText.Children.Add(_sideUserSub);
             uRow.Children.Add(uText);
             _sideUser.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _sideUser });
             _sideUserSub.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _sideUserSub });
-            _sideHub.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _sideHub });
-            var userCard = new Border { Child = uRow, Padding = new Thickness(6, 0, 0, 0), Background = Brushes.Transparent,
-                CornerRadius = new CornerRadius(6), Cursor = System.Windows.Input.Cursors.Hand };
+            var userCard = new Border
+            {
+                Child = uRow,
+                Padding = new Thickness(10, 9, 10, 9),
+                Background = BgCard,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(0, 0, 0, 12),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
             userCard.MouseEnter += (s, e) => userCard.Background = NavActiveBg;
-            userCard.MouseLeave += (s, e) => userCard.Background = Brushes.Transparent;
+            userCard.MouseLeave += (s, e) => userCard.Background = BgCard;
             userCard.MouseLeftButtonUp += (s, e) => SelectPage(5);
-            var profile = new StackPanel { Orientation=Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 0) };
-            profile.Children.Add(ipCard);
-            profile.Children.Add(new Border { Background = BorderCol, Width = 1, Margin = new Thickness(14, 6, 14, 6) });
-            profile.Children.Add(userCard);
-            DockPanel.SetDock(profile, Dock.Left);
-            bottom.Children.Add(profile);
+            sideTop.Children.Add(userCard);
 
-            // ---- MAIN CONTENT (TOP UPDATE BAR + PAGE HOST) ----
-            _pages.Clear();
-            _pages.Add(WrapScroll(BuildPlayTab()));
-            _pages.Add(WrapScroll(BuildCoopTwoTab()));
-            _pages.Add(WrapScroll(BuildHostTab()));
-            _pages.Add(WrapScroll(BuildModsTab()));
-            _pages.Add(WrapScroll(BuildFriendsTab()));
-            _pages.Add(WrapScroll(BuildAccountTab()));
-            _pages.Add(WrapScroll(BuildSettingsTab()));
-            _pages.Add(WrapScroll(BuildMonitorTab()));
+            // Quick Play CTA + Active Fork badge (always 1 click away from ANY tab)
+            string activeForkName = (!string.IsNullOrEmpty(FindForkExe(_cfg.VodkaDir)) && FindForkExe(_cfg.VodkaDir).EndsWith("vodka-continued.exe", StringComparison.OrdinalIgnoreCase))
+                ? "VODKA Continued"
+                : ForkKind();
+            var quickPlayCard = new Border
+            {
+                Background = BgCard,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(12, 10, 12, 12),
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            var qpStack = new StackPanel();
+            qpStack.Children.Add(new TextBlock
+            {
+                Text = GT("АКТИВНЫЙ ФОРК", "ACTIVE RUNTIME", "АКТИВНИЙ ФОРК"),
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = TextMuted,
+                Margin = new Thickness(0, 0, 0, 3)
+            });
+            qpStack.Children.Add(new TextBlock
+            {
+                Text = activeForkName,
+                FontSize = 13.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = AccentGreen,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+            var btnQuickPlay = MakeButton(GT("▶  Быстрый запуск", "▶  Quick Launch", "▶  Швидкий запуск"), Primary, 182, 38);
+            btnQuickPlay.Foreground = BgSidebar;
+            btnQuickPlay.Click += (s, e) => { SelectPage(0); LaunchGame(_joinIp != null ? _joinIp.Text.Trim() : _cfg.LastJoinHost, _joinPort != null ? _joinPort.Text.Trim() : _cfg.LastJoinPort.ToString(), _joinPass != null ? _joinPass.Password : ""); };
+            qpStack.Children.Add(btnQuickPlay);
+            quickPlayCard.Child = qpStack;
+            sideTop.Children.Add(quickPlayCard);
 
-            var rightDock = new DockPanel();
-            var topDock = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-            _btnUpdateCancel = MakeButton(L.T("upd_cancel"), AccentCoral, 98, 32);
-            _btnUpdateCancel.Margin = new Thickness(6, 0, 0, 0);
+            // Network / VPN Status Card
+            var ipStack = new StackPanel { MaxWidth = 132, VerticalAlignment = VerticalAlignment.Center };
+            _sideIp = new TextBlock { Text = _radminIp, FontSize = 12.5, FontFamily = RoundFont,
+                Foreground = TextMain, FontWeight = FontWeights.SemiBold };
+            _sideHub = new TextBlock { Text = _social.HubStatusText, FontSize = 10.5, Foreground = AccentGreen,
+                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 132, HorizontalAlignment = HorizontalAlignment.Left };
+            ipStack.Children.Add(new Viewbox { Child = _sideIp, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left });
+            ipStack.Children.Add(_sideHub);
+            _sideHub.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _sideHub });
+            var ipRow = new DockPanel { LastChildFill = true };
+            var ipRadar = new Border { Child = MakeVectorIcon("radar", 18, AccentGreen), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var ipCopy = new Border { Child = MakeVectorIcon("copy", 14, TextMuted), Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(ipRadar, Dock.Left);
+            DockPanel.SetDock(ipCopy, Dock.Right);
+            ipRow.Children.Add(ipRadar);
+            ipRow.Children.Add(ipCopy);
+            ipRow.Children.Add(ipStack);
+            var ipCard = new Border
+            {
+                Child = ipRow,
+                Padding = new Thickness(10, 9, 10, 9),
+                Background = BgCard,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(0, 0, 0, 10),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            ipCard.ToolTip = "ЛКМ — скопировать IP  ·  ПКМ — переключить Radmin / Tailscale";
+            ipCard.MouseEnter += (s, e) => ipCard.Background = NavActiveBg;
+            ipCard.MouseLeave += (s, e) => ipCard.Background = BgCard;
+            ipCard.MouseLeftButtonUp += (s, e) => { try { string copyIp = !string.IsNullOrEmpty(_activeSidebarIp) ? _activeSidebarIp : _radminIp; Clipboard.SetText(copyIp); _sideHub.Text = "IP скопирован!"; } catch { } };
+            ipCard.MouseRightButtonUp += (s, e) => ToggleSidebarVpnMode();
+            UpdateSidebarVpnStatus();
+            sideTop.Children.Add(ipCard);
+            sideDock.Children.Add(sideTop);
+
+            // Sidebar Bottom: Streamer Mode + Check Updates + Cancel + Status
+            var sideBottom = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            DockPanel.SetDock(sideBottom, Dock.Bottom);
+
+            _updStatusText = new TextBlock
+            {
+                Text = L.T("upd_status_idle"),
+                TextWrapping = TextWrapping.Wrap,
+                MaxHeight = 44,
+                FontSize = 11.5,
+                Foreground = TextSub,
+                Margin = new Thickness(2, 0, 2, 8),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            _updStatusText.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _updStatusText });
+            sideBottom.Children.Add(_updStatusText);
+
+            _btnUpdate = MakeButton(L.T("upd_check"), BgInput, 206, 34);
+            _btnUpdate.Margin = new Thickness(0, 0, 0, 6);
+            _btnUpdate.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_availUpdateUrl)) DownloadAndInstallUpdate();
+                else CheckForUpdates(true);
+            };
+            sideBottom.Children.Add(_btnUpdate);
+
+            _btnUpdateCancel = MakeButton(L.T("upd_cancel"), AccentCoral, 206, 32);
+            _btnUpdateCancel.Margin = new Thickness(0, 0, 0, 6);
             _btnUpdateCancel.Visibility = Visibility.Collapsed;
             _btnUpdateCancel.Click += (s, e) =>
             {
@@ -2214,37 +2248,80 @@ namespace ReVIvedRadmin
                     _updStatusText.Text = "Отмена обновления...";
                 }
             };
-            DockPanel.SetDock(_btnUpdateCancel, Dock.Right);
-            topDock.Children.Add(_btnUpdateCancel);
+            sideBottom.Children.Add(_btnUpdateCancel);
 
-            _btnUpdate = MakeButton(L.T("upd_check"), BgInput, 200, 32);
-            _btnUpdate.Click += (s, e) =>
-            {
-                if (!string.IsNullOrEmpty(_availUpdateUrl)) DownloadAndInstallUpdate();
-                else CheckForUpdates(true);
-            };
-            DockPanel.SetDock(_btnUpdate, Dock.Right);
-            topDock.Children.Add(_btnUpdate);
-
-            _btnStreamerFooter = MakeButton(_cfg.StreamerMode ? L.T("streamer_on") : L.T("streamer_off"), _cfg.StreamerMode ? AccentCoral : BgInput, 128, 32);
-            _btnStreamerFooter.Margin = new Thickness(0, 0, 8, 0);
+            _btnStreamerFooter = MakeButton(_cfg.StreamerMode ? L.T("streamer_on") : L.T("streamer_off"), _cfg.StreamerMode ? AccentCoral : BgInput, 206, 34);
             _btnStreamerFooter.ToolTip = GT("Скрыть IP, ник и пути к файлам", "Hide IP, username and file paths", "Приховати IP, нік і шляхи до файлів");
             _btnStreamerFooter.Click += (s, e) => SetStreamerMode(!_cfg.StreamerMode);
-            DockPanel.SetDock(_btnStreamerFooter, Dock.Right);
-            topDock.Children.Add(_btnStreamerFooter);
+            sideBottom.Children.Add(_btnStreamerFooter);
+            sideDock.Children.Add(sideBottom);
+            sideDock.Children.Add(new Border()); // Spacer
 
-            _updStatusText = new TextBlock
+            // ---- FLOATING LIQUID GLASS v5 TOP PILL NAVIGATION DOCK ----
+            var railOuter = new Border
             {
-                Text = L.T("upd_status_idle"), TextWrapping = TextWrapping.Wrap, MaxHeight = 40,
-                FontSize = 12,
-                Foreground = TextSub,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis
+                Background = BgCard,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(24),
+                Margin = new Thickness(18, 10, 18, 6),
+                Padding = new Thickness(6, 2, 6, 2)
             };
-            _updStatusText.Margin = new Thickness(4, 0, 12, 0);
-            _updStatusText.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = _updStatusText });
-            topDock.Children.Add(_updStatusText);
-            bottom.Children.Add(topDock);
+            DockPanel.SetDock(railOuter, Dock.Top);
+            rootDock.Children.Add(railOuter);
+            _tabs = new Grid { Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
+            _tabSqueeze = new ScaleTransform();
+            _tabPosition = new TranslateTransform();
+            var tabHost = new Grid { Height = 44 };
+            _tabs.Background = Brushes.Transparent;
+            tabHost.Children.Add(_tabs);
+            AttachDrop(tabHost);
+            _tabs.SizeChanged += (s, e) => PositionTab(false);
+            railOuter.Child = tabHost;
+            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
+            string[] navKeys = { "play", "coop", "host", "mods", "friends", "account", "settings", "radar" };
+            for (int i = 0; i < navTitles.Length; i++)
+            {
+                int idx = i;
+                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i==1 ? 1.32 : i==2 ? 1.18 : i==3 ? 0.84 : 1, GridUnitType.Star) });
+                var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                var iconWrap = new Border
+                {
+                    Width = 18,
+                    Height = 18,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = MakeVectorIcon(navKeys[i], 18)
+                };
+                row.Children.Add(iconWrap);
+                var lbl = new TextBlock { Text = navTitles[i], VerticalAlignment = VerticalAlignment.Center, FontSize = 13.2 };
+                if (navKeys[i] == "friends") _friendsNavLabel = lbl;
+                row.Children.Add(lbl);
+                var btn = new Button
+                {
+                    Tag="GlassNav", BorderThickness=new Thickness(0), FocusVisualStyle=null, Content = row, Height = 38, Margin = new Thickness(2,2,2,2), ToolTip = navTitles[i]+"    Ctrl+"+(i+1), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Center,
+                    Foreground = TextSub, FontSize = 13.2, Padding = new Thickness(6, 0, 6, 0)
+                };
+                btn.MouseEnter+=(s,e)=>btn.Foreground=TextMain;
+                btn.MouseLeave+=(s,e)=>btn.Foreground=idx==_currentPageIndex?TextMain:TextSub;
+                btn.Click += (s, e) => { if(idx!=_currentPageIndex) SelectPage(idx); };
+                _navButtons.Add(btn);
+                Grid.SetColumn(btn, i);
+                _tabs.Children.Add(btn);
+            }
+
+            // ---- MAIN CONTENT (PAGE HOST) ----
+            _pages.Clear();
+            _pages.Add(WrapScroll(BuildPlayTab()));
+            _pages.Add(WrapScroll(BuildCoopTwoTab()));
+            _pages.Add(WrapScroll(BuildHostTab()));
+            _pages.Add(WrapScroll(BuildModsTab()));
+            _pages.Add(WrapScroll(BuildFriendsTab()));
+            _pages.Add(WrapScroll(BuildAccountTab()));
+            _pages.Add(WrapScroll(BuildSettingsTab()));
+            _pages.Add(WrapScroll(BuildMonitorTab()));
+
+            var rightDock = new DockPanel();
 
             // Live Game Invite Banner (appears on ANY tab when a friend invites you to their running host)
             _inviteBanner = new Border
@@ -2747,8 +2824,23 @@ namespace ReVIvedRadmin
             if (!string.IsNullOrEmpty(title))
             {
                 var headRow = new DockPanel { Margin = new Thickness(0, 0, 0, 16) };
-                headRow.Children.Add(new Border { Child = MakeVectorIcon(iconKey, 18, Primary),
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+                var badgeBg = new SolidColorBrush(Color.FromArgb(34, Ink(Primary).R, Ink(Primary).G, Ink(Primary).B));
+                badgeBg.Freeze();
+                var badgeBorder = new SolidColorBrush(Color.FromArgb(90, Ink(Primary).R, Ink(Primary).G, Ink(Primary).B));
+                badgeBorder.Freeze();
+                var iconBadge = new Border
+                {
+                    Width = 32,
+                    Height = 32,
+                    CornerRadius = new CornerRadius(10),
+                    Background = badgeBg,
+                    BorderBrush = badgeBorder,
+                    BorderThickness = new Thickness(1),
+                    Margin = new Thickness(0, 0, 10, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = MakeVectorIcon(iconKey, 16, Primary)
+                };
+                headRow.Children.Add(iconBadge);
                 headRow.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold,
                     TextWrapping = TextWrapping.Wrap, Foreground = TextMain, VerticalAlignment = VerticalAlignment.Center });
                 stack.Children.Add(headRow);

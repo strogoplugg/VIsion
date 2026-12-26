@@ -380,7 +380,7 @@ namespace ReVIvedRadmin
                     Height = 44,
                     VerticalAlignment = VerticalAlignment.Bottom,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Margin = new Thickness(0, 0, 0, 54),
+                    Margin = new Thickness(236, 0, 0, 0),
                     IsHitTestVisible = true,
                     Background = null,
                     ClipToBounds = false,
