@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -700,7 +700,7 @@ namespace ReVIvedRadmin
                 RefreshOpenUserProfileView();
                 RefreshFriendsRoomCard();
             };
-            Activated+=(s,e)=>{if(refreshGraphics!=null)refreshGraphics();};
+            Activated+=(s,e)=>{if(refreshGraphics!=null)refreshGraphics();if(refreshPacks!=null)refreshPacks();};
             SetupTray();
             Closing+=(sender,args)=>{if(!exiting && _cfg.CloseToTray){args.Cancel=true;Hide();}};
             int ticks211=0;
@@ -1826,7 +1826,7 @@ namespace ReVIvedRadmin
                 }
             }
             catch { }
-            return IsClassicVodkaExe(forkExe);
+            return IsVodkaExe(forkExe);
         }
 
         private void ApplyIsolatedCoreEnv(ProcessStartInfo psi, string forkExe)
@@ -2811,7 +2811,7 @@ namespace ReVIvedRadmin
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (_currentPageIndex != 6) return;
-                    if (refreshGraphics != null) refreshGraphics();
+                    if (refreshGraphics != null) refreshGraphics(); if(refreshPacks!=null)refreshPacks();
                     RefreshBackupsList();
                     if (!_ghNotesLoaded)
                     {
@@ -7326,6 +7326,7 @@ namespace ReVIvedRadmin
 
             form.Children.Add(ForkUpdates());
             outer.Children.Add(MakeCard(L.T("set_card"), form, "settings"));
+            outer.Children.Add(ContinuedPacksCard());
             outer.Children.Add(VideoCard());outer.Children.Add(SaveCard());outer.Children.Add(DesktopCard());
 
             // Diagnostics Card (Network, Ports & Version Compatibility)

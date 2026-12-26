@@ -115,16 +115,16 @@ namespace ReVIvedRadmin
         }
         string JsonPath()
         {
-            string kind = ForkKind();
-            if (kind != "VODKA" && kind != "VODKA Continued") return "";
+            string exe = FindForkExe(_cfg.VodkaDir);
+            if (!IsVodkaExe(exe)) return "";
             string p = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"app.skuza.vodka\launcher-config.json");
             if (!File.Exists(p)) return "";
             try
             {
-                var doc = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(p));
-                if (!IsVodkaConfigMatchingCore(doc, FindForkExe(_cfg.VodkaDir))) return "";
+                var doc = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(p, Encoding.UTF8));
+                if (!IsVodkaConfigMatchingCore(doc, exe)) return "";
             }
-            catch { }
+            catch { return ""; }
             return p;
         }
         Obj ForkJson() { try { if (File.Exists(JsonPath())) return new JavaScriptSerializer().Deserialize<Obj>(File.ReadAllText(JsonPath())) ?? new Obj(); } catch { } return new Obj(); }
@@ -397,6 +397,68 @@ namespace ReVIvedRadmin
             catch { }
             return fallback;
         }
+        Action refreshPacks;
+        static Obj ContinuedPacks(string file,string key,bool enabled)
+        {
+            var serializer=new JavaScriptSerializer();
+            string source=File.ReadAllText(file,Encoding.UTF8);
+            var doc=serializer.Deserialize<Obj>(source);
+            object section;
+            if(doc==null || !doc.TryGetValue("launch",out section) || !(section is Obj))
+                throw new InvalidDataException("VODKA Continued: launch");
+            var launch=(Obj)section;
+            if(key==null)return launch;
+            if(key!="ultimateEdition" && key!="viceCityPack")throw new ArgumentException("key");
+            launch[key]=enabled;
+            string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try{
+                File.WriteAllText(tmp,serializer.Serialize(doc),new UTF8Encoding(false));
+                if(File.ReadAllText(file,Encoding.UTF8)!=source)throw new IOException("VODKA Continued: "+GT("Файл изменён. Повторите выбор.","File changed. Try again.","Файл змінено. Повторіть вибір."));
+                File.Replace(tmp,file,null);
+            }finally{if(File.Exists(tmp))File.Delete(tmp);}
+            return launch;
+        }
+
+        UIElement ContinuedPacksCard()
+        {
+            var panel=new StackPanel();
+            var status=Note("");
+            var options=new Dictionary<string,CheckBox>();
+            Action refresh=()=>{
+                bool continued=String.Equals(Path.GetFileName(FindForkExe(_cfg.VodkaDir)),"vodka-continued.exe",StringComparison.OrdinalIgnoreCase);
+                Obj values=null;
+                if(continued)try{values=ContinuedPacks(JsonPath(),null,false);}catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}catch(InvalidOperationException){}
+                foreach(var pair in options){
+                    object v;
+                    pair.Value.IsEnabled=values!=null;
+                    pair.Value.IsChecked=values!=null && values.TryGetValue(pair.Key,out v) && v is bool && (bool)v;
+                }
+                status.Text=!continued?GT("Выберите папку VODKA Continued.","Select the VODKA Continued folder.","Виберіть папку VODKA Continued."):
+                    values==null?GT("Откройте VODKA Continued и сохраните настройки.","Open VODKA Continued and save settings.","Відкрийте VODKA Continued і збережіть налаштування."):
+                    GT("Изменения сразу сохраняются в VODKA Continued. Для применения перезапустите игру.","Saved directly to VODKA Continued. Restart the game to apply.","Зміни зберігаються у VODKA Continued. Перезапустіть гру.");
+            };
+            Action<string,string> add=(key,label)=>{
+                var box=new CheckBox{Name=key,Content=label,Margin=new Thickness(0,6,0,8)};
+                box.Click+=(sender,args)=>{
+                    try{ContinuedPacks(JsonPath(),key,box.IsChecked==true);refresh();}
+                    catch(Exception ex){refresh();status.Text=ex.Message;}
+                };
+                options.Add(key,box);panel.Children.Add(box);
+            };
+            add("ultimateEdition","Ultimate Edition");
+            add("viceCityPack","Vice City Pack");
+            panel.Children.Add(status);
+            refreshPacks=refresh;
+            _setFork.LostFocus+=(sender,args)=>refresh();
+            var delay=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
+            delay.Tick+=(sender,args)=>{delay.Stop();if(panel.IsLoaded)refresh();};
+            _setFork.TextChanged+=(sender,args)=>{delay.Stop();delay.Start();};
+            panel.Unloaded+=(sender,args)=>delay.Stop();
+            panel.Loaded+=(sender,args)=>refresh();
+            refresh();
+            return MakeCard(GT("Дополнения","Add-ons","Доповнення")+" · VODKA Continued",panel,"mods");
+        }
+
         UIElement VideoCard()
         {
             var sp = new StackPanel(); var source = Note(""); sp.Children.Add(source);
