@@ -436,7 +436,7 @@ namespace ReVIvedRadmin
             for (int i = 0; i < gfxKeys.Length; i++)
             {
                 string k = gfxKeys[i];
-                var c = Choice(GfxOptionsForKey(k), -1); c.IsEditable = true; c.Width = 204; controls[k] = c;
+                var c = Choice(GfxOptionsForKey(k), -1); c.IsEditable = false; c.Width = 204; controls[k] = c;
                 string cap = i < captions.Length ? captions[i] : k;
                 string tip; gfxTips.TryGetValue(k, out tip);
 
@@ -473,34 +473,34 @@ namespace ReVIvedRadmin
                         {
                             string txt = sl.Value <= 0.001 ? "off" : sl.Value.ToString("0.00", CultureInfo.InvariantCulture);
                             valLbl.Text = sl.Value <= 0.001 ? GT("выкл", "off", "вимк") : txt;
-                            c.Text = txt;
+                            if (!c.Items.Contains(txt)) c.Items.Add(txt); c.SelectedItem = txt;
                         }
                         else
                         {
                             string txt = ((int)Math.Round(sl.Value)).ToString(CultureInfo.InvariantCulture) + "%";
                             valLbl.Text = txt;
-                            c.Text = txt;
+                            if (!c.Items.Contains(txt)) c.Items.Add(txt); c.SelectedItem = txt;
                         }
                         updating = false;
                     };
                     sliderSyncs.Add(() =>
                     {
                         updating = true;
-                        string raw = (c.Text ?? "").Trim().TrimEnd('%');
+                        string curTxt = Convert.ToString(c.SelectedItem ?? c.Text ?? ""); string raw = curTxt.Trim().TrimEnd('%');
                         double parsed;
                         if (isSharpSlider)
                         {
                             if (string.Equals(raw, "off", StringComparison.OrdinalIgnoreCase) || !double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
                                 parsed = 0.0;
                             sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
-                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? GT("авто", "auto", "авто") : (parsed <= 0.001 ? GT("выкл", "off", "вимк") : c.Text);
+                            valLbl.Text = string.IsNullOrWhiteSpace(curTxt) ? GT("авто", "auto", "авто") : (parsed <= 0.001 ? GT("выкл", "off", "вимк") : curTxt);
                         }
                         else
                         {
                             if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
                                 parsed = 100.0;
                             sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
-                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? GT("авто", "auto", "авто") : (parsed.ToString("0", CultureInfo.InvariantCulture) + "%");
+                            valLbl.Text = string.IsNullOrWhiteSpace(curTxt) ? GT("авто", "auto", "авто") : (parsed.ToString("0", CultureInfo.InvariantCulture) + "%");
                         }
                         updating = false;
                     });
@@ -524,13 +524,13 @@ namespace ReVIvedRadmin
                         if (updating) return;
                         updating = true;
                         bool on = chk.IsChecked == true;
-                        c.Text = useTrueFalse ? (on ? "true" : "false") : (on ? "on" : "off");
+                        string tv = useTrueFalse ? (on ? "true" : "false") : (on ? "on" : "off"); if (!c.Items.Contains(tv)) c.Items.Add(tv); c.SelectedItem = tv;
                         updating = false;
                     };
                     sliderSyncs.Add(() =>
                     {
                         updating = true;
-                        chk.IsChecked = On(c.Text);
+                        chk.IsChecked = On(Convert.ToString(c.SelectedItem ?? c.Text));
                         updating = false;
                     });
                     itemPanels[k] = chk;
@@ -545,7 +545,7 @@ namespace ReVIvedRadmin
                     box.Children.Add(c);
                     sliderSyncs.Add(() =>
                     {
-                        if (string.IsNullOrWhiteSpace(c.Text)) c.Text = "default";
+                        if (c.SelectedIndex < 0 && c.Items.Count > 0) c.SelectedIndex = 0;
                     });
                     itemPanels[k] = box;
                 }
@@ -703,7 +703,20 @@ namespace ReVIvedRadmin
             {
                 bool sm = _cfg != null && _cfg.StreamerMode;
                 fingerprint = VideoStamp(); if (slotFolder != null) slotFolder.Text = StreamerPrivacyService.MaskPath(SaveDir(), sm); string label; original = ReadVideo(out label); target = IniPath(); source.Text = L.T("feature211_25") + StreamerPrivacyService.MaskPath(label, sm);
-                Mirror(original); foreach (var pair in controls) pair.Value.Text = ForkFiles.Get(original, pair.Key);
+                Action<ComboBox, string> setCbVal = (cb, v) =>
+                {
+                    string clean = (v ?? "").Trim();
+                    if (string.IsNullOrEmpty(clean)) clean = "default";
+                    int found = -1;
+                    for (int idx = 0; idx < cb.Items.Count; idx++)
+                    {
+                        if (string.Equals(Convert.ToString(cb.Items[idx]), clean, StringComparison.OrdinalIgnoreCase))
+                        { found = idx; break; }
+                    }
+                    if (found < 0) { cb.Items.Add(clean); found = cb.Items.Count - 1; }
+                    cb.SelectedIndex = found;
+                };
+                Mirror(original); foreach (var pair in controls) setCbVal(pair.Value, ForkFiles.Get(original, pair.Key));
                 foreach (var syncSl in sliderSyncs) syncSl();
                 ReadVodkaOverlayTheme(out origThemePreset, out origThemeColors, out origHideBanner);
                 int pidx = Array.FindIndex(vodkaPresets, x => string.Equals(x, origThemePreset, StringComparison.OrdinalIgnoreCase));
@@ -717,11 +730,12 @@ namespace ReVIvedRadmin
             {
                 int n = preset.SelectedIndex; if (n <= 0) { reloadVideo(); return; }
                 string[] pct = new[] { "", "25%", "50%", "75%", "100%" };
-                foreach (string k in new[] { "crowd_density", "traffic_density", "draw_scale" }) controls[k].Text = pct[n];
-                controls["texture_detail"].Text = new[] { "", "2 levels down", "1 level down", "full", "full" }[n];
-                controls["rt"].Text = n < 3 ? "off" : n == 3 ? "software" : "hardware";
-                controls["depth_of_field"].Text = n >= 3 ? "on" : "off";
-                controls["motion_blur"].Text = n == 4 ? "on" : "off";
+                Action<string, string> pickPreset = (pk, pv) => { var cb = controls[pk]; if (!cb.Items.Contains(pv)) cb.Items.Add(pv); cb.SelectedItem = pv; };
+                foreach (string k in new[] { "crowd_density", "traffic_density", "draw_scale" }) pickPreset(k, pct[n]);
+                pickPreset("texture_detail", new[] { "", "2 levels down", "1 level down", "full", "full" }[n]);
+                pickPreset("rt", n < 3 ? "off" : n == 3 ? "software" : "hardware");
+                pickPreset("depth_of_field", n >= 3 ? "on" : "off");
+                pickPreset("motion_blur", n == 4 ? "on" : "off");
                 foreach (var syncSl in sliderSyncs) syncSl();
             };
             sp.Children.Add(Row(preset, Btn(L.T("feature211_26"), () => { preset.SelectedIndex = 0; reloadVideo(); }, 252), Btn(L.T("feature211_27"), () =>
@@ -732,7 +746,7 @@ namespace ReVIvedRadmin
                 bool isVodkaFork = ForkKind() == "VODKA";
                 foreach (var c in controls)
                 {
-                    string value = c.Value.Text.Trim(); if (value.Length > 0 && value != ForkFiles.Get(original, c.Key))
+                    string value = (c.Value.SelectedItem != null ? Convert.ToString(c.Value.SelectedItem) : (c.Value.Text ?? "")).Trim(); if (value.Length > 0 && value != ForkFiles.Get(original, c.Key))
                     {
                         if (!Regex.IsMatch(value, @"^[\w., +:%#-]{1,64}$")) throw new InvalidDataException(c.Key);
                         if (isVodkaFork && vodkaLaunchKeys.Contains(c.Key)) launchChanges[c.Key] = value;
