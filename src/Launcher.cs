@@ -7979,6 +7979,85 @@ namespace ReVIvedRadmin
             return fallback;
         }
 
+        private static void CopyDirIfMissing(string srcDir, string dstDir)
+        {
+            if (string.IsNullOrEmpty(srcDir) || !Directory.Exists(srcDir)) return;
+            Directory.CreateDirectory(dstDir);
+            foreach (string file in Directory.GetFiles(srcDir))
+            {
+                string target = Path.Combine(dstDir, Path.GetFileName(file));
+                if (!File.Exists(target)) File.Copy(file, target, false);
+            }
+            foreach (string sub in Directory.GetDirectories(srcDir))
+                CopyDirIfMissing(sub, Path.Combine(dstDir, Path.GetFileName(sub)));
+        }
+
+        private void EnsureForkRuntimes(string forkDir)
+        {
+            if (string.IsNullOrWhiteSpace(forkDir) || !Directory.Exists(forkDir)) return;
+            try
+            {
+                bool needD3d12 = !File.Exists(Path.Combine(forkDir, "D3D12", "D3D12Core.dll"));
+                bool needSdl = !File.Exists(Path.Combine(forkDir, "SDL3.dll"));
+                bool needDlss = !Directory.Exists(Path.Combine(forkDir, "dlss"));
+                bool needSl = !Directory.Exists(Path.Combine(forkDir, "streamline"));
+                if (!needD3d12 && !needSdl && !needDlss && !needSl) return;
+
+                var candidates = new List<string>();
+                try
+                {
+                    string vcfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
+                    if (File.Exists(vcfg))
+                    {
+                        var vdoc = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(vcfg, Encoding.UTF8));
+                        if (vdoc != null && vdoc.ContainsKey("paths") && vdoc["paths"] is Dictionary<string, object>)
+                        {
+                            var vp = (Dictionary<string, object>)vdoc["paths"];
+                            if (vp.ContainsKey("larpExe") && vp["larpExe"] != null)
+                            {
+                                string d = Path.GetDirectoryName(vp["larpExe"].ToString().Trim());
+                                if (!string.IsNullOrEmpty(d)) candidates.Add(d);
+                            }
+                        }
+                    }
+                }
+                catch { }
+                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                candidates.Add(Path.Combine(local, "VODKA"));
+                candidates.Add(Path.Combine(local, "VODKA-Continued"));
+                candidates.Add(Path.Combine(desktop, "vodka-continued-win64"));
+
+                foreach (string src in candidates)
+                {
+                    if (string.IsNullOrWhiteSpace(src) || !Directory.Exists(src)) continue;
+                    if (string.Equals(Path.GetFullPath(src).TrimEnd('\\'), Path.GetFullPath(forkDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) continue;
+                    if (needD3d12 && File.Exists(Path.Combine(src, "D3D12", "D3D12Core.dll")))
+                    {
+                        CopyDirIfMissing(Path.Combine(src, "D3D12"), Path.Combine(forkDir, "D3D12"));
+                        needD3d12 = false;
+                    }
+                    if (needSdl && File.Exists(Path.Combine(src, "SDL3.dll")))
+                    {
+                        File.Copy(Path.Combine(src, "SDL3.dll"), Path.Combine(forkDir, "SDL3.dll"), false);
+                        needSdl = false;
+                    }
+                    if (needDlss && Directory.Exists(Path.Combine(src, "dlss")))
+                    {
+                        CopyDirIfMissing(Path.Combine(src, "dlss"), Path.Combine(forkDir, "dlss"));
+                        needDlss = false;
+                    }
+                    if (needSl && Directory.Exists(Path.Combine(src, "streamline")))
+                    {
+                        CopyDirIfMissing(Path.Combine(src, "streamline"), Path.Combine(forkDir, "streamline"));
+                        needSl = false;
+                    }
+                    if (!needD3d12 && !needSdl && !needDlss && !needSl) break;
+                }
+            }
+            catch { }
+        }
+
         // ---- LAUNCH GAME (VODKA + REVIVED) ----
         private void LaunchGame(string ip,string portStr,string password){
             if(_me==null||!_me.Ok||!IsAllowedRadminOrLanIp(ip)){LaunchReady(ip,portStr,password);return;}
@@ -8029,6 +8108,7 @@ namespace ReVIvedRadmin
                 return;
             }
 
+            EnsureForkRuntimes(forkDir);
             string modSrc = Path.Combine(_rootDir, "mods", "revived-0.1.173-lan.dll");
             string modsDir = Path.Combine(forkDir, "mods");
             Directory.CreateDirectory(modsDir);
@@ -8219,9 +8299,22 @@ namespace ReVIvedRadmin
             string statusJsonPath = Path.Combine(sessionDir, "status.json");
             psi.EnvironmentVariables["REVIVED_CLIENT_STATUS"] = statusJsonPath;
 
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
             try
             {
-                _gameProc = Process.Start(psi);WatchGame(_gameProc);
+                string lastRunLog = Path.Combine(forkDir, "last-run.log");
+                StreamWriter logWriter = null;
+                object logLock = new object();
+                try { logWriter = new StreamWriter(lastRunLog, false, Encoding.UTF8) { AutoFlush = true }; } catch { }
+                _gameProc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+                _gameProc.OutputDataReceived += (s, ev) => { if (ev.Data != null && logWriter != null) { lock (logLock) { try { logWriter.WriteLine(ev.Data); } catch { } } } };
+                _gameProc.ErrorDataReceived += (s, ev) => { if (ev.Data != null && logWriter != null) { lock (logLock) { try { logWriter.WriteLine(ev.Data); } catch { } } } };
+                _gameProc.Exited += (s, ev) => { lock (logLock) { try { if (logWriter != null) { logWriter.Flush(); logWriter.Dispose(); logWriter = null; } } catch { } } };
+                _gameProc.Start();
+                _gameProc.BeginOutputReadLine();
+                _gameProc.BeginErrorReadLine();
+                WatchGame(_gameProc);
                 try { if (_pingOverlay != null) _pingOverlay.Close(); } catch { }
                 if (_cfg.ShowPingHud)
                 {

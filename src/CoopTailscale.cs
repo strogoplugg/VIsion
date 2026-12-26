@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -470,6 +470,7 @@ namespace ReVIvedRadmin
                 CreateNoWindow = true
             };
 
+            EnsureForkRuntimes(forkDir);
             psi.EnvironmentVariables["LARP_DATA_DIR"] = Path.Combine(_cfg.AppDataDir, "data");
             psi.EnvironmentVariables["LARP_CACHE_DIR"] = Path.Combine(_cfg.AppDataDir, "cache");
             psi.EnvironmentVariables["LARP_DLSS_PATH"] = Path.Combine(forkDir, "dlss");
