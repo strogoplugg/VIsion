@@ -939,7 +939,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
-                    Version = "5.0.1",
+                    Version = "5.0.2",
+                Date = "2026-12-26",
+                Summary = "Версионные релизы GitHub для накопления статистики скачиваний",
+                Details = "• Автообновление теперь поддерживает отдельные версионные теги GitHub Releases (v5.0.2, v5.1.0 и далее) и /releases/latest/download/\n• Старые релизы больше не перезаписываются, поэтому счётчик скачиваний на GitHub копится за всё время"
+            },
+            new ReleaseNoteEntry
+            {
+                Version = "5.0.1",
                 Date = "2026-12-26",
                 Summary = "Исправление заставки и темы Crimson Heat",
                 Details = "• Исправлен вылет (IndexOutOfRangeException) при переключении на тему Crimson Heat\n• Заставка ThemeIntro теперь точно соответствует выбранной теме лаунчера (ZexM Obsidian, Новогодняя, Vice Sunset, Ocean Neon, Emerald Keys, Midnight Vice, Crimson Heat)"

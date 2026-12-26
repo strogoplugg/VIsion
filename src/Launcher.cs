@@ -7643,7 +7643,7 @@ namespace ReVIvedRadmin
 
             // Build ordered download sources (prefer HTTPS/GitHub; keep fallback if primary times out)
             var sources = new List<Tuple<string, string, string>>();
-            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/download/VIsion/VIsion-Setup.exe";
+            string ghDirect = "https://github.com/" + DefaultUpdateRepo + "/releases/latest/download/VIsion-Setup.exe";
             sources.Add(Tuple.Create(primaryUrl, string.IsNullOrEmpty(primarySrc) ? "GitHub" : primarySrc, expectedSha));
             if (!string.IsNullOrEmpty(fallbackUrl) && !string.Equals(fallbackUrl, primaryUrl, StringComparison.OrdinalIgnoreCase))
                 sources.Add(Tuple.Create(fallbackUrl, string.IsNullOrEmpty(fallbackSrc) ? "Резерв" : fallbackSrc, ""));
@@ -7676,7 +7676,15 @@ namespace ReVIvedRadmin
                 try
                 {
                     string repoSlug = ResolveUpdateRepo();
-                    string manifestUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
+                    string releaseBaseUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/latest/download";
+                    if (!string.IsNullOrWhiteSpace(primaryUrl))
+                    {
+                        int dlIdx = primaryUrl.IndexOf("/releases/download/", StringComparison.OrdinalIgnoreCase);
+                        int lastSlash = primaryUrl.LastIndexOf('/');
+                        if (dlIdx > 0 && lastSlash > dlIdx + 18)
+                            releaseBaseUrl = primaryUrl.Substring(0, lastSlash);
+                    }
+                    string manifestUrl = releaseBaseUrl + "/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
                     if (!TransactionalUpdater.IsAuthorizedUpdateUrl(manifestUrl, repoSlug))
                         throw new InvalidOperationException("Недоверенный URL манифеста обновления.");
 
@@ -7751,7 +7759,7 @@ namespace ReVIvedRadmin
                             else
                             {
                                 // Authorized HTTPS direct download fallback (VIsion.exe from GitHub Release)
-                                string directExeUrl = "https://github.com/" + repoSlug.Trim('/') + "/releases/download/VIsion/VIsion.exe";
+                                string directExeUrl = releaseBaseUrl + "/VIsion.exe";
                                 string dstNew = Path.Combine(installDirRoot, "VIsion.exe.new");
                                 TransactionalUpdater.DownloadAuthorizedExecutable(directExeUrl, dstNew, repoSlug, cancelToken, (r, t) =>
                                 {
