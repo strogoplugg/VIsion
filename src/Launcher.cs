@@ -4355,6 +4355,194 @@ namespace ReVIvedRadmin
             }
         }
 
+        private void UninstallCatalogMod(string repo, string name, string id)
+        {
+            try
+            {
+                string mdir = GetActiveModsDir();
+                string pdir = GetActivePluginsDir();
+                string forkRoot = Path.GetDirectoryName(mdir) ?? _rootDir;
+                string sdir = Path.Combine(forkRoot, "scripts");
+                string[] dirs = { mdir, pdir, sdir };
+
+                string cleanRepo = (repo ?? "").Replace("https://github.com/", "").Trim('/');
+                string repoTail = cleanRepo.Contains("/") ? cleanRepo.Substring(cleanRepo.LastIndexOf('/') + 1) : cleanRepo;
+                string nRepo = Norm(repoTail);
+                string nId = Norm(id);
+                string nName = Norm(name);
+
+                var matchedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var matchedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                // 1) Match via mod-sources.json by repo slug
+                var sources = ReadSources();
+                var sourceKeysToRemove = new List<string>();
+                if (!string.IsNullOrEmpty(cleanRepo))
+                {
+                    foreach (var kv in sources)
+                    {
+                        string rv = (kv.Value ?? "").Split('|')[0].Replace("https://github.com/", "").Trim('/');
+                        if (string.Equals(rv, cleanRepo, StringComparison.OrdinalIgnoreCase))
+                        {
+                            string trackedFn = Path.GetFileName(kv.Key ?? "");
+                            if (string.IsNullOrEmpty(trackedFn)) continue;
+                            sourceKeysToRemove.Add(kv.Key);
+                            matchedNames.Add(trackedFn);
+                            foreach (string d in dirs)
+                            {
+                                if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+                                string p1 = Path.Combine(d, trackedFn);
+                                string p2 = p1 + ".disabled";
+                                if (File.Exists(p1)) matchedPaths.Add(p1);
+                                if (File.Exists(p2)) matchedPaths.Add(p2);
+                            }
+                        }
+                    }
+                }
+
+                // 2) Match on disk across mods/, plugins/, scripts/ by normalized stem
+                foreach (string d in dirs)
+                {
+                    if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+                    foreach (string full in Directory.GetFiles(d))
+                    {
+                        string fn = Path.GetFileName(full);
+                        string low = fn.ToLowerInvariant();
+                        if (low.StartsWith("revived")) continue;
+                        if (!low.EndsWith(".dll") && !low.EndsWith(".asi") && !low.EndsWith(".luau") &&
+                            !low.EndsWith(".dll.disabled") && !low.EndsWith(".asi.disabled") && !low.EndsWith(".luau.disabled"))
+                            continue;
+                        string baseFn = low.EndsWith(".disabled") ? fn.Substring(0, fn.Length - 9) : fn;
+                        string stem = Path.GetFileNameWithoutExtension(baseFn);
+                        string n = Norm(stem);
+                        string noVer = System.Text.RegularExpressions.Regex.Replace(stem, @"[-_\s]*v?\d+(\.\d+)*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        string nv = Norm(noVer);
+
+                        bool hit =
+                            (nRepo.Length >= 3 && (n == nRepo || nv == nRepo)) ||
+                            (nId.Length >= 3 && (n == nId || nv == nId)) ||
+                            (nName.Length >= 4 && (n == nName || nv == nName));
+                        if (hit)
+                        {
+                            matchedPaths.Add(full);
+                            matchedNames.Add(baseFn);
+                        }
+                    }
+                }
+
+                int removedCount = 0;
+
+                // 3) Remove all files tracked in mod-manifests.json across all active dirs
+                var map = LoadModManifests();
+                bool manifestChanged = false;
+                var stemsToClean = new List<KeyValuePair<string, string>>();
+
+                foreach (string fn in matchedNames.ToList())
+                {
+                    string baseLow = fn.ToLowerInvariant();
+                    if (baseLow.EndsWith(".disabled")) baseLow = baseLow.Substring(0, baseLow.Length - 9);
+                    if (map.ContainsKey(baseLow) && map[baseLow] != null)
+                    {
+                        foreach (string mf in map[baseLow])
+                        {
+                            if (string.IsNullOrWhiteSpace(mf) || mf.IndexOf("revived-", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                            foreach (string d in dirs)
+                            {
+                                if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+                                string mpath = Path.Combine(d, mf);
+                                if (File.Exists(mpath)) { try { ForceDeleteFile(mpath); removedCount++; } catch { } }
+                                if (File.Exists(mpath + ".disabled")) { try { ForceDeleteFile(mpath + ".disabled"); removedCount++; } catch { } }
+                            }
+                            string mfName = Path.GetFileName(mf);
+                            if (!string.IsNullOrEmpty(mfName)) matchedNames.Add(mfName);
+                        }
+                        map.Remove(baseLow);
+                        manifestChanged = true;
+                    }
+                }
+                if (manifestChanged)
+                {
+                    try { File.WriteAllText(Path.Combine(_dataDir, "mod-manifests.json"), _json.Serialize(map), new UTF8Encoding(false)); } catch { }
+                }
+
+                // 4) Delete matched primary binaries + sidecar files + matching subfolders
+                string[] junkExts = { ".ini", ".json", ".toml", ".cfg", ".log", ".txt", ".xml", ".yaml", ".yml", ".pdb", ".lock", ".proof", ".bak", ".db", ".tmp", ".old" };
+                foreach (string fullPath in matchedPaths)
+                {
+                    string dir = Path.GetDirectoryName(fullPath);
+                    string baseName = Path.GetFileName(fullPath);
+                    if (baseName.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                        baseName = baseName.Substring(0, baseName.Length - 9);
+                    if (baseName.StartsWith("revived", StringComparison.OrdinalIgnoreCase)) continue;
+                    string stem = Path.GetFileNameWithoutExtension(baseName).ToLowerInvariant();
+
+                    if (File.Exists(fullPath)) { try { ForceDeleteFile(fullPath); removedCount++; } catch { } }
+                    string alt = fullPath.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                        ? fullPath.Substring(0, fullPath.Length - 9)
+                        : (fullPath + ".disabled");
+                    if (File.Exists(alt)) { try { ForceDeleteFile(alt); removedCount++; } catch { } }
+
+                    if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir) && stem.Length >= 3)
+                    {
+                        foreach (string f in Directory.GetFiles(dir))
+                        {
+                            string fn = Path.GetFileName(f).ToLowerInvariant();
+                            if (fn.StartsWith("revived")) continue;
+                            bool isSidecarExt = junkExts.Any(ext => fn.EndsWith(ext));
+                            if (!isSidecarExt) continue;
+                            string fnNoDot = fn.TrimStart('.');
+                            if (fnNoDot == stem ||
+                                fnNoDot.StartsWith(stem + ".") ||
+                                fnNoDot.StartsWith(stem + "-") ||
+                                fnNoDot.StartsWith(stem + "_"))
+                            {
+                                try { ForceDeleteFile(f); removedCount++; } catch { }
+                            }
+                        }
+
+                        string subDir = Path.Combine(dir, stem);
+                        if (Directory.Exists(subDir) && !stem.StartsWith("revived"))
+                        {
+                            try { Directory.Delete(subDir, true); removedCount++; } catch { }
+                        }
+                    }
+                }
+
+                // 5) Clean up mod-sources.json entries
+                lock (modLock)
+                {
+                    var db = ReadSources();
+                    bool dbChanged = false;
+                    foreach (string k in sourceKeysToRemove)
+                    {
+                        if (db.Remove(k)) dbChanged = true;
+                    }
+                    foreach (string fn in matchedNames)
+                    {
+                        if (db.Remove(fn)) dbChanged = true;
+                    }
+                    if (dbChanged)
+                    {
+                        try { File.WriteAllText(RepoFile(), new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(db)); } catch { }
+                    }
+                }
+
+                _modsMsg.Foreground = AccentGreen;
+                _modsMsg.Text = GT("Удалён мод: ", "Removed mod: ", "Видалено мод: ") + name +
+                    GT(" (удалено файлов/папок: ", " (removed files/folders: ", " (видалено файлів/папок: ") + removedCount + ")";
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    RefreshInstalledMods();
+                    if (_portwatchCatalog != null) RenderPortWatchMods(_modSearchBox != null ? _modSearchBox.Text.Trim() : "");
+                }));
+            }
+            catch (Exception ex)
+            {
+                _modsMsg.Foreground = AccentCoral;
+                _modsMsg.Text = GT("Не удалось удалить ", "Failed to remove ", "Не вдалося видалити ") + name + ": " + ex.Message;
+            }
+        }
+
         private void DeleteModFile(string fullPath, string displayName)
         {
             try
@@ -5061,20 +5249,63 @@ namespace ReVIvedRadmin
                     };
                     imgGrid.Children.Add(instBadge);
                 }
-                if (!string.IsNullOrWhiteSpace(repo))
+                if (isInstalled)
+                {
+                    var actionsGrid = new Grid { Margin = new Thickness(12, 0, 12, 12) };
+                    actionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    actionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+                    actionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var btnInst = new Button
+                    {
+                        Content = ActionCaption(GT("✓ Установлено", "✓ Installed", "✓ Встановлено")),
+                        Height = 30,
+                        IsEnabled = false,
+                        Background = new SolidColorBrush(Color.FromArgb(190, 18, 48, 38)),
+                        Foreground = AccentGreen,
+                        FontSize = 12,
+                        FontWeight = FontWeights.SemiBold,
+                        ToolTip = GT("Мод уже установлен в активном форке", "Mod is already installed in the active fork", "Мод вже встановлено в активному форку")
+                    };
+                    ToolTipService.SetShowOnDisabled(btnInst, true);
+                    Grid.SetColumn(btnInst, 0);
+                    actionsGrid.Children.Add(btnInst);
+
+                    var btnDel = new Button
+                    {
+                        Content = ActionCaption(GT("Удалить", "Delete", "Видалити")),
+                        Height = 30,
+                        MinWidth = 82,
+                        Padding = new Thickness(10, 0, 10, 0),
+                        Background = new SolidColorBrush(Color.FromArgb(205, 88, 22, 32)),
+                        Foreground = AccentCoral,
+                        FontSize = 12,
+                        FontWeight = FontWeights.SemiBold,
+                        ToolTip = GT("Полностью удалить этот мод и все его файлы", "Completely remove this mod and all its files", "Повністю видалити цей мод і всі його файли")
+                    };
+                    btnDel.Click += (s, e) =>
+                    {
+                        btnDel.IsEnabled = false;
+                        UninstallCatalogMod(repo, name, id);
+                    };
+                    Grid.SetColumn(btnDel, 2);
+                    actionsGrid.Children.Add(btnDel);
+
+                    DockPanel.SetDock(actionsGrid, Dock.Bottom);
+                    cardDock.Children.Add(actionsGrid);
+                }
+                else if (!string.IsNullOrWhiteSpace(repo))
                 {
                     var btnInst = new Button
                     {
-                        Content = ActionCaption(isInstalled ? GT("✓ Установлено", "✓ Installed", "✓ Встановлено") : L.T("mods_install")),
+                        Content = ActionCaption(L.T("mods_install")),
                         Height = 30,
-                        Background = isInstalled ? new SolidColorBrush(Color.FromArgb(190, 18, 48, 38)) : BgInput,
-                        Foreground = isInstalled ? AccentGreen : TextMain,
+                        Background = BgInput,
+                        Foreground = TextMain,
                         FontSize = 12,
-                        FontWeight = isInstalled ? FontWeights.SemiBold : FontWeights.Normal,
+                        FontWeight = FontWeights.Normal,
                         Margin = new Thickness(12, 0, 12, 12),
-                        ToolTip = isInstalled
-                            ? GT("Мод установлен в активном форке (нажмите, чтобы переустановить)", "Mod is installed in the active fork (click to reinstall)", "Мод встановлено в активному форку (натисніть, щоб перевстановити)")
-                            : GT("Установить мод в активный форк", "Install mod into the active fork", "Встановити мод в активний форк")
+                        ToolTip = GT("Установить мод в активный форк", "Install mod into the active fork", "Встановити мод в активний форк")
                     };
                     btnInst.Click += (s, e) =>
                     {
