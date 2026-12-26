@@ -3344,11 +3344,12 @@ namespace ReVIvedRadmin
             _joinConsole = new ComboBox { Width = 260, Height = 36 };
             _joinConsole.Items.Add("series-s (рекомендуется для MP)");
             _joinConsole.Items.Add("series-x (высокая графика)");
-            _joinConsole.SelectedIndex = _cfg.ConsoleProfile == "series-x" ? 1 : 0;
+            _joinConsole.Items.Add("ps5-pro (PS5 Pro · ультра графика)");
+            _joinConsole.SelectedIndex = _cfg.ConsoleProfile == "ps5-pro" ? 2 : (_cfg.ConsoleProfile == "series-x" ? 1 : 0);
             _joinConsole.SelectionChanged += (s, e) =>
             {
                 if (_syncingConsoleUi || _joinConsole.SelectedIndex < 0) return;
-                string chosen = _joinConsole.SelectedIndex == 1 ? "series-x" : "series-s";
+                string chosen = _joinConsole.SelectedIndex == 2 ? "ps5-pro" : (_joinConsole.SelectedIndex == 1 ? "series-x" : "series-s");
                 _cfg.ConsoleProfile = chosen;
                 SaveConfig();
                 if (ForkKind() == "VODKA")
@@ -8961,7 +8962,7 @@ namespace ReVIvedRadmin
 
             _cfg.LastJoinHost = ip;
             _cfg.LastJoinPort = port;
-            _cfg.ConsoleProfile = _joinConsole.SelectedIndex == 1 ? "series-x" : "series-s";
+            _cfg.ConsoleProfile = _joinConsole.SelectedIndex == 2 ? "ps5-pro" : (_joinConsole.SelectedIndex == 1 ? "series-x" : "series-s");
             _cfg.Ultrawide = _joinUltrawide.IsChecked == true;
             _cfg.ShowPingHud = _joinPingHud == null || _joinPingHud.IsChecked == true;
             _cfg.WorldSync = _joinAmbient.IsChecked == true;
@@ -9122,7 +9123,14 @@ namespace ReVIvedRadmin
             if (!appliedVodkaCfg && video211.ContainsKey("skip_intro")) skipIntro = On(video211["skip_intro"]);
             if (!appliedVodkaCfg && video211.ContainsKey("console") && !string.IsNullOrWhiteSpace(video211["console"]))
                 effectiveConsole = video211["console"].Trim();
-            psi.Arguments = "run \"" + gameExe + "\" --execute --console " + effectiveConsole + (skipIntro ? " -- -skipToIIS" : "");
+            bool isPs5Pro = string.Equals(effectiveConsole, "ps5-pro", StringComparison.OrdinalIgnoreCase);
+            string cliConsole = isPs5Pro ? "series-x" : effectiveConsole;
+            if (isPs5Pro)
+            {
+                psi.EnvironmentVariables["LARP_FULL_REFLECTIONS"] = "1";
+                psi.EnvironmentVariables["LARP_SHADOW_SMOOTHING"] = "1";
+            }
+            psi.Arguments = "run \"" + gameExe + "\" --execute --console " + cliConsole + (skipIntro ? " -- -skipToIIS" : "");
 
             psi.EnvironmentVariables["REVIVED_ENABLED"] = "1";
             psi.EnvironmentVariables["REVIVED_PUPPETS"] = "1";

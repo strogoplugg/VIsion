@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.3",
+                    Date = "2026-12-27",
+                    Summary = "Добавлен профиль консоли PS5 Pro (ps5-pro) из VODKA Continued",
+                    Details = "• В выбор консоли на вкладке «Играть» и в «Параметрах графики» добавлен профиль ps5-pro (PS5 Pro · ультра графика)\n• При запуске (в одиночной, мультиплеере и ViceTwice) профиль ps5-pro автоматически активирует базу series-x с полными отражениями (LARP_FULL_REFLECTIONS=1) и сглаживанием теней (LARP_SHADOW_SMOOTHING=1)"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.2",
                     Date = "2026-12-27",
                     Summary = "Автопоказ инструкции только для новых пользователей",

@@ -183,7 +183,7 @@ namespace ReVIvedRadmin {
   }
   static string ConsoleFor(Map values,string fallback){
    string v=ForkFiles.Get(values,"console",fallback);
-   return v=="series-x"||v=="series-s"?v:fallback;
+   return v=="series-x"||v=="series-s"||v=="ps5-pro"?v:fallback;
   }
  }
 }

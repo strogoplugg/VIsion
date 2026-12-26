@@ -745,7 +745,14 @@ namespace ReVIvedRadmin
             ApplyVideo(psi);
             // Disable ReVIved MP hooks so ViceTwice handles 2-player co-op cleanly without conflicts
             psi.EnvironmentVariables["REVIVED_ENABLED"] = "0";
-            psi.Arguments = "run \"" + gameExe + "\" --execute --console " + effectiveConsole + (skipIntro ? " -- -skipToIIS" : "");
+            bool isPs5Pro = string.Equals(effectiveConsole, "ps5-pro", StringComparison.OrdinalIgnoreCase);
+            string cliConsole = isPs5Pro ? "series-x" : effectiveConsole;
+            if (isPs5Pro)
+            {
+                psi.EnvironmentVariables["LARP_FULL_REFLECTIONS"] = "1";
+                psi.EnvironmentVariables["LARP_SHADOW_SMOOTHING"] = "1";
+            }
+            psi.Arguments = "run \"" + gameExe + "\" --execute --console " + cliConsole + (skipIntro ? " -- -skipToIIS" : "");
 
             try
             {

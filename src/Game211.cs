@@ -329,8 +329,8 @@ namespace ReVIvedRadmin
                 if (data.TryGetValue("ultrawide", out value)) _joinUltrawide.IsChecked = On(value);
                 if (data.TryGetValue("console", out value))
                 {
-                    _joinConsole.SelectedIndex = value == "series-x" ? 1 : 0;
-                    _cfg.ConsoleProfile = value == "series-x" ? "series-x" : "series-s";
+                    _joinConsole.SelectedIndex = value == "ps5-pro" ? 2 : (value == "series-x" ? 1 : 0);
+                    _cfg.ConsoleProfile = value == "ps5-pro" ? "ps5-pro" : (value == "series-x" ? "series-x" : "series-s");
                 }
             }
             finally { _syncingConsoleUi = false; }
@@ -342,7 +342,7 @@ namespace ReVIvedRadmin
         string VideoStamp() { return String.Join("|", new[] { IniPath(), JsonPath(), Path.Combine(ForkRoot(), "config.toml") }.Select(x => x + "-" + (File.Exists(x) ? File.GetLastWriteTimeUtc(x).Ticks : 0))); }
         static string[] GfxOptionsForKey(string k)
         {
-            if (k == "console") return new[] { "series-s", "series-x" };
+            if (k == "console") return new[] { "series-s", "series-x", "ps5-pro" };
             if (k == "resolution") return new[] { "default", "auto", "1280x720", "1920x1080", "2560x1080", "2560x1440", "3440x1440", "3840x2160" };
             if (k == "rt") return new[] { "default", "hardware", "software", "off" };
             if (k == "upscaler") return new[] { "default", "off", "dlss", "fsr", "xess" };
@@ -400,7 +400,7 @@ namespace ReVIvedRadmin
             };
             var gfxTips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "console", "Профиль консоли: series-x (выше графика) или series-s (меньше нагрузка на GPU/VRAM)" },
+                { "console", "Профиль консоли: ps5-pro (PS5 Pro · ультра детали и полные отражения), series-x (высокая графика) или series-s (меньше нагрузка на GPU/VRAM)" },
                 { "resolution", "Разрешение рендера игры (default / auto — по монитору)" },
                 { "frame_rate", "Целевой лимит кадров в секунду (60, 120, 144 или 0 без лимита)" },
                 { "display_mode", "Режим вывода окна (полноэкранный / без рамки / в окне)" },
