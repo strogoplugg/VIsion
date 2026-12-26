@@ -2785,9 +2785,7 @@ namespace ReVIvedRadmin
             if (srcImg != null)
             {
                 var art = new ImageBrush(srcImg) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
-                if(bannerName=="tab_friends.jpg") art.Viewbox=new Rect(0,0,1,.54);
-                else if(bannerName=="tab_account.jpg") art.Viewbox=new Rect(0,0,1,.72);
-                else if (!cover && customArt == null) art.Viewbox = new Rect(0, 0.1, 1, 0.58);
+                if (!cover && customArt == null) art.Viewbox = new Rect(0, 0.1, 1, 0.58);
                 art.Freeze();
                 var panorama = new Border { Background = art, RenderTransformOrigin = new Point(0.72, 0.55) };
                 RenderOptions.SetBitmapScalingMode(panorama, BitmapScalingMode.HighQuality);
