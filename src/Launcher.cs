@@ -87,6 +87,7 @@ namespace ReVIvedRadmin
         public List<string> LastSessionParticipants { get; set; }
         public string LastSessionNetworkType { get; set; }
         public string CustomModsDir { get; set; }
+        public string CustomPluginsDir { get; set; }
         public LauncherConfig()
         {
             EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
@@ -94,6 +95,7 @@ namespace ReVIvedRadmin
             StreamerMode = false; LowEffectsMode = false; ProfileVisibility = "local"; ExternalImageUploadConsent = false;
             LastSessionName = ""; LastSessionHost = ""; LastSessionPort = 7777; LastSessionUtc = ""; LastSessionParticipants = new List<string>(); LastSessionNetworkType = "";
             CustomModsDir = "";
+            CustomPluginsDir = "";
             VodkaDir = "";
             GameDir = "";
             AppDataDir = "";
@@ -511,7 +513,7 @@ namespace ReVIvedRadmin
         private ComboBox _modProfileBox;
         private TextBox _modProfileNameBox;
         private WrapPanel _modCatFilterBar;
-        private TextBox _modSearchBox, _modDirectUrlBox, _customModsDirBox;
+        private TextBox _modSearchBox, _modDirectUrlBox, _customModsDirBox, _customPluginsDirBox;
         private TextBlock _modsMsg, _modCountText;
         private List<Dictionary<string, object>> _portwatchCatalog;
         private string _modActiveCategory = "all";
@@ -3899,6 +3901,74 @@ namespace ReVIvedRadmin
             modsDirRow.Children.Add(btnPickModsDir);
             modsDirRow.Children.Add(_customModsDirBox);
             modsDirStack.Children.Add(modsDirRow);
+
+            modsDirStack.Children.Add(new TextBlock
+            {
+                Text = GT("Папка плагинов .asi (своя или авто из форка):", "Plugins folder .asi (custom or auto from fork):", "Папка плагінів .asi (власна або авто з форка):"),
+                Foreground = Primary, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 6)
+            });
+            var plugDirRow = new DockPanel();
+            var btnResetPlugDir = MakeButton(GT("Сбросить", "Reset", "Скинути"), BgCard, 98, 32);
+            btnResetPlugDir.Margin = new Thickness(6, 0, 0, 0);
+            btnResetPlugDir.ToolTip = GT("Вернуть автоматическую папку plugins активного форка", "Reset to active fork's automatic plugins folder", "Повернути автоматичну папку plugins активного форка");
+            var btnApplyPlugDir = MakeButton(GT("Применить", "Apply", "Застосувати"), Primary, 108, 32);
+            btnApplyPlugDir.Margin = new Thickness(6, 0, 0, 0);
+            var btnPickPlugDir = MakeButton(GT("Выбрать папку...", "Choose folder...", "Обрати папку..."), BgCard, 148, 32);
+            btnPickPlugDir.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(btnResetPlugDir, Dock.Right);
+            DockPanel.SetDock(btnApplyPlugDir, Dock.Right);
+            DockPanel.SetDock(btnPickPlugDir, Dock.Right);
+            _customPluginsDirBox = MakeTextBox(!string.IsNullOrWhiteSpace(_cfg.CustomPluginsDir) ? _cfg.CustomPluginsDir : GetActivePluginsDir(), 260);
+            _customPluginsDirBox.Height = 32;
+            Action<string> setCustomPluginsDir = newPath =>
+            {
+                string clean = (newPath ?? "").Trim();
+                if (string.IsNullOrEmpty(clean))
+                {
+                    _cfg.CustomPluginsDir = "";
+                    SaveConfig();
+                    string autoDir = GetActivePluginsDir();
+                    _customPluginsDirBox.Text = _cfg.StreamerMode ? StreamerPrivacyService.MaskPath(autoDir, true) : autoDir;
+                    RefreshInstalledMods();
+                    RefreshViceTwiceStatus();
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentGreen; _modsMsg.Text = GT("Папка плагинов сброшена на автоматическую.", "Plugins folder reset to automatic.", "Папку плагінів скинуто на автоматичну."); }
+                    return;
+                }
+                try
+                {
+                    Directory.CreateDirectory(clean);
+                    _cfg.CustomPluginsDir = clean;
+                    SaveConfig();
+                    _customPluginsDirBox.Text = _cfg.StreamerMode ? StreamerPrivacyService.MaskPath(clean, true) : clean;
+                    RefreshInstalledMods();
+                    RefreshViceTwiceStatus();
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentGreen; _modsMsg.Text = GT("✓ Папка плагинов установлена: ", "✓ Plugins folder set: ", "✓ Папку плагінів встановлено: ") + StreamerPrivacyService.MaskPath(clean, _cfg.StreamerMode); }
+                }
+                catch (Exception ex)
+                {
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentCoral; _modsMsg.Text = GT("Ошибка папки плагинов: ", "Plugins folder error: ", "Помилка папки плагінів: ") + ex.Message; }
+                }
+            };
+            btnPickPlugDir.Click += (s, e) =>
+            {
+                using (var dlg = new System.Windows.Forms.FolderBrowserDialog { Description = GT("Выберите папку для плагинов (.asi)", "Select plugins (.asi) folder", "Оберіть папку для плагінів (.asi)"), SelectedPath = GetActivePluginsDir() })
+                {
+                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
+                        setCustomPluginsDir(dlg.SelectedPath);
+                }
+            };
+            btnApplyPlugDir.Click += (s, e) =>
+            {
+                string typed = (_customPluginsDirBox.Text ?? "").Trim();
+                if (typed.Contains("***")) return;
+                setCustomPluginsDir(typed);
+            };
+            btnResetPlugDir.Click += (s, e) => setCustomPluginsDir("");
+            plugDirRow.Children.Add(btnResetPlugDir);
+            plugDirRow.Children.Add(btnApplyPlugDir);
+            plugDirRow.Children.Add(btnPickPlugDir);
+            plugDirRow.Children.Add(_customPluginsDirBox);
+            modsDirStack.Children.Add(plugDirRow);
             modsDirBorder.Child = modsDirStack;
             instWrap.Children.Add(modsDirBorder);
 
@@ -4056,7 +4126,7 @@ namespace ReVIvedRadmin
             string forkRoot = Path.GetDirectoryName(mdir) ?? _rootDir;
             RefreshModProfilesCombo();
             RefreshModConflicts(forkRoot);
-            string pdir = Path.Combine(forkRoot, "plugins");
+            string pdir = GetActivePluginsDir();
             string sdir = Path.Combine(forkRoot, "scripts");
 
             var entries = new List<Tuple<string, string, string>>(); // (fullPath, folderTag, dirLabel)
@@ -4179,7 +4249,7 @@ namespace ReVIvedRadmin
             {
                 string mdir = GetActiveModsDir();
                 string forkRoot = Path.GetDirectoryName(mdir) ?? _rootDir;
-                string[] dirs = { mdir, Path.Combine(forkRoot, "plugins"), Path.Combine(forkRoot, "scripts") };
+                string[] dirs = { mdir, GetActivePluginsDir(), Path.Combine(forkRoot, "scripts") };
                 var diskFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (string d in dirs)
@@ -4693,14 +4763,13 @@ namespace ReVIvedRadmin
             }
         }
 
-        private static int ExtractModsFromZip(string zipPath, string modsDir, List<string> extractedOut = null, string pluginsDir = null)
+        private static int ExtractModsFromZip(string zipPath, string modsDir, List<string> extractedOut = null, string pluginsDir = null, string scriptsDir = null)
         {
             int modCount = 0;
             using (var za = ZipFile.OpenRead(zipPath))
             {
-                // First check if archive actually contains at least one .dll or .asi mod file
                 bool hasModBinary = false;
-                bool hasAsi = false, hasDll = false;
+                bool hasAsi = false, hasDll = false, hasLuau = false;
                 foreach (var e in za.Entries)
                 {
                     string fn = Path.GetFileName(e.FullName);
@@ -4708,25 +4777,31 @@ namespace ReVIvedRadmin
                     {
                         if (fn.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) { hasModBinary = true; hasDll = true; }
                         else if (fn.EndsWith(".asi", StringComparison.OrdinalIgnoreCase)) { hasModBinary = true; hasAsi = true; }
+                        else if (fn.EndsWith(".luau", StringComparison.OrdinalIgnoreCase)) { hasModBinary = true; hasLuau = true; }
                     }
                 }
                 if (!hasModBinary) return 0;
 
                 string asiTargetDir = !string.IsNullOrEmpty(pluginsDir) ? pluginsDir : modsDir;
+                string luauTargetDir = !string.IsNullOrEmpty(scriptsDir) ? scriptsDir : modsDir;
                 foreach (var e in za.Entries)
                 {
                     string fn = Path.GetFileName(e.FullName);
                     if (string.IsNullOrEmpty(fn)) continue;
                     string low = fn.ToLowerInvariant();
-                    if (low.EndsWith(".dll") || low.EndsWith(".asi") || low.EndsWith(".ini") || low.EndsWith(".json") || low.EndsWith(".toml"))
+                    if (low.EndsWith(".dll") || low.EndsWith(".asi") || low.EndsWith(".luau") || low.EndsWith(".ini") || low.EndsWith(".json") || low.EndsWith(".toml") || low.EndsWith(".cfg"))
                     {
-                        string destDir = low.EndsWith(".asi") || (hasAsi && !hasDll && !low.EndsWith(".dll")) ? asiTargetDir : modsDir;
+                        string destDir = modsDir;
+                        if (low.EndsWith(".asi") || (hasAsi && !hasDll && !low.EndsWith(".dll") && !low.EndsWith(".luau")))
+                            destDir = asiTargetDir;
+                        else if (low.EndsWith(".luau") || (hasLuau && !hasDll && !hasAsi && !low.EndsWith(".dll") && !low.EndsWith(".asi")))
+                            destDir = luauTargetDir;
                         Directory.CreateDirectory(destDir);
                         using (var es = e.Open())
                         using (var fs = File.Create(Path.Combine(destDir, fn)))
                             es.CopyTo(fs);
                         if (extractedOut != null) extractedOut.Add(fn);
-                        if (low.EndsWith(".dll") || low.EndsWith(".asi")) modCount++;
+                        if (low.EndsWith(".dll") || low.EndsWith(".asi") || low.EndsWith(".luau")) modCount++;
                     }
                 }
             }
@@ -5071,6 +5146,9 @@ namespace ReVIvedRadmin
             _modsMsg.Foreground = AccentWarn;
             _modsMsg.Text = "Загрузка мода " + label + "...";
             string mdir = GetActiveModsDir();
+            string pdir = GetActivePluginsDir();
+            string forkRootForScripts = Path.GetDirectoryName(mdir) ?? _rootDir;
+            string sdir = Path.Combine(forkRootForScripts, "scripts");
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
@@ -5241,7 +5319,7 @@ namespace ReVIvedRadmin
 
                         if (lowFn.EndsWith(".zip"))
                         {
-                            int n = ExtractModsFromZip(tmp, mdir, manifestFiles);
+                            int n = ExtractModsFromZip(tmp, mdir, manifestFiles, pdir, sdir);
                             if (n > 0)
                             {
                                 try { File.Delete(tmp); } catch { }
@@ -5270,7 +5348,9 @@ namespace ReVIvedRadmin
                         }
                         else
                         {
-                            File.Copy(tmp, Path.Combine(mdir, fn), true);
+                            string targetDir = lowFn.EndsWith(".asi") ? pdir : (lowFn.EndsWith(".luau") ? sdir : mdir);
+                            Directory.CreateDirectory(targetDir);
+                            File.Copy(tmp, Path.Combine(targetDir, fn), true);
                             try { File.Delete(tmp); } catch { }
                             manifestFiles.Add(fn);
                             installedCount++;

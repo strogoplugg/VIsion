@@ -304,6 +304,11 @@ namespace ReVIvedRadmin
 
         private string GetActivePluginsDir()
         {
+            if (_cfg != null && !string.IsNullOrWhiteSpace(_cfg.CustomPluginsDir))
+            {
+                string custom = _cfg.CustomPluginsDir.Trim();
+                try { Directory.CreateDirectory(custom); return custom; } catch { }
+            }
             string forkExe = FindForkExe(_cfg.VodkaDir);
             string forkRoot = !string.IsNullOrEmpty(forkExe) ? Path.GetDirectoryName(forkExe) : (_cfg.VodkaDir ?? "");
             if (!string.IsNullOrWhiteSpace(forkRoot) && Directory.Exists(forkRoot))
