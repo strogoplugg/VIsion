@@ -458,7 +458,7 @@ namespace ReVIvedRadmin
             WriteViceTwiceIni();
 
             string forkDir = Path.GetDirectoryName(forkExe);
-            bool isVodka = forkExe.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase);
+            bool isVodka = IsVodkaExe(forkExe);
             string effectiveConsole = string.IsNullOrWhiteSpace(_cfg.ConsoleProfile) ? "series-x" : _cfg.ConsoleProfile;
             bool skipIntro = false;
 

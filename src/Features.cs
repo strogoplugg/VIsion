@@ -661,7 +661,7 @@ namespace ReVIvedRadmin
 
         public static DiagnosticItem CheckLocalCompatibility(string forkDir, string gameDir, string rootDir)
         {
-            bool hasVodka = !string.IsNullOrWhiteSpace(forkDir) && File.Exists(Path.Combine(forkDir, "vodka.exe"));
+            bool hasVodka = !string.IsNullOrWhiteSpace(forkDir) && (File.Exists(Path.Combine(forkDir, "vodka-continued.exe")) || File.Exists(Path.Combine(forkDir, "vodka.exe")));
             bool hasLarp = !string.IsNullOrWhiteSpace(forkDir) && File.Exists(Path.Combine(forkDir, "larp.exe"));
             bool hasGame = !string.IsNullOrWhiteSpace(gameDir) && File.Exists(Path.Combine(gameDir, "game_scarlett_master.exe"));
 
@@ -938,6 +938,13 @@ namespace ReVIvedRadmin
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "4.3.0",
+                    Date = "2026-12-26",
+                    Summary = "Поддержка VODKA Continued (основной форк по умолчанию)",
+                    Details = "• Добавлена полная поддержка VODKA Continued (vodka-continued.exe) — теперь это основной форк по умолчанию в VISION Launcher\n• Автопоиск, запуск игры, кооператив ViceTwice, диагностика и графика автоматически отдают приоритет VODKA Continued (%LOCALAPPDATA%\\VODKA-Continued)\n• В разделе «Обновление форков» добавлен «VODKA Continued (Основной)» на первом месте с прямой HTTPS-загрузкой последних релизов с git.gtahub.st/ClemEsBot1/vodka-continued"
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "4.2.1",

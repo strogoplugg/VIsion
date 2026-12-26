@@ -43,6 +43,20 @@ namespace ReVIvedRadmin
             if (!Regex.IsMatch(repo, @"^[\w.-]+/[\w.-]+$")) throw new InvalidDataException(repo);
             return new JavaScriptSerializer().Deserialize<Release211>(Pack211.Fetch("https://api.github.com/repos/" + repo + "/releases/latest"));
         }
+        static string VodkaContinuedAsset()
+        {
+            try
+            {
+                var all = new JavaScriptSerializer().Deserialize<List<Release211>>(Pack211.Fetch("https://git.gtahub.st/api/v1/repos/ClemEsBot1/vodka-continued/releases"));
+                foreach (var release in all.Where(x => x.assets != null && !x.draft))
+                {
+                    string url = WinAsset(release);
+                    if (url != null && url.StartsWith("https://git.gtahub.st/")) return url;
+                }
+            }
+            catch { }
+            return "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases/download/vodka-continued-1.1.2-beta.2/vodka-continued-win64.zip";
+        }
         static string VictoryAsset()
         {
             try
@@ -80,28 +94,32 @@ namespace ReVIvedRadmin
         UIElement ForkUpdates()
         {
             var sp = new StackPanel();
-            foreach (string kind in new[] { "VODKA", "VIctory Bogdy", "PengVIn" })
+            foreach (string kind in new[] { "VODKA Continued", "VODKA", "VIctory Bogdy", "PengVIn" })
             {
-                string page = kind == "VODKA" ? "https://github.com/skuza-oss/vodka/releases/latest" : kind == "PengVIn" ? PengVInRadicleUrl : VictoryBogdyRadicleUrl;
-                string local = kind == "VODKA" ? @"app.skuza.vodka" : kind == "PengVIn" ? "PengVIn" : "VIctoryBogdy";
-                var note = Note(kind); note.Width = 290;
+                string page = kind == "VODKA Continued" ? "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases" : kind == "VODKA" ? "https://github.com/skuza-oss/vodka/releases/latest" : kind == "PengVIn" ? PengVInRadicleUrl : VictoryBogdyRadicleUrl;
+                string local = kind == "VODKA Continued" ? "VODKA-Continued" : kind == "VODKA" ? @"app.skuza.vodka" : kind == "PengVIn" ? "PengVIn" : "VIctoryBogdy";
+                string label = kind == "VODKA Continued" ? "VODKA Continued (Основной)" : kind;
+                var note = Note(label); note.Width = 290;
                 Action detect = () =>
                 {
                     string f = FindForkExe(_cfg.VodkaDir);
-                    if (ForkKind() != kind || String.IsNullOrEmpty(f)) f = FindForkExe(Local(local));
-                    if (!String.IsNullOrEmpty(f) && !Directory.Exists(f)) { string v = Version211(f); note.Text = kind + "  " + (v == "" ? "—" : v); note.ToolTip = f; }
+                    bool match = kind == "VODKA Continued"
+                        ? (!String.IsNullOrEmpty(f) && f.EndsWith("vodka-continued.exe", StringComparison.OrdinalIgnoreCase))
+                        : (ForkKind() == kind && !String.IsNullOrEmpty(f));
+                    if (!match) f = FindForkExe(Local(local));
+                    if (!String.IsNullOrEmpty(f) && !Directory.Exists(f)) { string v = Version211(f); note.Text = label + "  " + (v == "" ? "—" : v); note.ToolTip = f; }
                 };
                 detect(); _setFork.TextChanged += (s, e) => detect();
                 var btn = Btn(L.T("feature211_84"), () =>
                 {
-                    if (Playing() || preparing || Running(_serverProc)) throw new InvalidOperationException(L.T("feature211_85")); string url = null; note.Text = kind + " …";
+                    if (Playing() || preparing || Running(_serverProc)) throw new InvalidOperationException(L.T("feature211_85")); string url = null; note.Text = label + " …";
                     Work(() =>
                     {
-                        try { url = kind == "VODKA" ? WinAsset(Latest("skuza-oss/vodka")) : kind == "VIctory Bogdy" ? VictoryAsset() : RadicleAsset(page); } catch { }
+                        try { url = kind == "VODKA Continued" ? VodkaContinuedAsset() : kind == "VODKA" ? WinAsset(Latest("skuza-oss/vodka")) : kind == "VIctory Bogdy" ? VictoryAsset() : RadicleAsset(page); } catch { }
                     }, () =>
                     {
-                        if (String.IsNullOrEmpty(url) || (!url.StartsWith("https://github.com/") && !url.StartsWith("https://git.victorybogdy.com/"))) { note.Text = kind + " · " + L.T("feature211_86"); Process.Start(page); return; }
-                        if (kind != "VODKA" && MessageBox.Show(url, kind, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                        if (String.IsNullOrEmpty(url) || (!url.StartsWith("https://github.com/") && !url.StartsWith("https://git.victorybogdy.com/") && !url.StartsWith("https://git.gtahub.st/"))) { note.Text = label + " · " + L.T("feature211_86"); Process.Start(page); return; }
+                        if (kind != "VODKA Continued" && kind != "VODKA" && MessageBox.Show(url, kind, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
                         string file = Path.GetFileName(new Uri(url).AbsolutePath);
                         string dir = Path.Combine(_dataDir, "forks", kind, Guid.NewGuid().ToString("N")), path = ForkFiles.Root(dir, file);
                         string exe = "";

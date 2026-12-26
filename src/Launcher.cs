@@ -1400,6 +1400,20 @@ namespace ReVIvedRadmin
             string foundGame = "";
             string foundData = Directory.Exists(vodkaAppDir) ? vodkaAppDir : "";
 
+            // 0. Prefer Vodka Continued (primary fork) if installed on PC
+            var continuedCandidates = new List<string>
+            {
+                Path.Combine(localApp, "VODKA-Continued"),
+                Path.Combine(userProf, "Downloads", "VODKA-Continued"),
+                Path.Combine(userProf, "Desktop", "VODKA-Continued"),
+                Path.Combine(_rootDir, "VODKA-Continued"),
+                Path.Combine(localApp, "VODKA")
+            };
+            foreach (var c in continuedCandidates)
+            {
+                if (File.Exists(Path.Combine(c, "vodka-continued.exe"))) { foundVodka = c; break; }
+            }
+
             // 1. Read VODKA's own launcher-config.json (works on any user's PC where VODKA was configured!)
             try
             {
@@ -1411,7 +1425,7 @@ namespace ReVIvedRadmin
                         var paths = (Dictionary<string, object>)doc["paths"];
                         Func<string, string> gp = k => paths.ContainsKey(k) && paths[k] != null ? paths[k].ToString() : "";
                         string larpExe = gp("larpExe");
-                        if (!string.IsNullOrWhiteSpace(larpExe) && File.Exists(larpExe))
+                        if (string.IsNullOrEmpty(foundVodka) && !string.IsNullOrWhiteSpace(larpExe) && File.Exists(larpExe))
                             foundVodka = Path.GetDirectoryName(larpExe);
                         string gDir = gp("gameDir");
                         if (!string.IsNullOrWhiteSpace(gDir) && File.Exists(Path.Combine(gDir, "game_scarlett_master.exe")))
@@ -1429,10 +1443,14 @@ namespace ReVIvedRadmin
             {
                 var vodkaCandidates = new List<string>
                 {
+                    Path.Combine(localApp, "VODKA-Continued"),
                     Path.Combine(localApp, "VODKA"),
+                    Path.Combine(userProf, "Downloads", "VODKA-Continued"),
                     Path.Combine(userProf, "Downloads", "VODKA"),
                     Path.Combine(userProf, "Downloads", "VIctory-Forks", "VODKA"),
+                    Path.Combine(userProf, "Desktop", "VODKA-Continued"),
                     Path.Combine(userProf, "Desktop", "VODKA"),
+                    Path.Combine(_rootDir, "VODKA-Continued"),
                     Path.Combine(_rootDir, "VODKA")
                 };
                 // Also check immediate subfolders of Downloads
@@ -1443,7 +1461,7 @@ namespace ReVIvedRadmin
                 }
                 foreach (var c in vodkaCandidates)
                 {
-                    if (File.Exists(Path.Combine(c, "vodka.exe"))) { foundVodka = c; break; }
+                    if (File.Exists(Path.Combine(c, "vodka-continued.exe")) || File.Exists(Path.Combine(c, "vodka.exe"))) { foundVodka = c; break; }
                 }
             }
 
@@ -1495,11 +1513,18 @@ namespace ReVIvedRadmin
                    " | GTA VI: " + (string.IsNullOrEmpty(_cfg.GameDir) ? "—" : _cfg.GameDir);
         }
 
+        internal static bool IsVodkaExe(string exePath)
+        {
+            if (string.IsNullOrWhiteSpace(exePath)) return false;
+            return exePath.EndsWith("vodka-continued.exe", StringComparison.OrdinalIgnoreCase)
+                || exePath.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static string FindForkExe(string dir)
         {
             if (string.IsNullOrWhiteSpace(dir)) return "";
             string[] names = {
-                "vodka.exe", "larp.exe", "friendzone.exe",
+                "vodka-continued.exe", "vodka.exe", "larp.exe", "friendzone.exe",
                 "bogdy.exe", "victory-bogdy.exe", "victory-bogdy-engine.exe", "victory-bogdy-launcher.exe", "victory.exe",
                 "pengvin.exe", "pengvin-kernel.exe", "pengvin-launcher.exe"
             };
@@ -1567,7 +1592,7 @@ namespace ReVIvedRadmin
                         if (paths.ContainsKey("larpExe") && paths["larpExe"] != null)
                         {
                             string p = paths["larpExe"].ToString();
-                            if (File.Exists(p) && p.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase))
+                            if (File.Exists(p) && IsVodkaExe(p))
                                 found = Path.GetDirectoryName(p);
                         }
                     }
@@ -1583,7 +1608,7 @@ namespace ReVIvedRadmin
                     Path.Combine(userProf, "Desktop", "VODKA")
                 };
                 foreach (var c in cands)
-                    if (File.Exists(Path.Combine(c, "vodka.exe"))) { found = c; break; }
+                    if (File.Exists(Path.Combine(c, "vodka-continued.exe")) || File.Exists(Path.Combine(c, "vodka.exe"))) { found = c; break; }
             }
             if (!string.IsNullOrEmpty(found))
             {
@@ -8283,7 +8308,7 @@ namespace ReVIvedRadmin
             string verFile = Path.Combine(dir, "friendzone-version.txt");
             string ver = "";
             try { if (File.Exists(verFile)) ver = File.ReadAllText(verFile).Trim(); } catch { }
-            bool hasVodka = File.Exists(Path.Combine(dir, "vodka.exe"));
+            bool hasVodka = File.Exists(Path.Combine(dir, "vodka-continued.exe")) || File.Exists(Path.Combine(dir, "vodka.exe"));
             bool hasMod = File.Exists(Path.Combine(dir, "mods", "ViceHookBoot.dll"));
             bool hasBindings = File.Exists(Path.Combine(dir, "bindings.ini"));
 
@@ -8996,7 +9021,7 @@ namespace ReVIvedRadmin
             // Align render width/height to multiples of 16 px for VODKA reflection buffers
             int rw = Math.Max(640, (width / 16) * 16);
             int rh = Math.Max(480, (height / 16) * 16);
-            bool isVodka = forkExe.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase);
+            bool isVodka = IsVodkaExe(forkExe);
 
             var psi = new ProcessStartInfo
             {
@@ -9376,7 +9401,7 @@ namespace ReVIvedRadmin
             Directory.CreateDirectory(sessionDir);
 
             // Launch vodka.exe (or larp.exe) DIRECTLY, automatically reading and applying all user settings from VODKA's launcher-config.json!
-            bool isVodka = forkExe.EndsWith("vodka.exe", StringComparison.OrdinalIgnoreCase);
+            bool isVodka = IsVodkaExe(forkExe);
             string effectiveConsole = _cfg.ConsoleProfile;
             bool skipIntro = true;
 
