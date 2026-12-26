@@ -379,6 +379,9 @@ namespace ReVIvedRadmin
             };
         }
         private ContentControl _pageHost;
+        private Grid _pagesGrid;
+        private bool _ghNotesLoaded;
+        private bool _changelogExpanded;
         private TextBlock _sideUser, _sideUserSub, _sideIp, _sideHub;
         private Border _sideDot, _sideAvatarHost;
 
@@ -2365,8 +2368,15 @@ namespace ReVIvedRadmin
             rightDock.Children.Add(_inviteBanner);
 
             _inviteBanner.IsVisibleChanged += (s, e) => { if (_inviteBanner.IsVisible) Reveal(_inviteBanner, 0, -12, 260, 0); };
+            _pagesGrid = new Grid { ClipToBounds = true };
+            for (int pi = 0; pi < _pages.Count; pi++)
+            {
+                var p = _pages[pi];
+                p.Visibility = (pi == _currentPageIndex) ? Visibility.Visible : Visibility.Collapsed;
+                _pagesGrid.Children.Add(p);
+            }
             _pageHost = new ContentControl { MaxWidth = 1460, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalContentAlignment = VerticalAlignment.Stretch, ClipToBounds = true };
+                VerticalContentAlignment = VerticalAlignment.Stretch, ClipToBounds = true, Content = _pagesGrid };
             _pageHost.SizeChanged += (s, e) => FitCover(_cover);
             rightDock.Children.Add(_pageHost);
             rootDock.Children.Add(rightDock);
@@ -2437,7 +2447,20 @@ namespace ReVIvedRadmin
             int previous = _currentPageIndex;
             _currentPageIndex = idx;
             var page = _pages[idx];
-            _pageHost.Content = page;
+            if (_pagesGrid != null)
+            {
+                if (!ReferenceEquals(_pageHost.Content, _pagesGrid))
+                    _pageHost.Content = _pagesGrid;
+                for (int pi = 0; pi < _pages.Count; pi++)
+                {
+                    var vis = (pi == idx) ? Visibility.Visible : Visibility.Collapsed;
+                    if (_pages[pi].Visibility != vis) _pages[pi].Visibility = vis;
+                }
+            }
+            else
+            {
+                _pageHost.Content = page;
+            }
 
             if (IsLoaded)
             {
@@ -2446,7 +2469,6 @@ namespace ReVIvedRadmin
             }
             PositionTab(IsLoaded);
 
-            if(idx==6 && refreshGraphics!=null)refreshGraphics();
             if (idx == 0) UpdateChecklist();
             if (idx == 3)
             {
@@ -2456,8 +2478,17 @@ namespace ReVIvedRadmin
             }
             if (idx == 6)
             {
-                RefreshBackupsList();
-                LoadGitHubReleaseNotesAsync();
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_currentPageIndex != 6) return;
+                    if (refreshGraphics != null) refreshGraphics();
+                    RefreshBackupsList();
+                    if (!_ghNotesLoaded)
+                    {
+                        _ghNotesLoaded = true;
+                        LoadGitHubReleaseNotesAsync();
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Background);
             }
             for (int i = 0; i < _navButtons.Count; i++)
             {
@@ -6762,8 +6793,10 @@ namespace ReVIvedRadmin
                 if (cmp != 0) return cmp;
                 return string.Compare(b != null ? b.Date : "", a != null ? a.Date : "", StringComparison.OrdinalIgnoreCase);
             });
-            foreach (var e in sorted)
+            int limit = _changelogExpanded ? sorted.Count : Math.Min(4, sorted.Count);
+            for (int ci = 0; ci < limit; ci++)
             {
+                var e = sorted[ci];
                 var box = new Border
                 {
                     Background = BgInput,
@@ -6785,6 +6818,15 @@ namespace ReVIvedRadmin
                     sp.Children.Add(new TextBlock { Text = e.Details, Foreground = TextSub, FontSize = 11, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
                 box.Child = sp;
                 _changelogPanel.Children.Add(box);
+            }
+            if (!_changelogExpanded && sorted.Count > limit)
+            {
+                var btnMore = MakeButton("Показать всю историю (" + sorted.Count + ")", BgInput, 230, 30);
+                btnMore.FontSize = 12;
+                btnMore.HorizontalAlignment = HorizontalAlignment.Left;
+                btnMore.Margin = new Thickness(0, 4, 0, 0);
+                btnMore.Click += (s, ev) => { _changelogExpanded = true; RenderChangelogEntries(sorted); };
+                _changelogPanel.Children.Add(btnMore);
             }
         }
 
