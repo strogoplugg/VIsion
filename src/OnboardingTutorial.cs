@@ -49,18 +49,14 @@ namespace ReVIvedRadmin
             _tutorialAutoTriggered = true;
 
             string seen = _cfg != null ? (_cfg.LastTutorialVersion ?? "").Trim() : "";
-            string current = SocialService.AppVersion ?? "";
-            bool isBrandNew = string.IsNullOrEmpty(seen);
-            bool isNewVersion = !string.Equals(seen, current, StringComparison.OrdinalIgnoreCase);
-
-            if (!isBrandNew && !isNewVersion) return;
+            if (!string.IsNullOrEmpty(seen)) return;
 
             var delay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(_cfg != null && _cfg.SkipIntro ? 350 : 1200) };
             delay.Tick += (s, e) =>
             {
                 delay.Stop();
                 if (!IsLoaded || !IsVisible) return;
-                ShowOnboardingTutorial(true, isBrandNew);
+                ShowOnboardingTutorial(true, true);
             };
             delay.Start();
         }
