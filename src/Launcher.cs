@@ -7018,8 +7018,7 @@ namespace ReVIvedRadmin
             glassEntry.Click += (s,e)=>OpenGlass();
             outer.Children.Add(glassEntry);
 
-            var btnOpenTutorial = MakeButton("?   " + GT("Инструкция и туториал по лаунчеру (F1)", "Launcher guide & tutorial (F1)", "Інструкція та туторіал по лаунчеру (F1)"), BgInput, 335, 38);
-            btnOpenTutorial.HorizontalAlignment = HorizontalAlignment.Left;
+            var btnOpenTutorial = MakeButton("?   " + GT("Инструкция и туториал по лаунчеру (F1)", "Launcher guide & tutorial (F1)", "Інструкція та туторіал по лаунчеру (F1)"), BgInput, 335, 42);
             btnOpenTutorial.Margin = new Thickness(0, 0, 0, 14);
             btnOpenTutorial.ToolTip = GT("Пошаговый гид по всем вкладкам и функциям VIsion Launcher", "Step-by-step guide to every tab and feature in VIsion Launcher", "Покроковий гід по всіх вкладках та функціях VIsion Launcher");
             btnOpenTutorial.Click += (s, e) => ShowOnboardingTutorial(false, false);
