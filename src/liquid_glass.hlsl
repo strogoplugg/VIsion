@@ -77,6 +77,11 @@ float4 main(float2 uv : TEXCOORD) : COLOR
 
     float2 dir = lerp(n, radial, 0.45);
     float2 dispPx = (dir * tan(beta) * minR * 0.82 + p * 0.055) * bend;
+    // Sidebar lens: keep central type readable and curve strokes at the bevel.
+    if(material.w < -1.5){
+        float shoulder = saturate(1.0 - h / (minR*.85));
+        dispPx = (p * float2(.046,.078) + n * (4.8*shoulder*shoulder + 3.2*tilt)) * bend;
+    }
     float2 refrUv = uv - dispPx / size;
 
     // Chromatic dispersion at curved edges
@@ -114,6 +119,7 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     gloss += 0.28 * exp(-abs(edge - 6.0) * 0.48) * spec;
 
     float hairline = 1.0 - smoothstep(0.35, 1.45, abs(edge - 1.0));
+    if(material.w < -1.5) hairline=0;
     gloss += hairline * (0.34 + 0.58 * spec + 0.44 * glint);
     gloss += (0.04 + 0.46 * spec) * exp(-abs(edge - 2.1) * 1.75);
     gloss += 0.10 * pow(max(sky, 0.0), 4.0);

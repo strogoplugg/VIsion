@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -29,7 +29,7 @@ namespace ReVIvedRadmin
             foreach(var resources in Resources.MergedDictionaries)
                 if(!dialog.Resources.MergedDictionaries.Contains(resources))dialog.Resources.MergedDictionaries.Add(resources);
         }
-        private Action refreshRibbon;
+
         private void SyncButtons(DependencyObject node)
         {
             if(node is UIElement && !((UIElement)node).IsVisible)return;
@@ -338,7 +338,10 @@ namespace ReVIvedRadmin
                 photo.Source=initialPhoto;
                 background.Background=Brushes.White;
                 letters.Visibility=Visibility.Collapsed;
-                SaveConfig(); LiquidGlassEngine.RefreshAllTracked();refreshRibbon();SyncButtons(glassRoot);
+                SaveConfig();
+                LiquidGlassEngine.RefreshAllTracked();
+                if(refreshNavigationLens!=null)refreshNavigationLens();
+                SyncButtons(glassRoot);
                 _navButtons[_currentPageIndex].Focus();
             };
             view.PreviewKeyDown+=(s,e)=>{

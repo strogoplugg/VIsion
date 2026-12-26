@@ -62,19 +62,25 @@ namespace ReVIvedRadmin
             return w;
         }
         void PopupPanel(UIElement body, string title) { Dialog211(body, title).ShowDialog(); }
-        static string[] Themes = { "ZexM Obsidian", "Новогодняя", "Vice Sunset", "Ocean Neon", "Emerald Keys", "Midnight Vice", "Crimson Heat" };
+        static string[] Themes = { "Obsidian", "Новогодняя", "Vice Sunset", "Ocean Neon", "Emerald Keys", "Midnight Vice", "Crimson Heat", "Solar Dunes", "Polar Signal", "Tokyo Circuit" };
         readonly string[] originalColors = "080A0F 0E1118 141925 1C2333 2E3A52 FF4769 FF6B81 3BE8B0 FFC857 2A1622".Split(' ');
         string[] palette;
         void Palette()
         {
             string[] colors ={
-   "080A0F 0E1118 141925 1C2333 2E3A52 FF4769 FF6B81 3BE8B0 FFC857 2A1622",
+   "090909 101010 191919 262626 414141 E6E6E6 BDBDBD F5F5F5 AAAAAA 303030",
    "061911 0C281D 123728 1D4836 42745A FF6171 FF8D80 64EDAB FFDB88 732536",
    "0E1020 131629 191D34 282E4A 303552 65EAD5 FF838F 63E9CB FFC787 233F48",
    "061425 081D32 0C2742 143856 235174 59D6FF FF899A 6BFFDB FCE394 114964",
    "081815 0C211D 103028 194137 2D574C 8BE89C FF8580 4CECB3 FFD56A 22503B",
    "100D21 19122F 221A39 35274F 493864 C4A4FF FF849D 63E7DA FFC981 443063",
-   "1C0D18 281221 351929 48243A 64344A FF8294 FF745D 71E3BC FFD289 612338"};
+   "1C0D18 281221 351929 48243A 64344A FF8294 FF745D 71E3BC FFD289 612338",
+   "15110F 201A16 292019 362B21 584134 FFB052 FF714A 93EAC2 FFE8AF 49301C",
+   "071619 0C2026 112C32 17383D 29535B 6DEAD6 76C8FF A9F6BE FFD599 12453F",
+   "110F1F 18152B 211F36 302D4A 453E66 E59CFF FF629E 7DF0CB FFD296 412553"};
+            if(_cfg.UiTheme=="ZexM Obsidian")_cfg.UiTheme=Themes[0];
+            Monochrome=Array.IndexOf(Themes,_cfg.UiTheme)<=0;
+            TextMain=Monochrome?Brushes.White:Hex("#FFF7EB");
             palette = colors[Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme))].Split(' ');
             BgWindow = Hex("#" + palette[0]); BgSidebar = Hex("#" + palette[1]); BgCard = Hex("#" + palette[2]); BgInput = Hex("#" + palette[3]); BorderCol = Hex("#" + palette[4]); Primary = Hex("#" + palette[5]); AccentCoral = Hex("#" + palette[6]); AccentGreen = Hex("#" + palette[7]); AccentWarn = Hex("#" + palette[8]); NavActiveBg = Hex("#" + palette[9]);
             LiquidGlassEngine.SetThemeAccent(Primary);
@@ -90,6 +96,15 @@ namespace ReVIvedRadmin
         {
             var a=Ink(first);var b=Ink(second);
             return Color.FromRgb((byte)(a.R+(b.R-a.R)*fraction),(byte)(a.G+(b.G-a.G)*fraction),(byte)(a.B+(b.B-a.B)*fraction));
+        }
+        internal static bool Monochrome;
+        internal static string GrayStyles(string xaml){
+            if(!Monochrome)return xaml;
+            return System.Text.RegularExpressions.Regex.Replace(xaml,@"#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})\b",m=>{
+                var c=(Color)ColorConverter.ConvertFromString(m.Value);
+                byte y=(byte)((54*c.R+183*c.G+19*c.B)/256);
+                return Color.FromArgb(c.A,y,y,y).ToString();
+            });
         }
         string PaintTheme(string xaml)
         {
@@ -201,6 +216,15 @@ namespace ReVIvedRadmin
             var sp = new StackPanel(); var theme = Choice(Themes, Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme)));
             theme.SelectionChanged += (s, e) => { if (theme.SelectedIndex < 0) return; _cfg.UiTheme = Themes[theme.SelectedIndex]; SaveConfig(); Palette(); Background = BgWindow; Resources.MergedDictionaries.Clear(); ApplyDarkThemeResources(); Redraw211(); };
             sp.Children.Add(FieldRow(L.T("feature211_70"), theme));
+            var position=Choice(new[]{GT("Сбоку","Side","Збоку"),GT("Снизу","Bottom","Знизу")},_cfg.BottomNavigation?1:0);
+            position.Name="NavigationPlacement";
+            position.SelectionChanged+=(sender,args)=>{
+                if(position.SelectedIndex<0 || _cfg.BottomNavigation==(position.SelectedIndex==1))return;
+                _cfg.BottomNavigation=position.SelectedIndex==1;
+                SaveConfig();
+                Dispatcher.BeginInvoke(new Action(Redraw211),System.Windows.Threading.DispatcherPriority.Background);
+            };
+            sp.Children.Add(FieldRow(GT("Расположение меню","Menu position","Розташування меню"),position));
             var introRow=new WrapPanel();
             introRow.Children.Add(Toggle(GT("Заставка при запуске","Show startup intro","Заставка при запуску"),!_cfg.SkipIntro,x=>_cfg.SkipIntro=!x));
             var preview=MakeButton(GT("Посмотреть заставку","Preview intro","Переглянути заставку"),BgInput,190,34);

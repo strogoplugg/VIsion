@@ -16,15 +16,15 @@ using System.Windows.Shell;
 
 [assembly: AssemblyTitle("VISION Launcher Setup")]
 [assembly: AssemblyProduct("VISION Launcher")]
-[assembly: AssemblyVersion("5.2.1.0")]
-[assembly: AssemblyFileVersion("5.2.1.0")]
-[assembly: AssemblyInformationalVersion("5.2.1")]
+[assembly: AssemblyVersion("5.2.3.0")]
+[assembly: AssemblyFileVersion("5.2.3.0")]
+[assembly: AssemblyInformationalVersion("5.2.3")]
 
 namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "5.2.1";
+        public const string SetupVersion = "5.2.3";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");
@@ -67,9 +67,7 @@ namespace ReVIvedRadminSetup
         {
             { "tb",       new[] { "Установка", "Setup", "Встановлення" } },
             { "version",  new[] { "Версия лаунчера", "Launcher version", "Версія лаунчера" } },
-            { "hero_sub", new[] { "В комплект входят лаунчер, сервер, мод 0.1.173, пресеты, ресурсы и исходный код.",
-                                   "Includes the launcher, server, mod 0.1.173, presets, assets and source code",
-                                   "У комплекті лаунчер, сервер, мод 0.1.173, пресети, ресурси та вихідний код" } },
+            { "hero_sub", new[] { "Лаунчер, ресурсы и исходный код. Игра, сервер и сторонние моды не входят в эту сборку.", "Launcher, assets and source. Game, server and third-party mods are not bundled in this edition.", "Лаунчер, ресурси та вихідний код. Гра, сервер і сторонні моди не входять до цієї збірки." } },
             { "dir_lbl",  new[] { "Папка установки", "Install folder", "Папка встановлення" } },
             { "browse",   new[] { "Обзор", "Browse", "Огляд" } },
             { "shortcut", new[] { "Создать ярлык на рабочем столе", "Create a desktop shortcut", "Створити ярлик на робочому столі" } },

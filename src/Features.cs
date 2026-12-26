@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -937,6 +937,20 @@ namespace ReVIvedRadmin
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "5.2.3",
+                    Date = "2026-12-26",
+                    Summary = "Исправлены снег и возврат из режима «Линза»",
+                    Details = "Снег и сугробы работают независимо от темы. Исправлено закрытие предпросмотра линзы."
+                },
+                new ReleaseNoteEntry
+                {
+                    Version = "5.2.2",
+                    Date = "2026-12-26",
+                    Summary = "Настраиваемая навигация и новые темы",
+                    Details = "Настройки → Оформление и запуск → Расположение меню. Боковая и нижняя навигация с Liquid Glass, новые заставки и цветные баннеры."
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "5.2.1",

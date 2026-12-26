@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -489,7 +489,7 @@ namespace ReVIvedRadmin
         /// </summary>
         public static ResourceDictionary BuildLiquidGlassControlsDictionary()
         {
-            const string xaml = @"
+            string xaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                     xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
 
@@ -1012,7 +1012,8 @@ namespace ReVIvedRadmin
             ctx.XmlnsDictionary.Add("", "http://schemas.microsoft.com/winfx/2006/xaml/presentation");
             ctx.XmlnsDictionary.Add("x", "http://schemas.microsoft.com/winfx/2006/xaml");
             ctx.XmlnsDictionary.Add("local", "clr-namespace:ReVIvedRadmin;assembly=" + typeof(LiquidSliderSurface).Assembly.GetName().Name);
-            return (ResourceDictionary)XamlReader.Parse(xaml.Replace("#64EDAB", MainWindow.MenuAccent.ToString()).Replace("#3064EDAB","#30"+MainWindow.MenuAccent.ToString().Substring(3)).Replace("#9764EDAB","#97"+MainWindow.MenuAccent.ToString().Substring(3)), ctx);
+            xaml=xaml.Replace("#FFFF4769",MainWindow.MenuAccent.ToString()).Replace("#FF4769",MainWindow.MenuAccent.ToString());
+            return (ResourceDictionary)XamlReader.Parse(MainWindow.GrayStyles(xaml.Replace("#A6133326","#CC"+MainWindow.MenuSurface.ToString().Substring(3)).Replace("#64EDAB", MainWindow.MenuAccent.ToString()).Replace("#3064EDAB","#30"+MainWindow.MenuAccent.ToString().Substring(3)).Replace("#9764EDAB","#97"+MainWindow.MenuAccent.ToString().Substring(3))), ctx);
         }
     }
 
@@ -1119,3 +1120,4 @@ namespace ReVIvedRadmin
         }
     }
 }
+

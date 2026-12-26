@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -59,6 +59,7 @@ namespace ReVIvedRadmin
         public bool RunAtLogin {get;set;}
         public bool SkipIntro {get;set;}
         public string UiTheme {get;set;}
+        public bool BottomNavigation {get;set;}
         public int SaveSlot {get;set;}
         public bool EnableNewYearDecor {get;set;}
         public bool EnableNewYearSnow {get;set;}
@@ -87,7 +88,7 @@ namespace ReVIvedRadmin
         public string LastSessionNetworkType { get; set; }
         public LauncherConfig()
         {
-            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="ZexM Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
+            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
             VtMode = 0; VtAddress = ""; VtPort = "7777"; VtFriendlyFire = false; VtDoors = true; VtCarFollow = true; VtWorldSync = true;
             StreamerMode = false; LowEffectsMode = false; ProfileVisibility = "local"; ExternalImageUploadConsent = false;
             LastSessionName = ""; LastSessionHost = ""; LastSessionPort = 7777; LastSessionUtc = ""; LastSessionParticipants = new List<string>(); LastSessionNetworkType = "";
@@ -592,10 +593,6 @@ namespace ReVIvedRadmin
             LiquidGlassEngine.SetMotion(this,GlassPreferences.Motion);
             PreviewKeyDown += (sender,args) => {
                 if(dismissGlass!=null)return;
-                if(_draggingTab){
-                    if(args.Key==System.Windows.Input.Key.Escape)EndDrop(0,false);
-                    args.Handled=true;return;
-                }
                 if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
                     args.Handled = JumpKey(args.Key);
             };
@@ -715,11 +712,15 @@ namespace ReVIvedRadmin
             private bool done;
             private Window owner;
 
+            readonly int scene;
             public ThemeIntro(Grid parent, ImageSource image, string themeName)
+
             {
+                scene=Array.IndexOf(Themes,themeName);
                 bool isWinter = string.Equals(themeName, "Новогодняя", StringComparison.OrdinalIgnoreCase);
+
                 bool isViceSunset = string.Equals(themeName, "Vice Sunset", StringComparison.OrdinalIgnoreCase);
-                bool isZexm = string.Equals(themeName, "ZexM Obsidian", StringComparison.OrdinalIgnoreCase);
+                bool isZexm = string.Equals(themeName, "Obsidian", StringComparison.OrdinalIgnoreCase);
                 winter = isWinter;
                 if(!winter)RustCore.Initialize();
                 bgBrush=BgWindow;
@@ -749,7 +750,7 @@ namespace ReVIvedRadmin
                 vignetteBrush.Freeze();
                 ink.GradientStops.Add(new GradientStop(winter || isViceSunset ? Ink(AccentWarn) : isZexm ? BlendInk(AccentCoral, Brushes.White, .25) : glint, 0));
                 ink.GradientStops.Add(new GradientStop(winter ? Ink(Primary) : isViceSunset ? Ink(AccentCoral) : Ink(Primary), .56));
-                ink.GradientStops.Add(new GradientStop(winter ? Color.FromRgb(183,16,52) : isViceSunset ? Color.FromRgb(255,69,133) : isZexm ? Color.FromRgb(139,18,48) : BlendInk(Primary,BgCard,.42), 1));
+                ink.GradientStops.Add(new GradientStop(winter ? Color.FromRgb(183,16,52) : isViceSunset ? Color.FromRgb(255,69,133) : isZexm ? Color.FromRgb(148,148,148) : BlendInk(Primary,BgCard,.42), 1));
                 ink.Freeze();logo.Freeze();
                 water.GradientOrigin = new Point(.34, .18);
                 water.GradientStops.Add(new GradientStop(glint, 0));
@@ -881,6 +882,130 @@ namespace ReVIvedRadmin
                 }
             }
 
+            DrawingGroup landscape;
+            void DrawLandscape(DrawingContext dc,double w,double h,double t){
+                if(landscape==null){
+                    landscape=new DrawingGroup();
+                    using(var g=landscape.Open())PaintLandscape(g,scene);
+                    landscape.Freeze();
+                }
+                dc.PushClip(new RectangleGeometry(new Rect(0,0,w,h)));
+                double scale=Math.Max(w/1200,h/800)*(1+.025*Math.Exp(-1.35*t));
+                dc.PushTransform(new TranslateTransform((w-1200*scale)/2,(h-800*scale)/2));
+                dc.PushTransform(new ScaleTransform(scale,scale));
+                dc.DrawDrawing(landscape);
+                dc.Pop();dc.Pop();dc.Pop();
+                dc.DrawRectangle(new RadialGradientBrush(Ink(BgWindow,136),Ink(BgWindow,0)){RadiusX=.32,RadiusY=.38},null,new Rect(0,0,w,h));
+            }
+            static void PaintLandscape(DrawingContext g,int kind){
+                bool mono=kind==0,beach=kind==2,sea=kind==3,jungle=kind==4,city=kind==5;
+                Brush mid=mono?Primary:beach?AccentCoral:sea?Primary:jungle?AccentGreen:city?Primary:AccentCoral;
+                Brush light=mono?Brushes.White:beach?AccentWarn:sea?AccentGreen:jungle?AccentWarn:city?AccentCoral:AccentWarn;
+                Func<double,Brush> shade=f=>new SolidColorBrush(BlendInk(BgWindow,mid,f));
+                Action<Brush,string> shape=(b,path)=>g.DrawGeometry(b,null,Geometry.Parse(path));
+                var rand=new Random(193+kind);if(kind==1){
+                    var skyWinter=new LinearGradientBrush(Color.FromRgb(4,22,31),Color.FromRgb(37,131,105),90);
+                    g.DrawRectangle(skyWinter,null,new Rect(0,0,1200,800));
+                    g.DrawEllipse(new RadialGradientBrush(Ink(AccentWarn,115),Ink(AccentWarn,0)),null,new Point(875,199),310,310);
+                    g.DrawEllipse(new LinearGradientBrush(Colors.Ivory,Ink(AccentWarn),90),null,new Point(875,199),89,89);
+                    shape(Hex("#164340"),"M0 470 L189 239 265 340 423 214 604 441 835 307 911 340 1098 211 1200 323 V800 H0Z");
+                    shape(Hex("#91BEBC"),"M98 350 L189 239 258 331 187 288 163 317 157 302Z M327 291 L423 214 522 338 417 263 397 284 398 260Z M979 293 L1098 211 1200 323 1092 253 1068 272 1059 260Z");
+                    for(int layer=0;layer<3;layer++){
+                        double baseY=519+layer*102;
+                        var fir=Hex(new[]{"#12483F","#0B332E","#061F21"}[layer]);
+                        for(int i=0;i<37;i++){
+                            double xx=i*34,hh=rand.Next(65,190)*(1+.55*layer);
+                            if(layer>0 && xx>230 && xx<996)continue;
+                            g.PushTransform(new TranslateTransform(xx,baseY));
+                            g.PushTransform(new ScaleTransform(hh/200,hh/200));
+                            shape(fir,"M0 -205 L-30 -128 -16 -133 -46 -67 -29 -72 -63 0 H63 L29 -72 46 -67 16 -133 30 -128Z");
+                            shape(Hex("#8FBEB3"),"M0 -206 L-26 -137 -5 -152 18 -148Z");
+                            if(layer==2)for(int j=0;j<16;j++){
+                                double yy=rand.Next(12,151);
+                                var pos=new Point((rand.NextDouble()-.5)*(200-yy)*.43,-yy);
+                                var lamp=j%3==0?Primary:AccentWarn;
+                                g.DrawEllipse(new RadialGradientBrush(Ink(lamp,176),Ink(lamp,0)),null,pos,9,9);
+                                g.DrawEllipse(lamp,null,pos,1.8,1.8);
+                            }
+                            g.Pop();g.Pop();
+                        }
+                        g.DrawEllipse(new LinearGradientBrush(Color.FromRgb(154,201,194),Color.FromRgb(21,66,70),90),null,new Point(layer==1?980:205,baseY+138),1540,172);
+                    }
+                    return;
+                }
+                var sky=new LinearGradientBrush(Ink(BgWindow),BlendInk(mid,light,.28),90);
+                sky.GradientStops.Add(new GradientStop(BlendInk(BgWindow,mid,.25),.27));
+                sky.GradientStops.Add(new GradientStop(BlendInk(mid,light,.26),.68));
+                g.DrawRectangle(sky,null,new Rect(0,0,1200,800));
+                
+                for(int i=0;i<115;i++)g.DrawEllipse(new SolidColorBrush(Ink(light,(byte)rand.Next(45,180))),null,new Point(rand.Next(1200),rand.Next(340)),1.3,1.3);
+                double x=sea||city?285:905,y=beach?362:240,r=mono?148:city?99:135;
+                g.DrawEllipse(new RadialGradientBrush(Ink(light,102),Ink(light,0)),null,new Point(x,y),r*2.3,r*2.3);
+                g.DrawEllipse(new LinearGradientBrush(Ink(light),BlendInk(mid,light,.25),90),null,new Point(x,y),r,r);
+                if(mono||city)g.DrawEllipse(mono?BgWindow:shade(.18),null,new Point(x-18,y-12),r-8,r-8);
+                if(mono){
+                    shape(shade(.34),"M0 440 L190 300 312 390 410 345 544 462 735 320 830 426 1030 270 1200 407 V800 H0Z");
+                    shape(shade(.15),"M0 260 L185 384 267 367 525 540 780 475 1030 316 1200 415 V800 H0Z");
+                    shape(shade(.58),"M1030 316 L859 465 946 451 939 470 1048 412 1016 402Z");
+                    shape(BgWindow,"M0 350 L265 520 503 590 812 532 1200 349 V800 H0Z");
+                    shape(shade(.26),"M730 535 L585 592 683 629 384 800 H568 L729 623 612 591Z");
+                    return;
+                }
+                if(kind==6){
+                    shape(shade(.36),"M0 410 L265 402 300 300 420 300 455 440 690 470 740 352 795 352 820 474 1200 399 V800 H0Z");
+                    shape(shade(.14),"M0 190 H160 L184 281 224 295 244 421 417 526 718 554 988 430 1025 296 H1200 V800 H0Z");
+                    shape(BgWindow,"M0 289 L130 383 155 477 470 587 707 587 1064 447 1106 346 H1200 V800 H0Z");
+                    shape(shade(.16),"M590 575 L333 800 H920 L616 575Z");
+                    shape(light,"M602 578 L585 800 H591Z M607 578 L620 800 H627Z");
+                    return;
+                }
+                if(city||beach){
+                    for(int i=0;i<48;i++){
+                        int top=rand.Next(city?285:407,526);
+                        g.DrawRectangle(shade(.13),null,new Rect(i*25,top,26,550-top));
+                        for(int k=top+8;k<535;k+=13)if(rand.Next(3)==1)g.DrawRectangle(light,null,new Rect(i*25+5,k,5,2));
+                    }
+                }
+                if(jungle){
+                    shape(shade(.27),"M0 150 Q122 157 211 346 T536 472 Q625 372 852 423 T1200 212 V600 H0Z");
+                    shape(shade(.12),"M0 302 Q143 232 348 469 T870 459 Q990 311 1200 321 V600 H0Z");
+                }
+                g.DrawRectangle(new LinearGradientBrush(BlendInk(BgWindow,mid,.38),Ink(BgWindow),90),null,new Rect(0,535,1200,265));
+                for(int i=0;i<190;i++){
+                    double v=rand.NextDouble(),xx=x+(rand.NextDouble()-.5)*(105+v*280);
+                    g.DrawRectangle(new SolidColorBrush(Ink(light,(byte)rand.Next(22,124))),null,new Rect(xx,538+240*v,rand.Next(4,37),1+v*2));
+                }
+                if(city){
+                    var cable=new Pen(shade(.06),6);
+                    g.DrawGeometry(null,cable,Geometry.Parse("M0 399 Q220 492 386 494 Q754 513 970 235 Q1072 355 1200 386"));
+                    g.DrawRectangle(BgWindow,null,new Rect(0,493,1200,18));
+                    for(int i=0;i<1200;i+=24)g.DrawEllipse(light,null,new Point(i,493),2,2);
+                    shape(BgWindow,"M945 655 L957 213 H983 L996 655Z M163 578 L170 364 H183 L190 578Z");
+                }else if(sea){
+                    shape(shade(.11),"M730 568 L866 486 1032 469 1200 380 V800 H1030Z");
+                    shape(BgWindow,"M938 495 L956 259 H994 L1013 495Z M938 251 H1013 V268 H938Z M934 214 L975 184 1018 214Z");
+                    g.DrawRectangle(light,null,new Rect(953,217,44,31));
+                    shape(new SolidColorBrush(Ink(light,53)),"M953 220 L0 98 V363 L953 245Z");
+                    for(int i=0;i<4;i++){
+                        g.PushTransform(new TranslateTransform(-i*42,610+i*52));
+                        shape(shade(.19-i*.05),"M0 0 Q120 -75 310 0 T680 0 T1080 0 T1500 0 V250 H0Z");g.Pop();
+                    }
+                }else{
+                    shape(BgWindow,"M0 595 Q164 580 305 702 T743 786 L1200 622 V800 H0Z");
+                    for(int i=0;i<2;i++){
+                        g.PushTransform(new TranslateTransform(i==0?150:1090,i==0?166:355));
+                        g.PushTransform(new ScaleTransform(i==0?1:-.72,i==0?1:.72));
+                        shape(BgWindow,"M-9 0 Q34 163 -101 562 H-32 Q66 200 7 0Z");
+                        for(int j=0;j<10;j++){
+                            g.PushTransform(new RotateTransform(j*33-143));
+                            shape(BgWindow,"M0 0 Q110 -91 244 42 Q176 1 132 5 L98 -8 111 7 Q54 -5 0 15Z");
+                            g.Pop();
+                        }
+                        g.Pop();g.Pop();
+                    }
+                }
+            }
+
             protected override void OnRender(DrawingContext dc)
             {
                 double w = ActualWidth, h = ActualHeight, t = time;
@@ -891,6 +1016,14 @@ namespace ReVIvedRadmin
                 if (coast != null) dc.DrawRectangle(coast, null, rect);
                 dc.Pop();
                 dc.DrawRectangle(vignetteBrush, null, rect);
+                if(scene<7){
+                    DrawLandscape(dc,w,h,t);
+                }
+                if(scene>=7){
+                    DrawEdition(dc,w,h,scene,t);
+                    dc.DrawRectangle(new RadialGradientBrush(Ink(BgWindow,170), Ink(BgWindow,16)),null,rect);
+                }
+
 
                 if(winter){Blizzard(dc,w,h,t);return;}
                 RainFrameOut frame;
@@ -1363,7 +1496,7 @@ namespace ReVIvedRadmin
         </Setter>
     </Style>
 </ResourceDictionary>";
-            var dict = (ResourceDictionary)XamlReader.Parse(PaintTheme(xaml));
+            var dict = (ResourceDictionary)XamlReader.Parse(GrayStyles(PaintTheme(xaml)));
             // Controls and popup content can override the inherited window font.
             foreach (var type in new[] { typeof(Button), typeof(TextBox), typeof(PasswordBox), typeof(ComboBox),
                 typeof(ComboBoxItem), typeof(ListBox), typeof(ListBoxItem), typeof(CheckBox), typeof(ToolTip) })
@@ -1710,19 +1843,9 @@ namespace ReVIvedRadmin
             return b[0] == 26 || (b[0] == 100 && b[1] >= 64 && b[1] <= 127) || b[0] == 127 || b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] <= 31);
         }
 
-        private static readonly BitmapImage BannerSheet=LoadEmbeddedImage("coast-pair.png");
-        private static BitmapSource BannerPart(bool duo)
-        {
-            if(BannerSheet==null) return LoadEmbeddedImage("vice-sunset.jpg");
-            int half=BannerSheet.PixelHeight/2;
-            var part=new CroppedBitmap(BannerSheet,new Int32Rect(0,(duo?half:0)+3,BannerSheet.PixelWidth,half-6));
-            part.Freeze();return part;
-        }
-        private readonly BitmapSource _coast=BannerPart(false), _duoArt=BannerPart(true);
+        private readonly BitmapSource _coast=LoadEmbeddedImage("vice-sunset.jpg");
+        private readonly BitmapSource _duoArt=LoadEmbeddedImage("coast-pair.png");
         private readonly List<FrameworkElement> _coverLayers = new List<FrameworkElement>();
-        private TranslateTransform _tabPosition;
-        private Border _tabLine;
-        private Grid _tabs;
 
         private static Brush Sunset()
         {
@@ -1759,219 +1882,69 @@ namespace ReVIvedRadmin
         {
             if (_currentPageIndex != 0) return;
             for (int i = 0; i < _coverLayers.Count; i++)
-                Reveal(_coverLayers[i], i == 1 ? -28 : 0, i == 1 ? 0 : i >= 4 ? 25 : 14, 440, 30 + i * 53);
+                Reveal(_coverLayers[i], i == 1 ? -28 : 0, i == 1 ? 0 : i >= 4 ? 25 : 14, 265, 15 + i * 24);
         }
-
-        private bool _draggingTab;
-        private double _grabOffset;
-        private double _lastTabDragX;
-        private double _tabDragSqueeze;
-        private ScaleTransform _tabSqueeze = new ScaleTransform(1, 1);
-        private VisualBrush _tabLens;
-        private Border _magnifier;
-        private int TabAt(double x)
-        {
-            for(int i=0;i<_navButtons.Count;i++){
-                var b=_navButtons[i];
-                if(x < b.TranslatePoint(new Point(b.ActualWidth+3,0),_tabs).X)return i;
-            }
-            return _navButtons.Count-1;
-        }
-
-        private void SlideDrop(double center)
-        {
-            int i=TabAt(center);
-            var b=_navButtons[i];
-            double mid=b.TranslatePoint(new Point(b.ActualWidth/2,0),_tabs).X;
-            int j=Math.Max(0,Math.Min(_navButtons.Count-1,i+(center<mid?-1:1)));
-            var near=_navButtons[j];
-            double span=Math.Abs(near.TranslatePoint(new Point(near.ActualWidth/2,0),_tabs).X-mid);
-            double f=span<1?0:Math.Min(1,Math.Abs(center-mid)/span);
-            f=f*f*(3-2*f);
-            double width=Math.Max(1,b.ActualWidth+(near.ActualWidth-b.ActualWidth)*f+16*f*(1-f));
-            double x=Math.Max(0,Math.Min(_tabs.ActualWidth-width,center-width/2));
-            _tabLine.Width=width;
-            _tabPosition.X=x;
-            // Top selector drag gesture (Liquid-Glass-v5): capsule & hovered icon become wider and lower (not uniform shrink!)
-            if (GlassPreferences.Motion)
-            {
-                double speed = Math.Min(1.0, Math.Abs(center - _lastTabDragX) / 22.0);
-                _lastTabDragX = center;
-                double goal = 0.72 + 0.28 * speed;
-                _tabDragSqueeze += (goal - _tabDragSqueeze) * 0.45;
-                _tabSqueeze.ScaleX = 1.0 + 0.14 * _tabDragSqueeze;
-                _tabSqueeze.ScaleY = 1.0 / (1.0 + 0.22 * _tabDragSqueeze);
-                ApplyTabIconStretch(i, _tabDragSqueeze);
-            }
-            _tabLens.Viewbox=new Rect(x+1,3,Math.Max(1,width-2),40);
-        }
-
-        private void ApplyTabIconStretch(int activeIdx, double squeeze)
-        {
-            for (int k = 0; k < _navButtons.Count; k++)
-            {
-                var sp = _navButtons[k].Content as StackPanel;
-                var icon = (sp != null && sp.Children.Count > 0) ? sp.Children[0] as FrameworkElement : null;
-                if (icon == null) continue;
-                var st = icon.RenderTransform as ScaleTransform;
-                if (st == null || st.IsFrozen) { st = new ScaleTransform(1, 1); icon.RenderTransformOrigin = new Point(0.5, 0.5); icon.RenderTransform = st; }
-                double s = (k == activeIdx && squeeze > 0.01) ? (1.0 + 0.135 * squeeze) : 1.0;
-                double prev=st.ScaleX;
-                st.BeginAnimation(ScaleTransform.ScaleXProperty,null);
-                st.BeginAnimation(ScaleTransform.ScaleYProperty,null);
-                st.ScaleX = s;
-                st.ScaleY = 1.0 / s;
-                if(s==1 && prev>1 && GlassPreferences.Motion){
-                    var ease=new BackEase{Amplitude=.32,EasingMode=EasingMode.EaseOut};
-                    st.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(prev,1,TimeSpan.FromMilliseconds(240)){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
-                    st.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1/prev,1,TimeSpan.FromMilliseconds(240)){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
-                }
-            }
-        }
-
-        private void BeginDrop(double x)
-        {
-            _draggingTab=true;
-            var b=_navButtons[_currentPageIndex];
-            _grabOffset=x-b.TranslatePoint(new Point(b.ActualWidth/2,0),_tabs).X;
-            _lastTabDragX = x - _grabOffset;
-            _tabDragSqueeze = .72;
-            _tabPosition.BeginAnimation(TranslateTransform.XProperty,null);
-            _tabLine.BeginAnimation(WidthProperty,null);
-            _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            _tabSqueeze.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            _magnifier.Visibility=Visibility.Visible;
-            _tabLine.Height=42;
-            _navButtons[_currentPageIndex].Background=Brushes.Transparent;
-            SlideDrop(x-_grabOffset);
-        }
-
-        private void EndDrop(double x,bool accept)
-        {
-            if(!_draggingTab)return;
-            _draggingTab=false;
-            _tabDragSqueeze = 0;
-            _magnifier.Visibility=Visibility.Visible;
-            _tabLine.Height=42;
-            ApplyTabIconStretch(-1, 0);
-            if (GlassPreferences.Motion)
-            {
-                var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
-                _tabSqueeze.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
-                _tabSqueeze.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
-            }
-            else
-            {
-                _tabSqueeze.ScaleX = 1.0;
-                _tabSqueeze.ScaleY = 1.0;
-            }
-            
-            if(_tabs.IsMouseCaptured)_tabs.ReleaseMouseCapture();
-            int next=TabAt(x-_grabOffset);
-            if(accept && next!=_currentPageIndex && _navButtons[next].IsEnabled)SelectPage(next);
-            else PositionTab(true);
-        }
-
-        private void AttachDrop(Grid host)
-        {
-            _tabLens=new VisualBrush(_tabs){ViewboxUnits=BrushMappingMode.Absolute,Stretch=Stretch.Fill,AutoLayoutContent=false};
-            _magnifier=new Border{Background=_tabLens,Visibility=Visibility.Visible,CornerRadius=new CornerRadius(21)};
-            var lens=_magnifier;
-            var fallback=new CapsuleEffect();
-            var offset=_tabPosition;
-            var brush=_tabLens;
-            var fx=new LiquidGlassEffect();
-            Action sync=()=>{
-                double w=lens.ActualWidth,h=lens.ActualHeight;
-                if(w<1 || h<1)return;
-                brush.Viewbox=new Rect(offset.X+1,(_tabs.ActualHeight-h)/2,w,h);
-                lens.Effect=GlassPreferences.Hardware ? (System.Windows.Media.Effects.Effect)fx : fallback;
-                if(lens.Effect==fx)fx.Configure(w,h,h/2,.61,.62,.015);
-                else ((CapsuleEffect)lens.Effect).Resize(w,h);
-            };
-            offset.Changed+=(s,e)=>sync();
-            lens.SizeChanged+=(s,e)=>sync();
-            lens.Loaded+=(s,e)=>sync();
-            refreshRibbon=sync;
-            var inside=new Grid();
-            inside.Children.Add(_magnifier);
-            var tint=new Border {Background=Primary,Opacity=0.40,CornerRadius=new CornerRadius(21)};
-            
-            inside.Children.Add(tint);
-            var coat=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(0,1)};
-            coat.GradientStops.Add(new GradientStop(Color.FromArgb(105,255,255,255),0));
-            coat.GradientStops.Add(new GradientStop(Color.FromArgb(20,223,240,255),0.32));
-            coat.GradientStops.Add(new GradientStop(Color.FromArgb(6,178,210,255),0.65));
-            coat.GradientStops.Add(new GradientStop(Color.FromArgb(81,184,223,255),1));
-            inside.Children.Add(new Border{Background=coat,CornerRadius=new CornerRadius(21)});
-            var tabTransform = new TransformGroup();
-            tabTransform.Children.Add(_tabSqueeze);
-            tabTransform.Children.Add(_tabPosition);
-            host.ClipToBounds = false;
-            _tabs.ClipToBounds = false;
-            _tabLine=new Border {Height=42,Width=1,Child=inside,CornerRadius=new CornerRadius(21),
-                BorderBrush=new LinearGradientBrush(Color.FromArgb(242,255,255,255),Color.FromArgb(102,191,228,255),65),
-                BorderThickness=new Thickness(1.2),RenderTransformOrigin=new Point(0.5,0.5),RenderTransform=tabTransform,IsHitTestVisible=false,
-                HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
-            host.Children.Add(_tabLine);
-            _tabs.PreviewMouseLeftButtonDown+=(o,e)=>{
-                var p=e.GetPosition(_tabs);
-                if(TabAt(p.X)!=_currentPageIndex || !_tabs.CaptureMouse())return;
-                BeginDrop(p.X); e.Handled=true;
-            };
-            _tabs.PreviewMouseMove+=(o,e)=>{
-                if(!_draggingTab)return;
-                double x=e.GetPosition(_tabs).X;
-                if(e.LeftButton!=System.Windows.Input.MouseButtonState.Pressed)EndDrop(x,false);
-                else SlideDrop(x-_grabOffset);
-                e.Handled=true;
-            };
-            _tabs.PreviewMouseLeftButtonUp+=(o,e)=>{
-                if(!_draggingTab)return;
-                EndDrop(e.GetPosition(_tabs).X,true);e.Handled=true;
-            };
-            _tabs.LostMouseCapture+=(o,e)=>{if(_draggingTab)EndDrop(0,false);};
-        }
-
-
+        private Border navLens;
+        private Panel navStack;
+        private TranslateTransform navOffset;
+        private Action refreshNavigationLens;
         private void PositionTab(bool animate)
         {
-            if (_draggingTab || _tabs == null || _tabs.ActualWidth < 1 || _navButtons.Count <= _currentPageIndex) return;
-            var tab = _navButtons[_currentPageIndex];
-            double left=tab.TranslatePoint(new Point(0,0),_tabs).X;
-            double start=_tabPosition.X, width=_tabLine.Width;
-            _tabPosition.BeginAnimation(TranslateTransform.XProperty,null);
-            _tabLine.BeginAnimation(WidthProperty,null);
-            _tabPosition.X=left;
-            _tabLine.Width=Math.Max(1,tab.ActualWidth);
-            if(animate && GlassPreferences.Motion){
-                double finish=_tabLine.Width;
-                double flow=Math.Min(20,Math.Abs(left-start)*0.10);
-                double middle=(width+finish)*0.5+flow;
-                double middleX=Math.Max(0,Math.Min(_tabs.ActualWidth-middle,(left+start-flow)*0.5));
-                _tabPosition.BeginAnimation(TranslateTransform.XProperty,DropMotion(start,middleX,left));
-                _tabLine.BeginAnimation(WidthProperty,DropMotion(width,middle,finish));
-            }
+            if(navStack==null || !navStack.IsLoaded || _currentPageIndex>=_navButtons.Count)return;
+            bool horizontal=navStack is System.Windows.Controls.Primitives.UniformGrid;
+            var axis=horizontal?TranslateTransform.XProperty:TranslateTransform.YProperty;
+            var point=_navButtons[_currentPageIndex].TranslatePoint(new Point(),navStack);
+            double target=horizontal?point.X:point.Y;
+            double from=(double)navOffset.GetValue(axis);
+            navOffset.BeginAnimation(axis,null);
+            navOffset.SetValue(axis,target);
+            if(!animate || !GlassPreferences.Motion || !SystemParameters.ClientAreaAnimation)return;
+            var motion=new DoubleAnimation(from,target,TimeSpan.FromMilliseconds(235)){
+                EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};
+            navOffset.BeginAnimation(axis,motion);
         }
-
-        private static DoubleAnimationUsingKeyFrames DropMotion(double start,double mid,double end)
-        {
-            var a=new DoubleAnimationUsingKeyFrames{FillBehavior=FillBehavior.Stop};
-            a.KeyFrames.Add(new LinearDoubleKeyFrame(start,KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            a.KeyFrames.Add(new SplineDoubleKeyFrame(mid,KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140)),new KeySpline(.36,0,.67,.56)));
-            a.KeyFrames.Add(new SplineDoubleKeyFrame(end,KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(365)),new KeySpline(.26,.55,.42,1)));
-            return a;
-        }
-
         private EventHandler _chromeState;
 
 
 
         // Vector outline from assets/revi-icon.svg. BuildUi runs again on theme changes.
-        private DrawingImage TitleMark()
+        private static void DrawEdition(DrawingContext dc,double w,double h,int scene,double time)
         {
-            int[] highlights = { 6, 8, 8, 7, 7, 5, 8 };
-            int[] tips = { 5, 5, 6, 5, 5, 5, 6 };
+            var area=new Rect(0,0,w,h);
+            dc.PushClip(new RectangleGeometry(area));
+            var sky=new LinearGradientBrush(Ink(BgWindow),BlendInk(BgCard,Primary,.51),90);
+            dc.DrawRectangle(sky,null,area);
+            double r=Math.Min(w*.16,h*.24),cx=w*.74,cy=h*(.42-.06*Math.Min(time,1));
+            var disc=new LinearGradientBrush(Ink(Primary),Ink(AccentCoral),90);
+            dc.DrawEllipse(disc,null,new Point(cx,cy),r,r);
+            if(scene==9)for(int i=0;i<8;i++)dc.DrawRectangle(BgCard,null,new Rect(cx-r,cy+i*r/8,r*2,1+i*.6));
+            for(int k=0;k<3;k++){
+                var path=new StreamGeometry();
+                using(var g=path.Open()){
+                    g.BeginFigure(new Point(0,h),true,true);
+                    for(int i=0;i<=62;i++){
+                        double x=w*i/62.0,y=h*(.59+k*.155);
+                        if(scene==7)y+=h*(.095*Math.Sin(i*.14+k*3)+.045*Math.Cos(i*.24+k));
+                        if(scene==8)y-=h*(.22*Math.Abs(Math.Sin(i*.22+k))+.09*Math.Abs(Math.Cos(i*1.42+k)));
+                        if(scene==9){
+                            y-=h*(.04+.23*Math.Abs(Math.Sin(i*83.73+k*8.26)*Math.Cos(i*2.72+k)));
+                            g.LineTo(new Point(x,y),true,false);
+                            g.LineTo(new Point(x+w/62,y),true,false);
+                        }else g.LineTo(new Point(x,y),true,false);
+                    }
+                    g.LineTo(new Point(w,h),true,false);
+                }
+                dc.DrawGeometry(new SolidColorBrush(BlendInk(BgWindow,Primary,k==0?.28:k==1?.14:.035)),null,path);
+                if(scene==9)for(int i=0;i<62;i+=2)
+                    dc.DrawRectangle(new SolidColorBrush(Ink(AccentCoral,155)),null,new Rect(w*(i+.25)/62,h*(.55+.155*k),w*.007,2));
+            }
+            dc.Pop();
+        }
+
+        private DrawingImage TitleMark() {
+            int[] highlights = { 6, 8, 8, 7, 7, 5, 8, 8, 7, 5 };
+            int[] tips = { 5, 5, 6, 5, 5, 5, 6, 6, 5, 6 };
+
             int theme = Math.Max(0, Math.Min(highlights.Length - 1, Array.IndexOf(Themes, _cfg.UiTheme)));
             Brush light = Hex("#" + palette[highlights[theme]]);
             Brush tip = Hex("#" + palette[tips[theme]]);
@@ -1980,15 +1953,18 @@ namespace ReVIvedRadmin
             var letters = new LinearGradientBrush(BlendInk(light, Brushes.White, .38), Ink(tip), 78);
             letters.GradientStops.Add(new GradientStop(BlendInk(light, tip, .6), .51));
             var art = new DrawingGroup();
-            using (var dc = art.Open())
-            {
-                dc.DrawRoundedRectangle(tile, new Pen(rim, 3), new Rect(1.5,1.5,97,97), 22,22);
+            using (var dc = art.Open()) {
+                double radius=theme==7?48:theme==8?10:theme==9?24:22;
+                dc.DrawRoundedRectangle(tile,new Pen(rim,3),new Rect(1.5,1.5,97,97),radius,radius);
+                if(theme>=7)dc.DrawGeometry(tip,null,Geometry.Parse(theme==7?"M31 83 Q50 74 69 83 L50 88Z":theme==8?"M22 87 L39 78 48 84 60 80 77 87 Z":"M18 82 H71 L68 87 H15Z"));
+
                 dc.DrawGeometry(letters, null, Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z"));
             }
             var icon = new DrawingImage(art);
             icon.Freeze();
             return icon;
         }
+
 
         private void BuildUi()
         {
@@ -2175,7 +2151,6 @@ namespace ReVIvedRadmin
             btnQuickPlay.Click += (s, e) => { SelectPage(0); LaunchGame(_joinIp != null ? _joinIp.Text.Trim() : _cfg.LastJoinHost, _joinPort != null ? _joinPort.Text.Trim() : _cfg.LastJoinPort.ToString(), _joinPass != null ? _joinPass.Password : ""); };
             qpStack.Children.Add(btnQuickPlay);
             quickPlayCard.Child = qpStack;
-            sideTop.Children.Add(quickPlayCard);
 
             // Network / VPN Status Card
             var ipStack = new StackPanel { MaxWidth = 132, VerticalAlignment = VerticalAlignment.Center };
@@ -2211,12 +2186,12 @@ namespace ReVIvedRadmin
             ipCard.MouseLeftButtonUp += (s, e) => { try { string copyIp = !string.IsNullOrEmpty(_activeSidebarIp) ? _activeSidebarIp : _radminIp; Clipboard.SetText(copyIp); _sideHub.Text = "IP скопирован!"; } catch { } };
             ipCard.MouseRightButtonUp += (s, e) => ToggleSidebarVpnMode();
             UpdateSidebarVpnStatus();
-            sideTop.Children.Add(ipCard);
             sideDock.Children.Add(sideTop);
 
             // Sidebar Bottom: Streamer Mode + Check Updates + Cancel + Status
             var sideBottom = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
             DockPanel.SetDock(sideBottom, Dock.Bottom);
+            sideBottom.Children.Add(ipCard);
 
             _updStatusText = new TextBlock
             {
@@ -2260,35 +2235,74 @@ namespace ReVIvedRadmin
             _btnStreamerFooter.Click += (s, e) => SetStreamerMode(!_cfg.StreamerMode);
             sideBottom.Children.Add(_btnStreamerFooter);
             sideDock.Children.Add(sideBottom);
-            sideDock.Children.Add(new Border()); // Spacer
-
-            // ---- FLOATING LIQUID GLASS v5 TOP PILL NAVIGATION DOCK ----
-            var railOuter = new Border
-            {
-                Background = BgCard,
-                BorderBrush = BorderCol,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(24),
-                Margin = new Thickness(18, 10, 18, 6),
-                Padding = new Thickness(6, 2, 6, 2)
+            bool bottom=_cfg.BottomNavigation;
+            double height=bottom?56:36;
+            Panel menu=navStack=bottom?(Panel)new System.Windows.Controls.Primitives.UniformGrid{Rows=1}:new StackPanel();
+            var axis=bottom?TranslateTransform.XProperty:TranslateTransform.YProperty;
+            Func<Point,double> coordinate=pt=>bottom?pt.X:pt.Y;
+            Func<Button,double> start=b=>coordinate(b.TranslatePoint(new Point(),menu));
+            var track=new Grid();
+            // Sample the sibling layer, never the lens itself.
+            menu.Background=BgSidebar;
+            var sample=Sample(menu);
+            var offset=navOffset=new TranslateTransform();
+            var lens=navLens=new Border{Background=sample,Height=height,VerticalAlignment=VerticalAlignment.Top,
+                RenderTransform=offset,IsHitTestVisible=false};
+            var fx=new LiquidGlassEffect{Morph=-2};
+            var tint=Ink(Primary);
+            fx.SetValue(LiquidGlassEffect.TintProperty,new System.Windows.Media.Media3D.Point4D(tint.R/255.0,tint.G/255.0,tint.B/255.0,.09));
+            Action align=()=>{
+                double w=lens.ActualWidth,h=lens.ActualHeight;
+                if(w<1 || h<1)return;
+                bool shader=lens.Effect!=null;
+                double zoom=shader?1:1+GlassPreferences.Current.Bend*.00085;
+                sample.Viewbox=new Rect(offset.X+(w-w/zoom)/2,offset.Y+(h-h/zoom)/2,w/zoom,h/zoom);
             };
-            DockPanel.SetDock(railOuter, Dock.Top);
-            rootDock.Children.Add(railOuter);
-            _tabs = new Grid { Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
-            _tabSqueeze = new ScaleTransform();
-            _tabPosition = new TranslateTransform();
-            var tabHost = new Grid { Height = 44 };
-            _tabs.Background = Brushes.Transparent;
-            tabHost.Children.Add(_tabs);
-            AttachDrop(tabHost);
-            _tabs.SizeChanged += (s, e) => PositionTab(false);
-            railOuter.Child = tabHost;
+            Action configure=()=>{
+                if(lens.ActualWidth<1)return;
+                bool gpu=GlassPreferences.Hardware;
+                fx.Configure(lens.ActualWidth,height,18,1.08,.56,.085);
+                lens.Effect=gpu?fx:null;
+                lens.CornerRadius=new CornerRadius(gpu?0:18);
+                align();
+            };
+            refreshNavigationLens=configure;
+            lens.SizeChanged+=(s,e)=>configure();
+            offset.Changed+=(s,e)=>align();
+            track.Children.Add(menu);track.Children.Add(lens);
+            var sheen=new LinearGradientBrush{StartPoint=new Point(.5,0),EndPoint=new Point(.5,1)};
+            sheen.GradientStops.Add(new GradientStop(Ink(TextMain,72),0));
+            sheen.GradientStops.Add(new GradientStop(Ink(Primary,28),.2));
+            sheen.GradientStops.Add(new GradientStop(Ink(TextMain,8),.68));
+            sheen.GradientStops.Add(new GradientStop(Ink(TextMain,57),1));
+            var gloss=new Border{Height=height,CornerRadius=new CornerRadius(18),Background=sheen,
+                VerticalAlignment=VerticalAlignment.Top,RenderTransform=offset,IsHitTestVisible=false};
+            track.Children.Add(gloss);
+            menu.Loaded+=(s,e)=>{if(menu==navStack)PositionTab(false);};
+            var navScroll=new ScrollViewer{Content=track,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+            if(bottom){
+                lens.HorizontalAlignment=gloss.HorizontalAlignment=HorizontalAlignment.Left;
+                menu.SizeChanged+=(s,e)=>{
+                    if(menu!=navStack || _navButtons.Count==0)return;
+                    lens.Width=gloss.Width=menu.ActualWidth/_navButtons.Count;
+                    if(!menu.IsMouseCaptured)PositionTab(false);
+                };
+                navScroll.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;
+                navScroll.Margin=new Thickness(10,6,66,6);
+                var strip=new Border{Background=BgSidebar,BorderBrush=BorderCol,BorderThickness=new Thickness(0,1,0,0),Child=navScroll};
+                DockPanel.SetDock(strip,Dock.Bottom);
+                rootDock.Children.Insert(1,strip);
+            }else sideDock.Children.Add(navScroll);
+            var navTemplate=(ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>
+                <Border Background='Transparent'>
+                  <ContentPresenter Margin='{TemplateBinding Padding}' VerticalAlignment='Center' HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}'/>
+                </Border>
+            </ControlTemplate>");
             string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
             string[] navKeys = { "play", "coop", "host", "mods", "friends", "account", "settings", "radar" };
             for (int i = 0; i < navTitles.Length; i++)
             {
                 int idx = i;
-                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i==1 ? 1.32 : i==2 ? 1.18 : i==3 ? 0.84 : 1, GridUnitType.Star) });
                 var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var iconWrap = new Border
                 {
@@ -2308,13 +2322,80 @@ namespace ReVIvedRadmin
                     Foreground = TextSub, FontSize = 13.2, Padding = new Thickness(6, 0, 6, 0)
                 };
                 btn.MouseEnter+=(s,e)=>btn.Foreground=TextMain;
-                btn.MouseLeave+=(s,e)=>btn.Foreground=idx==_currentPageIndex?TextMain:TextSub;
+                btn.MouseLeave+=(s,e)=>btn.Foreground=TextSub;
+                btn.FontWeight=FontWeights.Normal;
                 btn.Click += (s, e) => { if(idx!=_currentPageIndex) SelectPage(idx); };
                 _navButtons.Add(btn);
-                Grid.SetColumn(btn, i);
-                _tabs.Children.Add(btn);
+                btn.Template=navTemplate;
+                btn.Height=height;
+                btn.Margin=new Thickness(0,!bottom && i==0?2:0,0,0);
+                btn.Padding=bottom?new Thickness(2):new Thickness(16,0,4,0);
+                btn.HorizontalContentAlignment=bottom?HorizontalAlignment.Center:HorizontalAlignment.Left;
+                if(bottom){
+                    row.Orientation=Orientation.Vertical;
+                    iconWrap.HorizontalAlignment=HorizontalAlignment.Center;
+                    iconWrap.Margin=new Thickness(0,0,0,4);
+                    lbl.FontSize=12;
+                    lbl.TextAlignment=TextAlignment.Center;
+                    btn.Content=null;btn.Content=new Viewbox{Child=row,StretchDirection=StretchDirection.DownOnly};
+                }
+                if(!bottom && (i==3 || i==6)){
+                    menu.Children.Add(new Border{Height=1,Margin=new Thickness(13,5,13,5),
+                        Background=new SolidColorBrush(Ink(TextSub,52)),IsHitTestVisible=false,SnapsToDevicePixels=true});
+                }
+                menu.Children.Add(btn);
             }
-
+            // Drag the active lens onto another row. Simple clicks stay native buttons.
+            bool dragging=false;
+            double grip=0;
+            Action<Point> moveLens=pt=>{
+                double first=start(_navButtons[0]);
+                double last=start(_navButtons.Last());
+                offset.SetValue(axis,Math.Max(first,Math.Min(coordinate(pt)-grip,last)));
+            };
+            menu.PreviewMouseLeftButtonDown+=(sender,e)=>{
+                if(menu!=navStack || dragging)return;
+                var pt=e.GetPosition(menu);
+                if(pt.X<offset.X || pt.X>offset.X+lens.ActualWidth || pt.Y<offset.Y || pt.Y>offset.Y+lens.ActualHeight)return;
+                if(!menu.CaptureMouse())return;
+                dragging=true;
+                double current=(double)offset.GetValue(axis);
+                grip=coordinate(pt)-current;
+                offset.BeginAnimation(axis,null);
+                offset.SetValue(axis,current);
+                e.Handled=true;
+            };
+            menu.PreviewMouseMove+=(sender,e)=>{
+                if(!dragging || !menu.IsMouseCaptured)return;
+                if(e.LeftButton!=System.Windows.Input.MouseButtonState.Pressed){
+                    menu.ReleaseMouseCapture();return;
+                }
+                moveLens(e.GetPosition(menu));
+                e.Handled=true;
+            };
+            menu.LostMouseCapture+=(sender,e)=>{
+                if(!dragging || menu.IsMouseCaptured)return;
+                dragging=false;
+                if(menu==navStack)PositionTab(true);
+            };
+            menu.PreviewMouseLeftButtonUp+=(sender,e)=>{
+                if(!dragging)return;
+                var pt=e.GetPosition(menu);
+                moveLens(pt);
+                dragging=false;
+                menu.ReleaseMouseCapture();
+                e.Handled=true;
+                int next=-1;
+                if(pt.X>=0 && pt.X<=menu.ActualWidth && pt.Y>=0 && pt.Y<=menu.ActualHeight &&
+                   (bottom || pt.Y<=start(_navButtons.Last())+height)){
+                    double pos=(double)offset.GetValue(axis);
+                    next=_navButtons.IndexOf(_navButtons.OrderBy(b=>Math.Abs(start(b)-pos)).First());
+                }
+                if(next>=0 && next!=_currentPageIndex && _navButtons[next].IsEnabled)SelectPage(next);
+                else PositionTab(true);
+            };
+            if(bottom)sideTop.Children.Add(quickPlayCard);else menu.Children.Add(quickPlayCard);
+            quickPlayCard.Margin=new Thickness(0,16,0,8);
             // ---- MAIN CONTENT (PAGE HOST) ----
             _pages.Clear();
             _pages.Add(WrapScroll(BuildPlayTab()));
@@ -2463,10 +2544,11 @@ namespace ReVIvedRadmin
 
             if (IsLoaded)
             {
-                if(previous!=idx) Reveal((FrameworkElement)page, previous < idx ? 14 : -14, 0, 205, 0);
+                if(previous!=idx) Reveal((FrameworkElement)page, 0, previous < idx ? 8 : -8, 165, 0);
                 if (idx == 0) RevealCover();
             }
             PositionTab(IsLoaded);
+            if(_navButtons[idx].IsLoaded)_navButtons[idx].BringIntoView();
 
             if (idx == 0) UpdateChecklist();
             if (idx == 1 && !_vtAutoChecked) { _vtAutoChecked = true; CheckAndUpdateViceTwiceAsync(false); }
@@ -2493,9 +2575,8 @@ namespace ReVIvedRadmin
             for (int i = 0; i < _navButtons.Count; i++)
             {
                 bool active = i == idx;
-                _navButtons[i].Background = Brushes.Transparent;
-                _navButtons[i].Foreground = active ? TextMain : TextSub;
-                _navButtons[i].Cursor=active ? System.Windows.Input.Cursors.SizeWE : System.Windows.Input.Cursors.Hand;
+                _navButtons[i].Foreground=_navButtons[i].IsMouseOver?TextMain:TextSub;
+                _navButtons[i].Cursor=System.Windows.Input.Cursors.Hand;
             }
         }
 
@@ -2689,8 +2770,8 @@ namespace ReVIvedRadmin
                 baseTint.GradientStops.Add(new GradientStop(Ink(BgSidebar,198),1));
                 baseTint.Freeze();Background=baseTint;
                 var edge=new LinearGradientBrush{StartPoint=new Point(.15,0),EndPoint=new Point(.82,1)};
-                edge.GradientStops.Add(new GradientStop(Ink(TextMain,190),0));
-                edge.GradientStops.Add(new GradientStop(Ink(TextMain,43),.24));
+                edge.GradientStops.Add(new GradientStop(Ink(TextMain,94),0));
+                edge.GradientStops.Add(new GradientStop(Ink(TextMain,28),.24));
                 edge.GradientStops.Add(new GradientStop(Ink(BorderCol,130),.6));
                 edge.GradientStops.Add(new GradientStop(Ink(TextMain,137),1));
                 rim=new Pen(edge,1.15);rim.Freeze();
@@ -2710,8 +2791,10 @@ namespace ReVIvedRadmin
                 double r=Math.Min(CornerRadius.TopLeft,Math.Min(w,h)/2);
                 var clip=new RectangleGeometry(new Rect(.65,.65,w-1.3,h-1.3),r,r);
                 dc.PushClip(clip);
+                dc.PushOpacity(.5);
                 dc.DrawRectangle(sheen,null,new Rect(0,0,w,Math.Min(145,h)));
                 dc.DrawRectangle(reflex,null,new Rect(0,Math.Max(0,h-128),w,Math.Min(128,h)));
+                dc.Pop();
                 dc.DrawRoundedRectangle(null,inner,new Rect(2,2,w-4,h-4),r-1,r-1);
                 dc.Pop();
                 dc.DrawGeometry(null,rim,clip);
@@ -2785,7 +2868,6 @@ namespace ReVIvedRadmin
             if (srcImg != null)
             {
                 var art = new ImageBrush(srcImg) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
-                if (!cover && customArt == null) art.Viewbox = new Rect(0, 0.1, 1, 0.58);
                 art.Freeze();
                 var panorama = new Border { Background = art, RenderTransformOrigin = new Point(0.72, 0.55) };
                 RenderOptions.SetBitmapScalingMode(panorama, BitmapScalingMode.HighQuality);
@@ -2800,16 +2882,18 @@ namespace ReVIvedRadmin
                 };
                 stage.Children.Add(panorama);
             }
-            stage.Children.Add(new Border {Background=new SolidColorBrush(Ink(BgCard,32)),IsHitTestVisible=false});
+            if(cover)stage.Children.Add(new Border{Background=new LinearGradientBrush(Ink(Primary,34),Ink(AccentCoral,8),55),IsHitTestVisible=false});
+            stage.Children.Add(new Border {Background=new SolidColorBrush(Ink(BgCard,12)),IsHitTestVisible=false});
+
             var veil = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
             veil.GradientStops.Add(new GradientStop(Ink(BgWindow,cover ? (byte)190 : (byte)242), 0));
-            veil.GradientStops.Add(new GradientStop(Ink(BgWindow,cover ? (byte)135 : (byte)228), cover ? 0.32 : 0.44));
-            veil.GradientStops.Add(new GradientStop(Ink(BgWindow,cover ? (byte)0 : (byte)42), cover ? 0.56 : customArt==_duoArt ? 0.79 : 0.92));
+            veil.GradientStops.Add(new GradientStop(Ink(BgWindow,cover ? (byte)135 : (byte)170), cover ? 0.32 : 0.33));
+            veil.GradientStops.Add(new GradientStop(Ink(BgWindow,cover ? (byte)0 : (byte)0), cover ? 0.56 : customArt==_duoArt ? 0.60 : 0.68));
             veil.Freeze();
             stage.Children.Add(new Border { Background = veil, Margin = new Thickness(-2), IsHitTestVisible = false });
             var dusk = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
             dusk.GradientStops.Add(new GradientStop(Ink(BgWindow,0), cover ? 0.72 : 0.12));
-            dusk.GradientStops.Add(new GradientStop(Ink(BgWindow,customArt==_duoArt || (bannerName!=null && bannerName.StartsWith("tab_"))?(byte)70:(byte)165), 1));
+            dusk.GradientStops.Add(new GradientStop(Ink(BgWindow,customArt==_duoArt || (bannerName!=null && bannerName.StartsWith("tab_"))?(byte)48:(byte)165), 1));
             dusk.Freeze();
             stage.Children.Add(new Border { Background = dusk, Margin = new Thickness(-2), IsHitTestVisible = false });
             // Seal the rounded perimeter against BgWindow so subpixel transforms during Reveal never show light edge seams
@@ -2827,7 +2911,11 @@ namespace ReVIvedRadmin
         {
             var banner = Coastline(false, artResource=="duo" ? _duoArt : GetTabArt(artResource),artResource);
             banner.Margin = new Thickness(22, 18, 22, 16);
-            banner.MinHeight = 148;
+            banner.MinHeight = 166;
+            banner.SizeChanged+=(sender,args)=>{
+                double height=Math.Min(320,Math.Max(166,banner.ActualWidth/4.1));
+                if(Math.Abs(height-banner.MinHeight)>1)banner.MinHeight=height;
+            };
             var textShadow = new System.Windows.Media.Effects.DropShadowEffect
             {
                 Color = Color.FromRgb(8, 10, 24),
@@ -2844,7 +2932,7 @@ namespace ReVIvedRadmin
             hdrTitle.Effect = textShadow;
             hdrTitle.HorizontalAlignment = HorizontalAlignment.Left;
             sp.Children.Add(hdrTitle);
-            sp.Children.Add(new TextBlock { Text = subtitle, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left,
+            sp.Children.Add(new TextBlock { Text = subtitle, MaxWidth = 400, HorizontalAlignment = HorizontalAlignment.Left,
                 TextWrapping = TextWrapping.Wrap, FontSize = 14, Foreground = TextMain, Opacity = 0.9, Effect = textShadow, Margin = new Thickness(0, 4, 0, 0) });
             banner.Children.Add(sp);
             return banner;
@@ -2882,7 +2970,7 @@ namespace ReVIvedRadmin
             {
                 BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18),
+                CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(20, 18, 20, 18),
                 Margin = new Thickness(22, 0, 22, 16),
                 MaxWidth = 1320,
@@ -8481,4 +8569,9 @@ namespace ReVIvedRadmin
         }
     }
 }
+
+
+
+
+
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -54,17 +54,17 @@ namespace ReVIvedRadmin
 
         private bool IsNewYearSnowActive()
         {
-            return _cfg == null || _cfg.EnableNewYearSnow;
+            return _cfg != null && _cfg.EnableNewYearSnow;
         }
 
         private bool IsNewYearGarlandActive()
         {
-            return _cfg == null || _cfg.EnableNewYearGarland;
+            return _cfg != null && _cfg.UiTheme == "Новогодняя" && _cfg.EnableNewYearGarland;
         }
 
         private bool IsNewYearHatsActive()
         {
-            return _cfg == null || _cfg.EnableNewYearHats;
+            return _cfg != null && _cfg.UiTheme == "Новогодняя" && _cfg.EnableNewYearHats;
         }
 
         private void StopNewYearAnimations()
@@ -365,7 +365,7 @@ namespace ReVIvedRadmin
             {
                 _snowCanvas = new Canvas
                 {
-                    Margin = new Thickness(0, 110, 0, 55),
+                    Margin = new Thickness(236, 44, 0, _cfg.BottomNavigation ? 69 : 0),
                     IsHitTestVisible = false,
                     ClipToBounds = true,
                     UseLayoutRounding = false,
@@ -380,7 +380,7 @@ namespace ReVIvedRadmin
                     Height = 44,
                     VerticalAlignment = VerticalAlignment.Bottom,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Margin = new Thickness(236, 0, 0, 0),
+                    Margin = new Thickness(236, 0, 0, _cfg.BottomNavigation ? 69 : 0),
                     IsHitTestVisible = true,
                     Background = null,
                     ClipToBounds = false,
@@ -436,6 +436,7 @@ namespace ReVIvedRadmin
                 _snowCanvas.Loaded += (s, e) => { InitSnowFlakes(); RedrawSnowDrift(); };
                 _snowCanvas.SizeChanged += (s, e) => { if (_snowFlakes.Count == 0) InitSnowFlakes(); RedrawSnowDrift(); };
             }
+            _snowDriftCanvas.SizeChanged+=(sender,args)=>RedrawSnowDrift();
             _garlandCanvas.Visibility=wantGarland?Visibility.Visible:Visibility.Hidden;
             _snowCanvas.Visibility=_snowDriftCanvas.Visibility=wantSnow?Visibility.Visible:Visibility.Hidden;
 
