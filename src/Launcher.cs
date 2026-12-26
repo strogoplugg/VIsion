@@ -7126,7 +7126,34 @@ namespace ReVIvedRadmin
             outer.Children.Add(btnOpenTutorial);
             var form = new StackPanel();
             _setFork = MakeTextBox(_cfg.VodkaDir, 360);
-            _setFork.LostFocus += (s, e) => { _cfg.VodkaDir = (_setFork.Text ?? "").Trim(); SaveConfig(); };
+            var coreInfoBadge = new TextBlock
+            {
+                Foreground = AccentGreen,
+                FontSize = 11.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 4, 0, 6)
+            };
+            Button btnFindVodkaCont = null, btnFindVodka = null;
+            Action updateCoreBadge = () =>
+            {
+                string exe = FindForkExe(_cfg.VodkaDir);
+                string coreName = GetCoreDisplayName(exe);
+                string coreId = GetCoreId(exe);
+                coreInfoBadge.Text = GT("Ядро: ", "Core: ", "Ядро: ") + coreName + GT(" · кэш и шейдеры изолированы", " · isolated cache & shaders", " · ізольований кеш і шейдери");
+                if (btnFindVodkaCont != null)
+                {
+                    bool active = coreId == "vodka-continued";
+                    btnFindVodkaCont.Background = active ? Primary : BgInput;
+                    btnFindVodkaCont.Foreground = active ? BgSidebar : TextMain;
+                }
+                if (btnFindVodka != null)
+                {
+                    bool active = coreId == "vodka";
+                    btnFindVodka.Background = active ? Primary : BgInput;
+                    btnFindVodka.Foreground = active ? BgSidebar : TextMain;
+                }
+            };
+            _setFork.LostFocus += (s, e) => { _cfg.VodkaDir = (_setFork.Text ?? "").Trim(); SaveConfig(); updateCoreBadge(); };
             var btnBrowseFork = MakeButton(L.T("set_browse"), BgInput, 100, 36);
             btnBrowseFork.Margin = new Thickness(8, 0, 0, 0);
             btnBrowseFork.Click += (s, e) =>
@@ -7138,6 +7165,9 @@ namespace ReVIvedRadmin
                         _setFork.Text = dlg.SelectedPath;
                         _cfg.VodkaDir = dlg.SelectedPath;
                         SaveConfig();
+                        updateCoreBadge();
+                        if (reloadVideo != null) reloadVideo();
+                        RefreshInstalledMods();
                     }
                 }
             };
@@ -7145,7 +7175,7 @@ namespace ReVIvedRadmin
 
 
             var forkAutoBtns = new WrapPanel { Margin = new Thickness(176, 0, 0, 10) };
-            var btnFindVodkaCont = MakeButton(GT("Выбрать VODKA Continued", "Use VODKA Continued", "Обрати VODKA Continued"), Primary, 210, 32);
+            btnFindVodkaCont = MakeButton(GT("Выбрать VODKA Continued", "Use VODKA Continued", "Обрати VODKA Continued"), Primary, 210, 32);
             btnFindVodkaCont.Foreground = BgSidebar;
             btnFindVodkaCont.Margin = new Thickness(0, 0, 8, 6);
             btnFindVodkaCont.ToolTip = GT("Переключиться на ядро vodka-continued.exe с изолированным кэшем и шейдерами", "Switch to vodka-continued.exe core with isolated cache & shaders", "Перемкнутися на ядро vodka-continued.exe з ізольованим кешем");
@@ -7157,6 +7187,7 @@ namespace ReVIvedRadmin
                     string exactExe = Path.Combine(f, "vodka-continued.exe");
                     string targetVal = File.Exists(exactExe) ? exactExe : f;
                     _setFork.Text = targetVal; _cfg.VodkaDir = targetVal; SaveConfig();
+                    updateCoreBadge();
                     if (reloadVideo != null) reloadVideo();
                     RefreshInstalledMods();
                     _setMsg.Foreground = AccentGreen;
@@ -7168,7 +7199,7 @@ namespace ReVIvedRadmin
                     _setMsg.Text = "vodka-continued.exe не найдена автоматически.";
                 }
             };
-            var btnFindVodka = MakeButton(GT("Выбрать VODKA", "Use VODKA", "Обрати VODKA"), BgInput, 155, 32);
+            btnFindVodka = MakeButton(GT("Выбрать VODKA", "Use VODKA", "Обрати VODKA"), BgInput, 155, 32);
             btnFindVodka.Margin = new Thickness(0, 0, 8, 6);
             btnFindVodka.ToolTip = GT("Переключиться на классическое ядро vodka.exe с изолированным кэшем и шейдерами", "Switch to classic vodka.exe core with isolated cache & shaders", "Перемкнутися на класичне ядро vodka.exe з ізольованим кешем");
             btnFindVodka.Click += (s, e) =>
@@ -7179,6 +7210,7 @@ namespace ReVIvedRadmin
                     string exactExe = Path.Combine(f, "vodka.exe");
                     string targetVal = File.Exists(exactExe) ? exactExe : f;
                     _setFork.Text = targetVal; _cfg.VodkaDir = targetVal; SaveConfig();
+                    updateCoreBadge();
                     if (reloadVideo != null) reloadVideo();
                     RefreshInstalledMods();
                     _setMsg.Foreground = AccentGreen;
@@ -7186,15 +7218,7 @@ namespace ReVIvedRadmin
                 }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "vodka.exe не найдена автоматически."; }
             };
-            var activeCoreExe = FindForkExe(_cfg.VodkaDir);
-            var coreInfoBadge = new TextBlock
-            {
-                Text = GT("Ядро: ", "Core: ", "Ядро: ") + GetCoreDisplayName(activeCoreExe) + GT(" · кэш и шейдеры изолированы", " · isolated cache & shaders", " · ізольований кеш і шейдери"),
-                Foreground = AccentGreen,
-                FontSize = 11.5,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(4, 4, 0, 6)
-            };
+            updateCoreBadge();
             forkAutoBtns.Children.Add(btnFindVodkaCont);
             forkAutoBtns.Children.Add(btnFindVodka);
             forkAutoBtns.Children.Add(coreInfoBadge);

@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.6",
+                    Date = "2026-12-27",
+                    Summary = "Живое обновление надписи и подсветки активного ядра в Настройках",
+                    Details = "• Надпись «Ядро: VODKA / VODKA Continued» и акцентная подсветка кнопок выбора ядра теперь мгновенно обновляются при переключении, ручном вводе пути или выборе папки"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.5",
                     Date = "2026-12-27",
                     Summary = "Полная изоляция ядер VODKA Continued и VODKA без конфликтов EXE/кэша/шейдеров",
