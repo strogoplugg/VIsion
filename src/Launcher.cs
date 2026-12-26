@@ -86,12 +86,14 @@ namespace ReVIvedRadmin
         public string LastSessionUtc { get; set; }
         public List<string> LastSessionParticipants { get; set; }
         public string LastSessionNetworkType { get; set; }
+        public string CustomModsDir { get; set; }
         public LauncherConfig()
         {
             EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
             VtMode = 0; VtAddress = ""; VtPort = "7777"; VtFriendlyFire = false; VtDoors = true; VtCarFollow = true; VtWorldSync = true;
             StreamerMode = false; LowEffectsMode = false; ProfileVisibility = "local"; ExternalImageUploadConsent = false;
             LastSessionName = ""; LastSessionHost = ""; LastSessionPort = 7777; LastSessionUtc = ""; LastSessionParticipants = new List<string>(); LastSessionNetworkType = "";
+            CustomModsDir = "";
             VodkaDir = "";
             GameDir = "";
             AppDataDir = "";
@@ -509,7 +511,7 @@ namespace ReVIvedRadmin
         private ComboBox _modProfileBox;
         private TextBox _modProfileNameBox;
         private WrapPanel _modCatFilterBar;
-        private TextBox _modSearchBox, _modDirectUrlBox;
+        private TextBox _modSearchBox, _modDirectUrlBox, _customModsDirBox;
         private TextBlock _modsMsg, _modCountText;
         private List<Dictionary<string, object>> _portwatchCatalog;
         private string _modActiveCategory = "all";
@@ -1731,6 +1733,11 @@ namespace ReVIvedRadmin
 
         private string GetActiveModsDir()
         {
+            if (_cfg != null && !string.IsNullOrWhiteSpace(_cfg.CustomModsDir))
+            {
+                string custom = _cfg.CustomModsDir.Trim();
+                try { Directory.CreateDirectory(custom); return custom; } catch { }
+            }
             string exe = FindForkExe(_cfg.VodkaDir);
             string baseDir = !string.IsNullOrEmpty(exe) ? Path.GetDirectoryName(exe) : _rootDir;
             string mdir = Path.Combine(baseDir, "mods");
@@ -3815,6 +3822,85 @@ namespace ReVIvedRadmin
             instBtns.Children.Add(btnOpenMods);
             instBtns.Children.Add(btnRefMods);
             instWrap.Children.Add(instBtns);
+
+            // Custom Mods Folder selector bar (allows choosing any folder manually or resetting to auto fork mods\)
+            var modsDirBorder = new Border
+            {
+                Background = BgInput,
+                BorderBrush = BorderCol,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            var modsDirStack = new StackPanel();
+            modsDirStack.Children.Add(new TextBlock
+            {
+                Text = GT("Папка модов (своя или авто из форка):", "Mods folder (custom or auto from fork):", "Папка модів (власна або авто з форка):"),
+                Foreground = Primary, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6)
+            });
+            var modsDirRow = new DockPanel();
+            var btnResetModsDir = MakeButton(GT("Сбросить", "Reset", "Скинути"), BgCard, 98, 32);
+            btnResetModsDir.Margin = new Thickness(6, 0, 0, 0);
+            btnResetModsDir.ToolTip = GT("Вернуть автоматическую папку mods активного форка", "Reset to active fork's automatic mods folder", "Повернути автоматичну папку mods активного форка");
+            var btnApplyModsDir = MakeButton(GT("Применить", "Apply", "Застосувати"), Primary, 108, 32);
+            btnApplyModsDir.Margin = new Thickness(6, 0, 0, 0);
+            var btnPickModsDir = MakeButton(GT("Выбрать папку...", "Choose folder...", "Обрати папку..."), BgCard, 148, 32);
+            btnPickModsDir.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(btnResetModsDir, Dock.Right);
+            DockPanel.SetDock(btnApplyModsDir, Dock.Right);
+            DockPanel.SetDock(btnPickModsDir, Dock.Right);
+            _customModsDirBox = MakeTextBox(!string.IsNullOrWhiteSpace(_cfg.CustomModsDir) ? _cfg.CustomModsDir : GetActiveModsDir(), 260);
+            _customModsDirBox.Height = 32;
+            Action<string> setCustomModsDir = newPath =>
+            {
+                string clean = (newPath ?? "").Trim();
+                if (string.IsNullOrEmpty(clean))
+                {
+                    _cfg.CustomModsDir = "";
+                    SaveConfig();
+                    string autoDir = GetActiveModsDir();
+                    _customModsDirBox.Text = (_cfg.StreamerMode) ? StreamerPrivacyService.MaskPath(autoDir, true) : autoDir;
+                    RefreshInstalledMods();
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentGreen; _modsMsg.Text = GT("Папка модов сброшена на автоматическую.", "Mods folder reset to automatic.", "Папку модів скинуто на автоматичну."); }
+                    return;
+                }
+                try
+                {
+                    Directory.CreateDirectory(clean);
+                    _cfg.CustomModsDir = clean;
+                    SaveConfig();
+                    _customModsDirBox.Text = (_cfg.StreamerMode) ? StreamerPrivacyService.MaskPath(clean, true) : clean;
+                    RefreshInstalledMods();
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentGreen; _modsMsg.Text = GT("✓ Папка модов установлена: ", "✓ Mods folder set: ", "✓ Папку модів встановлено: ") + StreamerPrivacyService.MaskPath(clean, _cfg.StreamerMode); }
+                }
+                catch (Exception ex)
+                {
+                    if (_modsMsg != null) { _modsMsg.Foreground = AccentCoral; _modsMsg.Text = GT("Ошибка папки модов: ", "Mods folder error: ", "Помилка папки модів: ") + ex.Message; }
+                }
+            };
+            btnPickModsDir.Click += (s, e) =>
+            {
+                using (var dlg = new System.Windows.Forms.FolderBrowserDialog { Description = GT("Выберите папку для модов GTA VI", "Select GTA VI mods folder", "Оберіть папку для модів GTA VI"), SelectedPath = GetActiveModsDir() })
+                {
+                    if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
+                        setCustomModsDir(dlg.SelectedPath);
+                }
+            };
+            btnApplyModsDir.Click += (s, e) =>
+            {
+                string typed = (_customModsDirBox.Text ?? "").Trim();
+                if (typed.Contains("***")) return;
+                setCustomModsDir(typed);
+            };
+            btnResetModsDir.Click += (s, e) => setCustomModsDir("");
+            modsDirRow.Children.Add(btnResetModsDir);
+            modsDirRow.Children.Add(btnApplyModsDir);
+            modsDirRow.Children.Add(btnPickModsDir);
+            modsDirRow.Children.Add(_customModsDirBox);
+            modsDirStack.Children.Add(modsDirRow);
+            modsDirBorder.Child = modsDirStack;
+            instWrap.Children.Add(modsDirBorder);
 
             // Mod Profiles bar (non-destructive toggling of .disabled suffixes)
             var profBoxBorder = new Border
@@ -8433,7 +8519,7 @@ namespace ReVIvedRadmin
 
             EnsureForkRuntimes(forkDir);
             string modSrc = Path.Combine(_rootDir, "mods", "revived-0.1.173-lan.dll");
-            string modsDir = Path.Combine(forkDir, "mods");
+            string modsDir = GetActiveModsDir();
             Directory.CreateDirectory(modsDir);
             string modDst = Path.Combine(modsDir, "revived-0.1.173-lan.dll");
             if (File.Exists(modSrc) && (!File.Exists(modDst) || new FileInfo(modSrc).Length != new FileInfo(modDst).Length))
@@ -8504,7 +8590,7 @@ namespace ReVIvedRadmin
                                 if (!string.IsNullOrEmpty(gp("cacheDir"))) psi.EnvironmentVariables["LARP_CACHE_DIR"] = gp("cacheDir");
                                 if (!string.IsNullOrEmpty(gp("bindings"))) psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
                                 if (!string.IsNullOrEmpty(gp("shaderReplace"))) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = gp("shaderReplace");
-                                if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
+                                if (!string.IsNullOrEmpty(_cfg.CustomModsDir) && Directory.Exists(_cfg.CustomModsDir)) psi.EnvironmentVariables["LARP_MODS_DIR"] = _cfg.CustomModsDir.Trim(); else if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
                             }
                             if (vdoc.ContainsKey("launch") && vdoc["launch"] is Dictionary<string, object>)
                             {

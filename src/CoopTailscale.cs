@@ -683,7 +683,7 @@ namespace ReVIvedRadmin
                                 if (!string.IsNullOrEmpty(gp("cacheDir"))) psi.EnvironmentVariables["LARP_CACHE_DIR"] = gp("cacheDir");
                                 if (!string.IsNullOrEmpty(gp("bindings"))) psi.EnvironmentVariables["LARP_BINDINGS"] = gp("bindings");
                                 if (!string.IsNullOrEmpty(gp("shaderReplace"))) psi.EnvironmentVariables["LARP_SHADER_REPLACE"] = gp("shaderReplace");
-                                if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
+                                if (!string.IsNullOrEmpty(_cfg.CustomModsDir) && Directory.Exists(_cfg.CustomModsDir)) psi.EnvironmentVariables["LARP_MODS_DIR"] = _cfg.CustomModsDir.Trim(); else if (!string.IsNullOrEmpty(gp("modsDir"))) psi.EnvironmentVariables["LARP_MODS_DIR"] = gp("modsDir");
                             }
                             if (vdoc.ContainsKey("launch") && vdoc["launch"] is Dictionary<string, object>)
                             {
