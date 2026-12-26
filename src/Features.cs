@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.2.12",
+                    Date = "2026-12-26",
+                    Summary = "Исправлены переводы sync_color/sync_theme, оптимизация фона и автотесты",
+                    Details = "• Добавлены недостающие ключи локализации sync_color и sync_theme (RU/EN/UA) для сводки профиля форка\n• Опрос облачного чата (CloudPoll) теперь пропускается при свёрнутом окне лаунчера\n• Обновлены автотесты LiquidSliderV5Tests (V5-7) и GlassRun под навигацию ZexM Obsidian"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.2.11",
                     Date = "2026-12-26",
                     Summary = "Кнопка «Удалить» и неактивный статус «✓ Установлено» в браузере модов",

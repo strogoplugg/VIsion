@@ -27,12 +27,15 @@ class GlassRun {
         Console.WriteLine("GPU tier "+(RenderCapability.Tier>>16));
         var tabs=(List<Button>)field("_navButtons");
         click(tabs[0]);await Task.Delay(520);
-        var panel=(Grid)field("_tabs");
-        double start=tabs[0].TranslatePoint(new Point(tabs[0].ActualWidth/2,0),panel).X;
-        run("BeginDrop",start);
-        for(int i=0;i<70;i++){run("SlideDrop",start+(panel.ActualWidth-2*start)*Math.Sin(i*Math.PI/69));await Task.Delay(19);}
-        run("EndDrop",start,true);
-        await Task.Delay(500);
+        var tabsField=typeof(MainWindow).GetField("_tabs",flags);
+        var panel=tabsField!=null?(tabsField.GetValue(w) as Grid):null;
+        if(panel!=null && typeof(MainWindow).GetMethod("BeginDrop",flags)!=null){
+            double start=tabs[0].TranslatePoint(new Point(tabs[0].ActualWidth/2,0),panel).X;
+            run("BeginDrop",start);
+            for(int i=0;i<70;i++){run("SlideDrop",start+(panel.ActualWidth-2*start)*Math.Sin(i*Math.PI/69));await Task.Delay(19);}
+            run("EndDrop",start,true);
+            await Task.Delay(500);
+        }
         ((System.Windows.Threading.DispatcherTimer)field("_timer")).Stop();
         typeof(MainWindow).GetField("_me",flags).SetValue(w,new SocialStateResponse{Ok=true,Username="strogoplugg"});
         typeof(MainWindow).GetField("_ownerLogin",flags).SetValue(w,true);

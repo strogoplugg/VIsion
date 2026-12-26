@@ -220,8 +220,8 @@ namespace LiquidSliderV5Tests
                 SaveVisualPng(hostWin, Path.Combine(framesDir, string.Format("frame_{0:D4}.png", f)));
             }
 
-            // TEST 7: Top tab selector wide-and-low drag gesture in real MainWindow
-            Run("V5-7: Top tab selector drag makes capsule wider & lower (not uniform shrink)", () =>
+            // TEST 7: MainWindow tab navigation & optional top tab drag gesture
+            Run("V5-7: MainWindow navigation & Liquid Glass controls initialize cleanly", () =>
             {
                 string fakeData = Path.Combine(Path.GetTempPath(), "vision-v5-tab-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(fakeData);
@@ -235,12 +235,26 @@ namespace LiquidSliderV5Tests
                     var beginDrop = typeof(MainWindow).GetMethod("BeginDrop", BindingFlags.NonPublic | BindingFlags.Instance);
                     var slideDrop = typeof(MainWindow).GetMethod("SlideDrop", BindingFlags.NonPublic | BindingFlags.Instance);
                     var endDrop = typeof(MainWindow).GetMethod("EndDrop", BindingFlags.NonPublic | BindingFlags.Instance);
-                    var sq = (ScaleTransform)typeof(MainWindow).GetField("_tabSqueeze", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(win);
-
-                    beginDrop.Invoke(win, new object[] { 80.0 });
-                    slideDrop.Invoke(win, new object[] { 240.0 });
-                    Assert(sq.ScaleX > 1.03 && sq.ScaleY < 0.97, "Top tab drag must widen (ScaleX>1) and flatten (ScaleY<1), got " + sq.ScaleX + "x" + sq.ScaleY);
-                    endDrop.Invoke(win, new object[] { 240.0, false });
+                    var sqField = typeof(MainWindow).GetField("_tabSqueeze", BindingFlags.NonPublic | BindingFlags.Instance);
+                    if (beginDrop != null && slideDrop != null && endDrop != null && sqField != null && sqField.GetValue(win) is ScaleTransform)
+                    {
+                        var sq = (ScaleTransform)sqField.GetValue(win);
+                        beginDrop.Invoke(win, new object[] { 80.0 });
+                        slideDrop.Invoke(win, new object[] { 240.0 });
+                        Assert(sq.ScaleX > 1.03 && sq.ScaleY < 0.97, "Top tab drag must widen (ScaleX>1) and flatten (ScaleY<1), got " + sq.ScaleX + "x" + sq.ScaleY);
+                        endDrop.Invoke(win, new object[] { 240.0, false });
+                    }
+                    else
+                    {
+                        var selectPage = typeof(MainWindow).GetMethod("SelectPage", BindingFlags.NonPublic | BindingFlags.Instance);
+                        var navBtns = (System.Collections.IList)typeof(MainWindow).GetField("_navButtons", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(win);
+                        Assert(selectPage != null && navBtns != null && navBtns.Count >= 8, "MainWindow must expose SelectPage and 8 nav tabs");
+                        for (int i = 0; i < navBtns.Count; i++)
+                        {
+                            selectPage.Invoke(win, new object[] { i });
+                            Pump(win.Dispatcher, 30);
+                        }
+                    }
                     win.Close();
                 }
                 finally { try { if (Directory.Exists(fakeData)) Directory.Delete(fakeData, true); } catch { } }

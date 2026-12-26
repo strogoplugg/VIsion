@@ -655,7 +655,7 @@ namespace ReVIvedRadmin
             SetupTray();
             Closing+=(sender,args)=>{if(!exiting && _cfg.CloseToTray){args.Cancel=true;Hide();}};
             int ticks211=0;
-            _timer.Tick+=(s,e)=>{CloudPoll();if(++ticks211%3==0)UpdateRpc();};
+            _timer.Tick+=(s,e)=>{if(IsVisible && WindowState!=WindowState.Minimized)CloudPoll();if(++ticks211%3==0)UpdateRpc();};
             UpdateRpc();
             _timer.Start();
             var initUpd = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
