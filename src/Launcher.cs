@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -336,31 +336,31 @@ namespace ReVIvedRadmin
         private readonly List<UIElement> _pages = new List<UIElement>();
         private static readonly Dictionary<string, string> VectorIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "refresh", "M20 5V11H14M19.6 10A8 8 0 1 0 19.5 15" },
-            { "search", "M17 10.5A6.5 6.5 0 1 1 4 10.5A6.5 6.5 0 1 1 17 10.5M15.5 15.5L21 21" },
-            { "download", "M12 3V15M6.5 10L12 15.5L17.5 10M4 16V20H20V16" },
-            { "mail", "M3 5H21V19H3ZM3 6L12 13L21 6" },
-            { "stop", "M5 5H19V19H5Z" },
-            { "location", "M12 22C10 19 4 14 4 9A8 8 0 1 1 20 9C20 14 14 19 12 22ZM15 9A3 3 0 1 1 9 9A3 3 0 1 1 15 9" },
-            { "copy", "M9 9H20V20H9ZM5 15H4V4H15V5" },
-            { "play",       "M7.5 5.25L18.75 12L7.5 18.75Z" },
-            { "host",       "M4 5.5C4 4.67 4.67 4 5.5 4H18.5C19.33 4 20 4.67 20 5.5V9.5C20 10.33 19.33 11 18.5 11H5.5C4.67 11 4 10.33 4 9.5V5.5ZM4 14.5C4 13.67 4.67 13 5.5 13H18.5C19.33 13 20 13.67 20 14.5V18.5C20 19.33 19.33 20 18.5 20H5.5C4.67 20 4 19.33 4 18.5V14.5ZM7.5 7.5H7.51M7.5 16.5H7.51M11 7.5H16.5M11 16.5H16.5" },
-            { "mods",       "M12 3.25L19.5 7.5V16.5L12 20.75L4.5 16.5V7.5L12 3.25ZM12 12L19.5 7.5M12 12V20.75M12 12L4.5 7.5" },
-            { "friends",    "M9 11C10.93 11 12.5 9.43 12.5 7.5C12.5 5.57 10.93 4 9 4C7.07 4 5.5 5.57 5.5 7.5C5.5 9.43 7.07 11 9 11ZM3.5 19.5C3.5 16.46 5.96 14 9 14C12.04 14 14.5 16.46 14.5 19.5M15.5 5.2C17.02 5.65 18 7.05 18 8.65C18 10.25 17.02 11.65 15.5 12.1M20.5 19.5C20.5 17.1 19 15.05 16.8 14.35" },
-            { "account",    "M12 21C16.97 21 21 16.97 21 12C21 7.03 16.97 3 12 3C7.03 3 3 7.03 3 12C3 16.97 7.03 21 12 21ZM12 12.5C13.66 12.5 15 11.16 15 9.5C15 7.84 13.66 6.5 12 6.5C10.34 6.5 9 7.84 9 9.5C9 11.16 10.34 12.5 12 12.5ZM6.5 18.2C7.6 16.3 9.65 15 12 15C14.35 15 16.4 16.3 17.5 18.2" },
-            { "settings",   "M12 15C13.66 15 15 13.66 15 12C15 10.34 13.66 9 12 9C10.34 9 9 10.34 9 12C9 13.66 10.34 15 12 15ZM19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" },
-            { "checklist",  "M9 5H6.5C5.67 5 5 5.67 5 6.5V19.5C5 20.33 5.67 21 6.5 21H17.5C18.33 21 19 20.33 19 19.5V6.5C19 5.67 18.33 5 17.5 5H15M9 5C9 4.17 9.67 3.5 10.5 3.5H13.5C14.33 3.5 15 4.17 15 5M9 5C9 5.83 9.67 6.5 10.5 6.5H13.5C14.33 6.5 15 5.83 15 5M9 12.5L11 14.5L15.5 10M9 17.5H15" },
-            { "connect",    "M9.5 14.5L14.5 9.5M7 12L5.2 13.8C3.82 15.18 3.82 17.42 5.2 18.8C6.58 20.18 8.82 20.18 10.2 18.8L12 17M17 12L18.8 10.2C20.18 8.82 20.18 6.58 18.8 5.2C17.42 3.82 15.18 3.82 13.8 5.2L12 7" },
-            { "recent",     "M12 20.5C16.69 20.5 20.5 16.69 20.5 12C20.5 7.31 16.69 3.5 12 3.5C7.31 3.5 3.5 7.31 3.5 12C3.5 16.69 7.31 20.5 12 20.5ZM12 7.5V12L15.2 13.8" },
-            { "console",    "M4 5.5C4 4.67 4.67 4 5.5 4H18.5C19.33 4 20 4.67 20 5.5V18.5C20 19.33 19.33 20 18.5 20H5.5C4.67 20 4 19.33 4 18.5V5.5ZM8 9.5L11 12L8 14.5M12.5 14.5H16" },
-            { "installed",  "M4 7.5C4 6.67 4.67 6 5.5 6H9.8L11.5 8H18.5C19.33 8 20 8.67 20 9.5V18C20 18.83 19.33 19.5 18.5 19.5H5.5C4.67 19.5 4 18.83 4 18V7.5ZM9.5 13.75L11.25 15.5L14.75 12" },
-            { "browser",    "M12 21C16.97 21 21 16.97 21 12C21 7.03 16.97 3 12 3C7.03 3 3 7.03 3 12C3 16.97 7.03 21 12 21ZM3.5 12H20.5M12 3C14.3 5.5 15.6 8.65 15.6 12C15.6 15.35 14.3 18.5 12 21C9.7 18.5 8.4 15.35 8.4 12C8.4 8.65 9.7 5.5 12 3Z" },
-            { "friend-add", "M9.5 11C11.43 11 13 9.43 13 7.5C13 5.57 11.43 4 9.5 4C7.57 4 6 5.57 6 7.5C6 9.43 7.57 11 9.5 11ZM3.5 19.5C3.5 16.46 6.19 14 9.5 14C12.81 14 15.5 16.46 15.5 19.5M18 8.5V14.5M15 11.5H21" },
-            { "radar",      "M12 13.5C12.83 13.5 13.5 12.83 13.5 12C13.5 11.17 12.83 10.5 12 10.5C11.17 10.5 10.5 11.17 10.5 12C10.5 12.83 11.17 13.5 12 13.5ZM8.5 15.5C6.57 13.57 6.57 10.43 8.5 8.5M15.5 8.5C17.43 10.43 17.43 13.57 15.5 15.5M5.7 18.3C2.22 14.82 2.22 9.18 5.7 5.7M18.3 5.7C21.78 9.18 21.78 14.82 18.3 18.3" },
-            { "inbox",      "M4 13.5V18C4 18.83 4.67 19.5 5.5 19.5H18.5C19.33 19.5 20 18.83 20 18V13.5M4 13.5L6.5 6H17.5L20 13.5M4 13.5H8.5L10 15.5H14L15.5 13.5H20" },
-            { "outgoing",   "M20 4L10 14M20 4L13.5 20L10 14L4 10.5L20 4Z" },
-            { "coop",       "M8.5 10.5C10.16 10.5 11.5 9.16 11.5 7.5C11.5 5.84 10.16 4.5 8.5 4.5C6.84 4.5 5.5 5.84 5.5 7.5C5.5 9.16 6.84 10.5 8.5 10.5ZM15.5 10.5C17.16 10.5 18.5 9.16 18.5 7.5C18.5 5.84 17.16 4.5 15.5 4.5C13.84 4.5 12.5 5.84 12.5 7.5C12.5 9.16 13.84 10.5 15.5 10.5ZM3.5 19C3.5 16.24 5.74 14 8.5 14C11.26 14 13.5 16.24 13.5 19M12.5 15.2C13.38 14.45 14.39 14 15.5 14C18.26 14 20.5 16.24 20.5 19" },
-            { "tailscale",  "M6 7A1.5 1.5 0 1 0 6.01 7ZM12 7A1.5 1.5 0 1 0 12.01 7ZM18 7A1.5 1.5 0 1 0 18.01 7ZM6 12A1.5 1.5 0 1 0 6.01 12ZM12 12A1.5 1.5 0 1 0 12.01 12ZM18 12A1.5 1.5 0 1 0 18.01 12ZM12 17A1.5 1.5 0 1 0 12.01 17Z" }
+            { "refresh", "M20 9A8.5 8.5 0 1 0 19 17 M20 4V9H15 M4 20V15H9" },
+            { "search", "M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10Z M15 15L21 21 M7 10Q7 7 10 7" },
+            { "download", "M12 3V15 M6.5 10L12 15.5 17.5 10 M3 16V19Q3 21 5 21H19Q21 21 21 19V16" },
+            { "mail", "M3 6Q3 4 5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18Z M3 7L12 13 21 7 M3 18L8 12 M21 18L16 12" },
+            { "stop", "M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3Z M9 9H15V15H9Z" },
+            { "location", "M12 22C9 18 4 14 4 10A8 8 0 1 1 20 10C20 14 15 18 12 22Z M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10" },
+            { "copy", "M8 10Q8 8 10 8H19Q21 8 21 10V19Q21 21 19 21H10Q8 21 8 19Z M4 16H3V5Q3 3 5 3H16V4" },
+            { "play", "M6 4Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z M2 8V16" },
+            { "host", "M5 3H19L22 9H2Z M2 9V19Q2 21 4 21H20Q22 21 22 19V9 M2 15H22 M6 12H8 M6 18H8 M17 12H18 M17 18H18" },
+            { "mods", "M12 2L22 7.5 12 13 2 7.5Z M2 12L12 17.5 22 12 M2 16.5L12 22 22 16.5" },
+            { "friends", "M13 8A4 4 0 1 1 5 8A4 4 0 1 1 13 8 M2 20V18Q2 14 9 14T16 18V20 M16 4Q22 8 16 12 M18 14Q22 15 22 20" },
+            { "account", "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12 M15.5 9.5A3.5 3.5 0 1 1 8.5 9.5A3.5 3.5 0 1 1 15.5 9.5 M5.5 18.5Q12 11 18.5 18.5" },
+            { "settings", "M2 5H6 M11 5H22 M2 12H14 M19 12H22 M2 19H8 M13 19H22 M6 3H11V7H6Z M14 10H19V14H14Z M8 17H13V21H8Z" },
+            { "checklist", "M8 4H5Q3 4 3 6V20Q3 22 5 22H19Q21 22 21 20V6Q21 4 19 4H16 M8 2H16V7H8Z M7 14L11 17 17 11" },
+            { "connect", "M9 15L15 9 M7 10L4 13A5 5 0 0 0 11 20L14 17 M10 7L13 4A5 5 0 0 1 20 11L17 14" },
+            { "recent", "M3 10A9 9 0 1 1 4 17 M2 5L3 10 8 9 M12 7V12L16 15" },
+            { "console", "M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4Z M6 9L10 12 6 15 M13 15H18" },
+            { "installed", "M3 7L12 2 21 7 12 12Z M3 7V17L12 22 15 20 M12 12V22 M21 7V11 M16 15L18 17 22 13" },
+            { "browser", "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12 M2.5 12H21.5 M12 2.5Q3 12 12 21.5Q21 12 12 2.5Z" },
+            { "friend-add", "M13 8A4.5 4.5 0 1 1 4 8A4.5 4.5 0 1 1 13 8 M2 21Q2 15 8.5 15T15 21 M19 6V14 M15 10H23" },
+            { "radar", "M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15Z M5 11H8L10 7 13 14 15 10H19 M12 17V21 M8 21H16" },
+            { "inbox", "M3 12L5 4H19L21 12V20H3Z M3 12H8L10 15H14L16 12H21 M12 2V10 M9 7L12 10 15 7" },
+            { "outgoing", "M2 11L22 3 15 22 11 14Z M11 14L22 3" },
+            { "coop", "M8 6H16Q20 6 21 11L22 17Q22 21 19 20L15 16H9L5 20Q2 21 2 17L3 11Q4 6 8 6Z M6 11H10 M8 9V13 M15 12H15.5 M18 10H18.5" },
+            { "tailscale", "M4 12L12 4 20 12 12 20Z M4 12H20 M12 4V20" },
         };
 
         private static UIElement MakeVectorIcon(string key, double size, Brush stroke = null)
@@ -371,7 +371,7 @@ namespace ReVIvedRadmin
             var path = new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse(data),
-                StrokeThickness = 1.8,
+                StrokeThickness = 1.85,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
                 StrokeLineJoin = PenLineJoin.Round,
@@ -455,8 +455,8 @@ namespace ReVIvedRadmin
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
         private Border _windowFrame;
         private bool _dwmRoundingSupported;
-        private IntPtr _appSmallHicon = IntPtr.Zero;
-        private IntPtr _appBigHicon = IntPtr.Zero;
+
+
 
         private void ApplyWindowRounding()
         {
@@ -507,38 +507,6 @@ namespace ReVIvedRadmin
             catch { }
         }
 
-        private void ApplyWin32WindowIcons()
-        {
-            try
-            {
-                IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-                if (hwnd == IntPtr.Zero) return;
-                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("revi-icon.png"))
-                {
-                    if (s == null) return;
-                    using (var srcBmp = new System.Drawing.Bitmap(s))
-                    {
-                        using (var b16 = new System.Drawing.Bitmap(16, 16))
-                        using (var g16 = System.Drawing.Graphics.FromImage(b16))
-                        {
-                            g16.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                            g16.DrawImage(srcBmp, 0, 0, 16, 16);
-                            _appSmallHicon = b16.GetHicon();
-                        }
-                        using (var b32 = new System.Drawing.Bitmap(32, 32))
-                        using (var g32 = System.Drawing.Graphics.FromImage(b32))
-                        {
-                            g32.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                            g32.DrawImage(srcBmp, 0, 0, 32, 32);
-                            _appBigHicon = b32.GetHicon();
-                        }
-                    }
-                }
-                if (_appSmallHicon != IntPtr.Zero) SendMessage(hwnd, 0x0080, IntPtr.Zero, _appSmallHicon);
-                if (_appBigHicon != IntPtr.Zero) SendMessage(hwnd, 0x0080, new IntPtr(1), _appBigHicon);
-            }
-            catch { }
-        }
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -680,9 +648,8 @@ namespace ReVIvedRadmin
                     args.Handled = JumpKey(args.Key);
             };
             Title = "VIsion v" + SocialService.AppVersion;
-            var appIcon = LoadEmbeddedImage("revi-icon.png");
-            if (appIcon != null) Icon = appIcon;
-            SourceInitialized += (s, e) => { ApplyWin32WindowIcons(); ApplyWindowRounding(); };
+
+            SourceInitialized += (s, e) => { ApplyWindowRounding(); };
             StateChanged += (s, e) => ApplyWindowRounding();
             SizeChanged += (s, e) => { if (!_dwmRoundingSupported) ApplyWindowRounding(); };
             WindowStyle = WindowStyle.None;
@@ -749,7 +716,7 @@ namespace ReVIvedRadmin
             Closing += (s,e)=>{if(dismissGlass!=null)dismissGlass();};
             Closed += (s, e) =>
             {
-                try { DismissTrayPanel();if(tray!=null)tray.Dispose();if(rpc!=null)rpc.Dispose();_timer.Stop(); } catch { }
+                try { DismissTrayPanel();if(tray!=null)tray.Dispose();if(trayMark!=null)trayMark.Dispose();if(rpc!=null)rpc.Dispose();_timer.Stop(); } catch { }
                 try { if (_pingOverlay != null) _pingOverlay.Close(); } catch { }
                 DisposeMonitorServices();
                 StopServer();
@@ -780,7 +747,9 @@ namespace ReVIvedRadmin
             private readonly Brush[] powder=new Brush[5];
             private readonly RadialGradientBrush halo=new RadialGradientBrush();
             private readonly Pen[] spark=new Pen[3];
-            private readonly Geometry logo = Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z");
+            private readonly Geometry logo = new CombinedGeometry(GeometryCombineMode.Union,LetterShape,StarShape);
+            private readonly Brush introStar;
+
             private readonly Brush bgBrush;
             private readonly RadialGradientBrush vignetteBrush;
             private readonly LinearGradientBrush ink = new LinearGradientBrush { StartPoint=new Point(.15,0), EndPoint=new Point(.65,1) };
@@ -803,6 +772,7 @@ namespace ReVIvedRadmin
 
             {
                 scene=Array.IndexOf(Themes,themeName);
+                introStar=Hex("#"+BrandPalettes[Math.Max(0,scene)].Split(' ')[3]);
                 bool isWinter = string.Equals(themeName, "Новогодняя", StringComparison.OrdinalIgnoreCase);
 
                 bool isViceSunset = string.Equals(themeName, "Vice Sunset", StringComparison.OrdinalIgnoreCase);
@@ -944,7 +914,7 @@ namespace ReVIvedRadmin
                         dc.PushTransform(new TranslateTransform(center.X,center.Y+24*(1-reveal)));
                         dc.PushTransform(new ScaleTransform(zoom,zoom));
                         dc.PushTransform(new TranslateTransform(-51,-49.5));
-                        dc.DrawGeometry(ink,null,logo);
+                        DrawSignature(dc,ink,introStar);
                         dc.Pop();dc.Pop();dc.Pop();dc.Pop();
                     }
                     int count=layer==0?190:layer==1?140:60;
@@ -1156,7 +1126,7 @@ namespace ReVIvedRadmin
                         dc.PushClip(mask);
                         dc.PushTransform(new ScaleTransform(2.42, 2.42));
                         dc.PushTransform(new TranslateTransform(-51, -49.5));
-                        dc.DrawGeometry(ink, null, logo);
+                        DrawSignature(dc,ink,introStar);
                         dc.PushClip(logo);
                         dc.DrawEllipse(null, logoRingPens[QuantizeAlpha(frame.LogoRingAlpha)], new Point(51, 49.5), reveal / 2.42, reveal / 2.42);
                         dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
@@ -1208,7 +1178,7 @@ namespace ReVIvedRadmin
                     dc.PushClip(mask);
                     dc.PushTransform(new ScaleTransform(2.42, 2.42));
                     dc.PushTransform(new TranslateTransform(-51, -49.5));
-                    dc.DrawGeometry(ink, null, logo);
+                    DrawSignature(dc,ink,introStar);
                     dc.PushClip(logo);
                     dc.DrawEllipse(null, logoRingPens[QuantizeAlpha(1 - Smooth(u / .49))], new Point(51, 49.5), reveal / 2.42, reveal / 2.42);
                     dc.Pop(); dc.Pop(); dc.Pop(); dc.Pop();
@@ -2132,30 +2102,54 @@ namespace ReVIvedRadmin
             dc.Pop();
         }
 
-        private DrawingImage TitleMark() {
-            int[] highlights = { 6, 8, 8, 7, 7, 5, 8, 8, 7, 5 };
-            int[] tips = { 5, 5, 6, 5, 5, 5, 6, 6, 5, 6 };
-
-            int theme = Math.Max(0, Math.Min(highlights.Length - 1, Array.IndexOf(Themes, _cfg.UiTheme)));
-            Brush light = Hex("#" + palette[highlights[theme]]);
-            Brush tip = Hex("#" + palette[tips[theme]]);
-            var tile = new LinearGradientBrush(BlendInk(BgCard, Primary, .28), Ink(BgWindow), 68);
-            var rim = new LinearGradientBrush(BlendInk(Primary, Brushes.White, .45), Ink(BorderCol), 72);
-            var letters = new LinearGradientBrush(BlendInk(light, Brushes.White, .38), Ink(tip), 78);
-            letters.GradientStops.Add(new GradientStop(BlendInk(light, tip, .6), .51));
-            var art = new DrawingGroup();
-            using (var dc = art.Open()) {
-                double radius=theme==7?48:theme==8?10:theme==9?24:22;
-                dc.DrawRoundedRectangle(tile,new Pen(rim,3),new Rect(1.5,1.5,97,97),radius,radius);
-                if(theme>=7)dc.DrawGeometry(tip,null,Geometry.Parse(theme==7?"M31 83 Q50 74 69 83 L50 88Z":theme==8?"M22 87 L39 78 48 84 60 80 77 87 Z":"M18 82 H71 L68 87 H15Z"));
-
-                dc.DrawGeometry(letters, null, Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z"));
-            }
-            var icon = new DrawingImage(art);
-            icon.Freeze();
-            return icon;
+        const string Monogram="M8 22 H27 L31 58 L50 22 H68 L38 77 H19 Z M73 22 H91 L69 77 H51 Z";
+        const string Spark="M78 48 L82 61 L96 61 L85 70 L89 84 L77 76 L65 84 L69 70 L58 61 L73 61 Z";
+        static readonly Geometry StarShape=FrozenShape(Spark);
+        static readonly Geometry LetterShape=FrozenShape(Monogram);
+        static Geometry FrozenShape(string data){var g=Geometry.Parse(data);g.Freeze();return g;}
+        static void DrawSignature(DrawingContext dc,Brush face,Brush star){
+            var edge=new Pen(Brushes.Black,4.2){LineJoin=PenLineJoin.Round};
+            dc.PushTransform(new TranslateTransform(0,3));
+            dc.DrawGeometry(Brushes.Black,edge,LetterShape);
+            dc.Pop();
+            dc.DrawGeometry(face,edge,LetterShape);
+            dc.DrawGeometry(star,new Pen(Brushes.Black,4){LineJoin=PenLineJoin.Round},StarShape);
         }
-
+        private static readonly string[] BrandPalettes={
+            "FAFAFA 969696 414141 FFFFFF","FF7776 C81C45 311527 90FFCE","FFCB70 FA586F 792CB0 FFF9AE",
+            "70F7F4 038AD9 182568 88FFFC","C2F488 19B477 04403C FFEA84","E2B2FF 8844D9 26154B FF9ECE",
+            "FF9661 EF2243 5A092B FFE4A9","FFE5A6 F69235 862E20 FFFBD4","DBFFFF 43C3C4 135475 B7FFE7","FCBFFF ED50AA 4525A6 76F6FF"};
+        static DrawingImage BrandTile(int index){
+            var colors=BrandPalettes[index].Split(' ');
+            var bg=new LinearGradientBrush(Ink(Hex("#"+colors[0])),Ink(Hex("#"+colors[2])),76);
+            bg.GradientStops.Add(new GradientStop(Ink(Hex("#"+colors[1])),.54));
+            var group=new DrawingGroup();
+            using(var dc=group.Open()){
+                dc.DrawRoundedRectangle(bg,new Pen(Brushes.Black,3),new Rect(1.5,1.5,97,97),21,21);
+                dc.DrawRoundedRectangle(null,new Pen(new SolidColorBrush(Color.FromArgb(110,255,255,255)),1.3),new Rect(4,4,92,92),18,18);
+                DrawSignature(dc,Brushes.White,Hex("#"+colors[3]));
+            }
+            var result=new DrawingImage(group);result.Freeze();return result;
+        }
+        int brandIndex=-1;
+        System.Drawing.Icon trayMark;
+        DrawingImage TitleMark(){
+            int n=Math.Max(0,Array.IndexOf(Themes,_cfg.UiTheme));
+            if(brandIndex!=n){
+                var image=BrandTile(n);
+                Icon=image;
+                using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("brand-"+n+".ico")){
+                    if(stream!=null){
+                        var next=new System.Drawing.Icon(stream,32,32);
+                        var old=trayMark;trayMark=next;
+                        if(tray!=null)tray.Icon=next;
+                        if(old!=null)old.Dispose();
+                    }
+                }
+                brandIndex=n;
+            }
+            return (DrawingImage)Icon;
+        }
 
         private void BuildUi()
         {
@@ -2258,7 +2252,7 @@ namespace ReVIvedRadmin
             tbDock.Children.Add(keys);
 
             var tbLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            tbLeft.Children.Add(new Image{Source=TitleMark(),Width=26,Height=26,Margin=new Thickness(0,0,10,0)});
+            tbLeft.Children.Add(new Image{Source=TitleMark(),Width=30,Height=30,Margin=new Thickness(0,0,10,0)});
             var brandMark = (FrameworkElement)MakeGtaText("VIsion", 25, TextMain, 1.6, 1.8);
             brandMark.VerticalAlignment = VerticalAlignment.Center;
             tbLeft.Children.Add(brandMark);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -937,6 +937,13 @@ namespace ReVIvedRadmin
         {
             return new List<ReleaseNoteEntry>
             {
+                new ReleaseNoteEntry
+                {
+                    Version = "5.3.7",
+                    Date = "2026-12-26",
+                    Summary = "Новые иконки VIsion",
+                    Details = "Новый знак VI со звездой, десять вариантов оформления, обновлённые заставки и значки интерфейса."
+                },
                 new ReleaseNoteEntry
                 {
                     Version = "5.3.6",

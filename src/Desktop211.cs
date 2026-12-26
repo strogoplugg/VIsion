@@ -206,7 +206,7 @@ namespace ReVIvedRadmin
         void SetupTray()
         {
             if (tray != null) return;
-            tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location), Text = "VIsion", Visible = true };
+            tray = new Forms.NotifyIcon { Icon = trayMark ?? System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location), Text = "VIsion", Visible = true };
             tray.MouseUp += (s,e) => { if(e.Button==Forms.MouseButtons.Right) ShowTrayPanel(); };
             tray.DoubleClick += (s, e) => RestoreWindow(); tray.BalloonTipClicked += (s, e) => RestoreWindow();
         }

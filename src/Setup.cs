@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -16,15 +16,15 @@ using System.Windows.Shell;
 
 [assembly: AssemblyTitle("VISION Launcher Setup")]
 [assembly: AssemblyProduct("VISION Launcher")]
-[assembly: AssemblyVersion("5.3.6.0")]
-[assembly: AssemblyFileVersion("5.3.6.0")]
-[assembly: AssemblyInformationalVersion("5.3.6")]
+[assembly: AssemblyVersion("5.3.7.0")]
+[assembly: AssemblyFileVersion("5.3.7.0")]
+[assembly: AssemblyInformationalVersion("5.3.7")]
 
 namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "5.3.6";
+        public const string SetupVersion = "5.3.7";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");
@@ -503,7 +503,7 @@ namespace ReVIvedRadminSetup
             controls.Children.Add(_close);
             var scene=LoadImg("coast-pair.png");
             var art=new Border{RenderTransformOrigin=new Point(.69,.48)};
-            if(scene!=null)art.Background=new ImageBrush(new CroppedBitmap(scene,new Int32Rect(0,3,scene.PixelWidth,scene.PixelHeight/2-6))){
+            if(scene!=null)art.Background=new ImageBrush(scene){
                 Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};
             hero.Children.Add(art);
             var shade=new LinearGradientBrush {StartPoint=new Point(0,0),EndPoint=new Point(1,0)};
@@ -512,7 +512,10 @@ namespace ReVIvedRadminSetup
             shade.GradientStops.Add(new GradientStop(Colors.Transparent,.68));
             hero.Children.Add(new Border{Background=shade});
             var titles=new StackPanel{VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(34,33,0,0)};
-            titles.Children.Add(makeGta("VIsion",62,TextMain,2.8,2.6));
+            var heroBrand=new StackPanel{Orientation=Orientation.Horizontal};
+            heroBrand.Children.Add(new Image{Source=Icon,Width=60,Height=60,Margin=new Thickness(0,0,14,0)});
+            heroBrand.Children.Add(makeGta("VIsion",62,TextMain,2.8,2.6));
+            titles.Children.Add(heroBrand);
             titles.Children.Add(new TextBlock{Text="Launcher",FontWeight=FontWeights.Bold,FontSize=20,Foreground=TextMain,Margin=new Thickness(2,6,0,0)});
             hero.Children.Add(titles);
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(26,0,0,0),VerticalAlignment=VerticalAlignment.Center};

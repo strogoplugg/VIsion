@@ -33,6 +33,16 @@ if not exist "%CSC%" (
     /resource:"%ASSETS%\coast-pair.png",coast-pair.png ^
     /resource:"%ASSETS%\vice-sunset.jpg",vice-sunset.jpg ^
     /resource:"%ASSETS%\gta6_hero.jpg",gta6_hero.jpg ^
+    /resource:"%ASSETS%\brand\brand-0.ico",brand-0.ico ^
+    /resource:"%ASSETS%\brand\brand-1.ico",brand-1.ico ^
+    /resource:"%ASSETS%\brand\brand-2.ico",brand-2.ico ^
+    /resource:"%ASSETS%\brand\brand-3.ico",brand-3.ico ^
+    /resource:"%ASSETS%\brand\brand-4.ico",brand-4.ico ^
+    /resource:"%ASSETS%\brand\brand-5.ico",brand-5.ico ^
+    /resource:"%ASSETS%\brand\brand-6.ico",brand-6.ico ^
+    /resource:"%ASSETS%\brand\brand-7.ico",brand-7.ico ^
+    /resource:"%ASSETS%\brand\brand-8.ico",brand-8.ico ^
+    /resource:"%ASSETS%\brand\brand-9.ico",brand-9.ico ^
     /resource:"%ASSETS%\revi-icon.png",revi-icon.png ^
     /resource:"%ASSETS%\gta6_bg.jpg",gta6_bg.jpg ^
     /resource:"%ASSETS%\tabs\tab_host.jpg",tab_host.jpg ^

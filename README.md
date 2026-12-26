@@ -3,12 +3,25 @@
 </p>
 
 <h1 align="center">
-  <img src="assets/revi-icon.png" alt="VIsion Icon" width="38" valign="middle" />
+  <img src="assets/revi-icon.png" alt="VIsion Icon" width="44" valign="middle" />
   &nbsp;VIsion Launcher
 </h1>
 
 <p align="center">
   <b>Универсальный лаунчер для мультиплеера, кооператива и модов GTA VI · ZexM Obsidian + Apple Liquid Glass v5 · 120 FPS + Rust Core</b>
+</p>
+
+<p align="center">
+  <img src="assets/brand/brand-0.png" width="38" alt="Brand 0" />&nbsp;
+  <img src="assets/brand/brand-1.png" width="38" alt="Brand 1" />&nbsp;
+  <img src="assets/brand/brand-2.png" width="38" alt="Brand 2" />&nbsp;
+  <img src="assets/brand/brand-3.png" width="38" alt="Brand 3" />&nbsp;
+  <img src="assets/brand/brand-4.png" width="38" alt="Brand 4" />&nbsp;
+  <img src="assets/brand/brand-5.png" width="38" alt="Brand 5" />&nbsp;
+  <img src="assets/brand/brand-6.png" width="38" alt="Brand 6" />&nbsp;
+  <img src="assets/brand/brand-7.png" width="38" alt="Brand 7" />&nbsp;
+  <img src="assets/brand/brand-8.png" width="38" alt="Brand 8" />&nbsp;
+  <img src="assets/brand/brand-9.png" width="38" alt="Brand 9" />
 </p>
 
 <p align="center">
@@ -26,7 +39,9 @@
 
 ---
 
-## Что нового в v5.3.6 (Launcher Edition)
+## Что нового в v5.3.7 (Launcher Edition)
+
+- **Новые иконки VIsion** — новый фирменный знак VI со звездой, 10 вариантов брендовых иконок под каждую тему (`assets/brand/brand-0..9`), обновлённые заставки, иконки окна/трея/установщика и 26 обновлённых векторных значков интерфейса.
 
 - **Живой индикатор активного ядра** — надпись «Ядро: VODKA / VODKA Continued» и акцентная подсветка кнопок переключения в Настройках теперь мгновенно обновляются при смене ядра или папки форка.
 
@@ -77,7 +92,7 @@
 
 ---
 
-## Скриншоты лаунчера (v5.3.6)
+## Скриншоты лаунчера (v5.3.7)
 
 <p align="center">
   <img src="docs/screenshots/readme_play.png" alt="Главная — Играть" width="100%" />
