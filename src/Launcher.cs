@@ -2469,6 +2469,7 @@ namespace ReVIvedRadmin
             PositionTab(IsLoaded);
 
             if (idx == 0) UpdateChecklist();
+            if (idx == 1 && !_vtAutoChecked) { _vtAutoChecked = true; CheckAndUpdateViceTwiceAsync(false); }
             if (idx == 3)
             {
                 RefreshInstalledMods();

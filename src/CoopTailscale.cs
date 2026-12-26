@@ -332,15 +332,193 @@ namespace ReVIvedRadmin
             return "";
         }
 
+        private bool _vtAutoChecked;
+        private volatile bool _vtUpdating;
+        private Button _btnVtAutoUpdate;
+
+        private static string ExtractViceTwiceVersion(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            var m = System.Text.RegularExpressions.Regex.Match(text, @"v?(\d+\.\d+(?:\.\d+)?)");
+            return m.Success ? m.Groups[1].Value : "";
+        }
+
         private string FindBundledViceTwiceAsi()
         {
-            string[] candidates = {
-                Path.Combine(_rootDir, "assets", "vicetwice", "vicetwice-0.6.0.asi"),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "vicetwice", "vicetwice-0.6.0.asi")
+            string[] dirs = {
+                Path.Combine(_dataDir ?? "", "vicetwice"),
+                Path.Combine(_rootDir, "assets", "vicetwice"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "vicetwice")
             };
-            foreach (string c in candidates)
-                if (File.Exists(c)) return c;
-            return "";
+            string bestPath = "";
+            string bestVer = "";
+            foreach (string d in dirs)
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+                    foreach (string f in Directory.GetFiles(d, "*vicetwice*.asi"))
+                    {
+                        string v = ExtractViceTwiceVersion(Path.GetFileName(f));
+                        if (string.IsNullOrEmpty(bestPath) || (!string.IsNullOrEmpty(v) && SocialService.CompareVersions(v, bestVer) > 0))
+                        {
+                            bestPath = f;
+                            bestVer = v;
+                        }
+                    }
+                }
+                catch { }
+            }
+            return bestPath;
+        }
+
+        private void CheckAndUpdateViceTwiceAsync(bool userInitiated)
+        {
+            if (_vtUpdating) return;
+            _vtUpdating = true;
+            if (userInitiated)
+            {
+                if (_btnVtAutoUpdate != null) _btnVtAutoUpdate.IsEnabled = false;
+                if (_vtFeedback != null) { _vtFeedback.Foreground = TextSub; _vtFeedback.Text = "Проверка обновлений ViceTwice (git.gtahub.st)..."; }
+            }
+
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string statusMsg = "";
+                bool isError = false;
+                bool updated = false;
+                try
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    string apiUrl = "https://git.gtahub.st/api/v1/repos/EmberReD/vicetwice/releases?limit=5";
+                    var req = (HttpWebRequest)WebRequest.Create(apiUrl);
+                    req.UserAgent = "VIsion/" + SocialService.AppVersion;
+                    req.Timeout = 10000;
+                    req.ReadWriteTimeout = 10000;
+                    string rawJson;
+                    using (var resp = (HttpWebResponse)req.GetResponse())
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                        rawJson = sr.ReadToEnd();
+
+                    var parsed = _json.DeserializeObject(rawJson) as object[];
+                    string latestVer = "", assetName = "", assetUrl = "";
+                    if (parsed != null)
+                    {
+                        foreach (var item in parsed)
+                        {
+                            var rel = item as Dictionary<string, object>;
+                            if (rel == null) continue;
+                            if (rel.ContainsKey("draft") && rel["draft"] is bool && (bool)rel["draft"]) continue;
+                            string tag = rel.ContainsKey("tag_name") && rel["tag_name"] != null ? rel["tag_name"].ToString() : "";
+                            string rVer = ExtractViceTwiceVersion(tag);
+                            var assets = rel.ContainsKey("assets") ? rel["assets"] as System.Collections.IEnumerable : null;
+                            if (assets == null) continue;
+                            foreach (var aObj in assets)
+                            {
+                                var a = aObj as Dictionary<string, object>;
+                                if (a == null) continue;
+                                string an = a.ContainsKey("name") && a["name"] != null ? a["name"].ToString() : "";
+                                string au = a.ContainsKey("browser_download_url") && a["browser_download_url"] != null ? a["browser_download_url"].ToString() : "";
+                                if (an.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) &&
+                                    au.StartsWith("https://git.gtahub.st/", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    if (string.IsNullOrEmpty(rVer)) rVer = ExtractViceTwiceVersion(an);
+                                    if (!string.IsNullOrEmpty(rVer) && (string.IsNullOrEmpty(latestVer) || SocialService.CompareVersions(rVer, latestVer) > 0))
+                                    {
+                                        latestVer = rVer; assetName = an; assetUrl = au;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (string.IsNullOrEmpty(assetUrl) || string.IsNullOrEmpty(latestVer))
+                    {
+                        statusMsg = "Не удалось найти релиз ViceTwice на git.gtahub.st.";
+                        isError = userInitiated;
+                    }
+                    else
+                    {
+                        string installed = FindInstalledViceTwiceAsi();
+                        string installedVer = !string.IsNullOrEmpty(installed) ? ExtractViceTwiceVersion(Path.GetFileName(installed)) : "";
+                        bool needDownload = string.IsNullOrEmpty(installed) || string.IsNullOrEmpty(installedVer) || SocialService.CompareVersions(latestVer, installedVer) > 0;
+                        if (!needDownload)
+                        {
+                            statusMsg = "✓ Установлена последняя версия ViceTwice v" + installedVer;
+                        }
+                        else
+                        {
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                if (_vtFeedback != null) { _vtFeedback.Foreground = AccentWarn; _vtFeedback.Text = "Скачивание ViceTwice v" + latestVer + "..."; }
+                            }));
+
+                            string cacheDir = Path.Combine(_dataDir, "vicetwice");
+                            Directory.CreateDirectory(cacheDir);
+                            string tmpFile = Path.Combine(cacheDir, assetName + ".tmp");
+                            string cachedFile = Path.Combine(cacheDir, assetName);
+
+                            var dreq = (HttpWebRequest)WebRequest.Create(assetUrl);
+                            dreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                            dreq.Timeout = 25000;
+                            dreq.ReadWriteTimeout = 25000;
+                            using (var dresp = (HttpWebResponse)dreq.GetResponse())
+                            using (var ds = dresp.GetResponseStream())
+                            using (var fs = File.Create(tmpFile))
+                                ds.CopyTo(fs);
+
+                            // Validate PE header ('MZ') and non-trivial size
+                            var fi = new FileInfo(tmpFile);
+                            byte[] hdr = new byte[2];
+                            using (var fs = File.OpenRead(tmpFile)) fs.Read(hdr, 0, 2);
+                            if (fi.Length < 65536 || hdr[0] != 0x4D || hdr[1] != 0x5A)
+                            {
+                                try { File.Delete(tmpFile); } catch { }
+                                throw new InvalidOperationException("Скачанный файл ViceTwice повреждён.");
+                            }
+
+                            if (File.Exists(cachedFile)) File.Delete(cachedFile);
+                            File.Move(tmpFile, cachedFile);
+
+                            // Install into active plugins\ and remove older vicetwice-*.asi so they don't conflict
+                            string pdir = GetActivePluginsDir();
+                            Directory.CreateDirectory(pdir);
+                            foreach (string oldAsi in Directory.GetFiles(pdir, "*vicetwice*.asi"))
+                            {
+                                if (!string.Equals(Path.GetFileName(oldAsi), assetName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    try { File.Delete(oldAsi); } catch { }
+                                }
+                            }
+                            string dst = Path.Combine(pdir, assetName);
+                            File.Copy(cachedFile, dst, true);
+                            updated = true;
+                            statusMsg = "✓ ViceTwice автоматически обновлён до v" + latestVer + " (" + assetName + ")";
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (userInitiated)
+                    {
+                        isError = true;
+                        statusMsg = "Ошибка проверки ViceTwice: " + ex.Message;
+                    }
+                }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _vtUpdating = false;
+                    if (_btnVtAutoUpdate != null) _btnVtAutoUpdate.IsEnabled = true;
+                    RefreshViceTwiceStatus();
+                    if (updated) RefreshInstalledMods();
+                    if (_vtFeedback != null && !string.IsNullOrEmpty(statusMsg) && (userInitiated || updated))
+                    {
+                        _vtFeedback.Foreground = isError ? AccentCoral : AccentGreen;
+                        _vtFeedback.Text = statusMsg;
+                    }
+                }));
+            });
         }
 
         private void RefreshViceTwiceStatus()
@@ -376,6 +554,9 @@ namespace ReVIvedRadmin
             }
             string pdir = GetActivePluginsDir();
             Directory.CreateDirectory(pdir);
+            foreach (string oldAsi in Directory.GetFiles(pdir, "*vicetwice*.asi"))
+                if (!string.Equals(Path.GetFileName(oldAsi), Path.GetFileName(src), StringComparison.OrdinalIgnoreCase))
+                    try { File.Delete(oldAsi); } catch { }
             string dst = Path.Combine(pdir, Path.GetFileName(src));
             File.Copy(src, dst, true);
             msg = "ViceTwice установлен → " + dst;
@@ -791,6 +972,12 @@ namespace ReVIvedRadmin
                 }
             };
             instBtns.Children.Add(btnInstallVt);
+
+            _btnVtAutoUpdate = MakeButton("↻ Проверить / Обновить", BgInput, 200, 36);
+            _btnVtAutoUpdate.Margin = new Thickness(0, 0, 8, 8);
+            _btnVtAutoUpdate.ToolTip = "Проверить последнюю версию ViceTwice на git.gtahub.st и автоматически установить";
+            _btnVtAutoUpdate.Click += (s, e) => CheckAndUpdateViceTwiceAsync(true);
+            instBtns.Children.Add(_btnVtAutoUpdate);
 
             var btnPickAsi = MakeButton("Выбрать свой .asi...", BgInput, 165, 36);
             btnPickAsi.Margin = new Thickness(0, 0, 8, 8);
