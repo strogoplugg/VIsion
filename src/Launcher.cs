@@ -143,6 +143,7 @@ namespace ReVIvedRadmin
         private FrameworkElement _adminCard;
         private Button _glassEntry, _glassMenuItem;
         private Grid _glassMenuHost;
+        private ScrollViewer _bottomNavScroll;
         private StackPanel _glassMenuList;
         private bool IsOwner
         {
@@ -164,6 +165,9 @@ namespace ReVIvedRadmin
             if(_glassMenuHost!=null){
                 _glassMenuHost.Visibility=allowed?Visibility.Visible:Visibility.Collapsed;
                 _glassMenuHost.IsEnabled=allowed;
+            }
+            if(_bottomNavScroll!=null){
+                _bottomNavScroll.Margin=new Thickness(10,6,allowed?66:10,6);
             }
             _glassMenuList.Margin=new Thickness(0,allowed?34:57,0,0);
             foreach(var control in new[]{_hostMaxPlayers,_hostPvp}){
@@ -2367,11 +2371,12 @@ namespace ReVIvedRadmin
                     if(!menu.IsMouseCaptured)PositionTab(false);
                 };
                 navScroll.VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;
-                navScroll.Margin=new Thickness(10,6,66,6);
+                _bottomNavScroll=navScroll;
+                navScroll.Margin=new Thickness(10,6,CanAdmin?66:10,6);
                 var strip=new Border{Background=BgSidebar,BorderBrush=BorderCol,BorderThickness=new Thickness(0,1,0,0),Child=navScroll};
                 DockPanel.SetDock(strip,Dock.Bottom);
                 rootDock.Children.Insert(1,strip);
-            }else sideDock.Children.Add(navScroll);
+            }else{_bottomNavScroll=null;sideDock.Children.Add(navScroll);}
             var navTemplate=(ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>
                 <Border Background='Transparent'>
                   <ContentPresenter Margin='{TemplateBinding Padding}' VerticalAlignment='Center' HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}'/>
