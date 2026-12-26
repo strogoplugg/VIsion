@@ -88,6 +88,7 @@ namespace ReVIvedRadmin
         public string LastSessionNetworkType { get; set; }
         public string CustomModsDir { get; set; }
         public string CustomPluginsDir { get; set; }
+        public string LastTutorialVersion { get; set; }
         public LauncherConfig()
         {
             EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Obsidian";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
@@ -669,6 +670,12 @@ namespace ReVIvedRadmin
             LiquidGlassEngine.SetMotion(this,GlassPreferences.Motion);
             PreviewKeyDown += (sender,args) => {
                 if(dismissGlass!=null)return;
+                if(args.Key==System.Windows.Input.Key.F1){
+                    if(_tutorialOverlay!=null)CloseOnboardingTutorial(true);
+                    else ShowOnboardingTutorial(false,false);
+                    args.Handled=true;
+                    return;
+                }
                 if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
                     args.Handled = JumpKey(args.Key);
             };
@@ -712,6 +719,7 @@ namespace ReVIvedRadmin
             {
                 Reveal(_pageHost, 0, 0, 260, 0);
                 RevealCover();
+                MaybeShowOnboardingTutorial();
             };
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
@@ -2086,6 +2094,26 @@ namespace ReVIvedRadmin
                 b.Click += (s, e) => SwitchLanguage(code);
                 return b;
             };
+            var btnHelp = new Button
+            {
+                Content = "?",
+                Width = 34,
+                Height = 26,
+                Padding = new Thickness(4, 0, 4, 0),
+                Tag = "WindowKey",
+                Background = Brushes.Transparent,
+                Foreground = Primary,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(4, 0, 4, 0),
+                ToolTip = GT("Инструкция и туториал по лаунчеру (F1)", "Launcher guide & tutorial (F1)", "Інструкція та туторіал по лаунчеру (F1)")
+            };
+            WindowChrome.SetIsHitTestVisibleInChrome(btnHelp, true);
+            btnHelp.MouseEnter += (s, e) => { btnHelp.Background = BgInput; btnHelp.Foreground = Brushes.White; };
+            btnHelp.MouseLeave += (s, e) => { btnHelp.Background = Brushes.Transparent; btnHelp.Foreground = Primary; };
+            btnHelp.Click += (s, e) => ShowOnboardingTutorial(false, false);
+            winBtns.Children.Add(btnHelp);
+            winBtns.Children.Add(new Border { Width = 1, Height = 16, Background = BorderCol, Margin = new Thickness(4, 0, 4, 0) });
             winBtns.Children.Add(mkLangBtn("ru", "RU"));
             winBtns.Children.Add(mkLangBtn("en", "EN"));
             winBtns.Children.Add(mkLangBtn("uk", "UA"));
@@ -2383,6 +2411,16 @@ namespace ReVIvedRadmin
                 </Border>
             </ControlTemplate>");
             string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
+            string[] navHints = {
+                GT("Запуск игры, выбор форка, графика и подключение к серверу", "Launch game, pick fork, graphics & join server", "Запуск гри, вибір форку, графіка та підключення"),
+                GT("Кооператив ViceTwice (автообновление плагина) и Split Screen", "ViceTwice co-op (auto-updating plugin) & Split Screen", "Кооператив ViceTwice (автооновлення) та Split Screen"),
+                GT("Запуск своего приватного сервера через Radmin VPN / Tailscale", "Host your own private server over Radmin VPN / Tailscale", "Запуск власного приватного сервера через Radmin / Tailscale"),
+                GT("Браузер модов PortWatch, свои папки и перенос между форками", "PortWatch mod browser, custom folders & fork transfer", "Браузер модів PortWatch, свої папки та перенесення"),
+                GT("Комната друзей, чат, готовность участников и приглашения", "Friends Room, chat, readiness check & invites", "Кімната друзів, чат, готовність та запрошення"),
+                GT("Профиль, приватность и Режим стримера (скрытие IP/путей)", "Profile, privacy & Streamer Mode (hide IPs/paths)", "Профіль, приватність і Режим стрімера"),
+                GT("Темы, снег/гирлянда, меню, обновления и Центр восстановления", "Themes, snow/garland, layout, updates & Recovery Center", "Теми, сніг/гірлянда, меню, оновлення та відновлення"),
+                GT("Реальный пинг (RTT), потери, CPU/GPU/RAM/VRAM и оверлей", "Real-time RTT ping, loss, CPU/GPU/RAM/VRAM & overlay", "Реальний пінг (RTT), втрати, CPU/GPU/RAM/VRAM та оверлей")
+            };
             string[] navKeys = { "play", "coop", "host", "mods", "friends", "account", "settings", "radar" };
             for (int i = 0; i < navTitles.Length; i++)
             {
@@ -2402,7 +2440,7 @@ namespace ReVIvedRadmin
                 row.Children.Add(lbl);
                 var btn = new Button
                 {
-                    Tag="GlassNav", BorderThickness=new Thickness(0), FocusVisualStyle=null, Content = row, Height = 38, Margin = new Thickness(2,2,2,2), ToolTip = navTitles[i]+"    Ctrl+"+(i+1), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Center,
+                    Tag="GlassNav", BorderThickness=new Thickness(0), FocusVisualStyle=null, Content = row, Height = 38, Margin = new Thickness(2,2,2,2), ToolTip = navTitles[i] + " (Ctrl+" + (i + 1) + ")\n" + navHints[i], Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Center,
                     Foreground = TextSub, FontSize = 13.2, Padding = new Thickness(6, 0, 6, 0)
                 };
                 btn.MouseEnter+=(s,e)=>btn.Foreground=TextMain;
@@ -2545,7 +2583,7 @@ namespace ReVIvedRadmin
             rightDock.Children.Add(_pageHost);
             rootDock.Children.Add(rightDock);
             SelectPage(_currentPageIndex);
-            var windowRoot = new Grid { ClipToBounds = true };
+            var windowRoot = _tutorialHost = new Grid { ClipToBounds = true };
             windowRoot.Children.Add(new Border { Background=new LinearGradientBrush(Ink(BgSidebar),Ink(BgWindow),40),IsHitTestVisible=false });
             windowRoot.Children.Add(rootDock);
             AttachNewYearOverlays(windowRoot);
@@ -6979,6 +7017,13 @@ namespace ReVIvedRadmin
             glassEntry.Margin=new Thickness(0,8,0,14);
             glassEntry.Click += (s,e)=>OpenGlass();
             outer.Children.Add(glassEntry);
+
+            var btnOpenTutorial = MakeButton("?   " + GT("Инструкция и туториал по лаунчеру (F1)", "Launcher guide & tutorial (F1)", "Інструкція та туторіал по лаунчеру (F1)"), BgInput, 335, 38);
+            btnOpenTutorial.HorizontalAlignment = HorizontalAlignment.Left;
+            btnOpenTutorial.Margin = new Thickness(0, 0, 0, 14);
+            btnOpenTutorial.ToolTip = GT("Пошаговый гид по всем вкладкам и функциям VIsion Launcher", "Step-by-step guide to every tab and feature in VIsion Launcher", "Покроковий гід по всіх вкладках та функціях VIsion Launcher");
+            btnOpenTutorial.Click += (s, e) => ShowOnboardingTutorial(false, false);
+            outer.Children.Add(btnOpenTutorial);
             var form = new StackPanel();
             _setFork = MakeTextBox(_cfg.VodkaDir, 360);
             _setFork.LostFocus += (s, e) => { _cfg.VodkaDir = (_setFork.Text ?? "").Trim(); SaveConfig(); };
