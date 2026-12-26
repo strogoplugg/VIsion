@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -59,12 +59,12 @@ namespace ReVIvedRadmin
 
         private bool IsNewYearGarlandActive()
         {
-            return _cfg != null && _cfg.UiTheme == "Новогодняя" && _cfg.EnableNewYearGarland;
+            return _cfg != null && _cfg.EnableNewYearGarland;
         }
 
         private bool IsNewYearHatsActive()
         {
-            return _cfg != null && _cfg.UiTheme == "Новогодняя" && _cfg.EnableNewYearHats;
+            return _cfg != null && _cfg.EnableNewYearHats;
         }
 
         private void StopNewYearAnimations()
