@@ -51,7 +51,7 @@ namespace ReVIvedRadmin
             var root=glassRoot=new Grid{ClipToBounds=true};
             root.Children.Add(source);
             var hostShift=new TranslateTransform();
-            var host=new Grid{Width=258,Height=288,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(10,0,0,118),RenderTransform=hostShift};
+            var host=new Grid{Width=258,Height=288,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,14,14),RenderTransform=hostShift};
             root.Children.Add(host);
             var brush=Sample(source);
             var fx=new LiquidGlassEffect();
@@ -81,7 +81,7 @@ namespace ReVIvedRadmin
             var watch=new Stopwatch();
             Action draw=()=>{
                 double t=state*state*(3-2*state);
-                hostShift.X=42*(1-t);
+                hostShift.X=100*(1-t);
                 bool gpu=GlassPreferences.Hardware;
                 lens.Effect=gpu?fx:null;
                 if(gpu){
@@ -92,7 +92,7 @@ namespace ReVIvedRadmin
                     fx.Configure(258,288,30,.83,.84,.64);
                     lens.Background=brush;
                 }else{
-                    lens.HorizontalAlignment=HorizontalAlignment.Right;
+                    lens.HorizontalAlignment=HorizontalAlignment.Center;
                     lens.VerticalAlignment=VerticalAlignment.Bottom;
                     lens.Margin=new Thickness(0,0,0,2);
                     lens.Width=42+204*t; lens.Height=42+228*t;
@@ -106,7 +106,7 @@ namespace ReVIvedRadmin
                 list.Opacity=Math.Max(0,Math.Min(1,(t-.83)/.17));
                 list.Visibility=list.Opacity>0?Visibility.Visible:Visibility.Hidden;
                 list.IsHitTestVisible=open && t>.88;
-                slide.X=48*(1-t);
+                slide.X=56*(1-t);
                 slide.Y=36*(1-t);
             };
             var timer=new DispatcherTimer(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(RustCore.TargetFrameMs)};
