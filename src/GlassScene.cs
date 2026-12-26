@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -88,6 +88,8 @@ namespace ReVIvedRadmin
                     lens.Width=258; lens.Height=288; lens.Margin=new Thickness();
                     var pt=host.TranslatePoint(new Point(),source);
                     brush.Viewbox=new Rect(pt.X,pt.Y,258,288);
+                    var themeTint=BlendInk(BgCard,Primary,.22);
+                    fx.Tint=new System.Windows.Media.Media3D.Point4D(themeTint.R/255.0,themeTint.G/255.0,themeTint.B/255.0,.64);
                     fx.Morph=t;
                     fx.Configure(258,288,30,.83,.84,.64);
                     lens.Background=brush;
@@ -97,7 +99,7 @@ namespace ReVIvedRadmin
                     lens.Margin=new Thickness(0,0,0,2);
                     lens.Width=42+204*t; lens.Height=42+228*t;
                     lens.CornerRadius=new CornerRadius(21+10*t);
-                    lens.Background=BgSidebar;
+                    lens.Background=new SolidColorBrush(BlendInk(BgCard,Primary,.22));
                 }
                 // The glyph rotates in place as the panel morphs and glides leftward.
                 rotation.Angle=(t<.5?t:t-1)*-90;
