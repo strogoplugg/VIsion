@@ -14,8 +14,8 @@ namespace ReVIvedRadmin
     public sealed class GlassPreferences
     {
         internal static GlassPreferences Current = new GlassPreferences();
-        public double Size=100, Bend=72, Blur=0, Shine=80, Brightness=100, Saturation=100;
-        public bool Reflections=true, Frost, Animations=true, Pulse, Sound;
+        public double Size=100, Bend=28, Blur=0, Shine=80, Brightness=100, Saturation=100;
+        public bool Reflections=true, Frost, Animations=true, Pulse, Sound, BendV2DefaultApplied;
         internal static bool Motion { get { return Current.Animations && !LiquidGlassEngine.LowEffectsMode && SystemParameters.ClientAreaAnimation; } }
         internal static bool Hardware { get { return !LiquidGlassEngine.LowEffectsMode && LiquidGlassEffect.IsShaderAvailable && RenderCapability.IsPixelShaderVersionSupported(3,0); } }
     }
@@ -430,7 +430,7 @@ namespace ReVIvedRadmin
                 if(dialog.ShowDialog(this)==true)setPhoto(dialog.FileName);
             });
             add(controls,GT("Сбросить настройки","Reset settings","Скинути налаштування"),240,()=>{
-                var defaults=new double[]{100,72,0,80,100,100};
+                var defaults=new double[]{100,28,0,80,100,100};
                 for(int i=0;i<defaults.Length;i++)sliders[i].Value=defaults[i];
                 for(int i=0;i<toggles.Count;i++)toggles[i].IsChecked=i==0 || i==2;
                 tx=ty=.5;shape=0;setMode(0);presetPhoto("hills");animate();

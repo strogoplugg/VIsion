@@ -554,6 +554,11 @@ namespace ReVIvedRadmin
 
             LoadConfig();
             GlassPreferences.Current = _cfg.Glass = _cfg.Glass ?? new GlassPreferences();
+            if (!_cfg.Glass.BendV2DefaultApplied)
+            {
+                if (Math.Abs(_cfg.Glass.Bend - 72.0) < 0.01) _cfg.Glass.Bend = 28;
+                _cfg.Glass.BendV2DefaultApplied = true;
+            }
             AddHandler(Button.ClickEvent,new RoutedEventHandler((s,e)=>{
                 if(GlassPreferences.Current.Sound) System.Media.SystemSounds.Asterisk.Play();
             }),true);
@@ -2270,7 +2275,7 @@ namespace ReVIvedRadmin
             Action configure=()=>{
                 if(lens.ActualWidth<1)return;
                 bool gpu=GlassPreferences.Hardware;
-                fx.Configure(lens.ActualWidth,height,18,1.08,.56,.085);
+                fx.Configure(lens.ActualWidth,height,18,0.72,.56,.085);
                 lens.Effect=gpu?fx:null;
                 lens.CornerRadius=new CornerRadius(gpu?0:18);
                 align();
