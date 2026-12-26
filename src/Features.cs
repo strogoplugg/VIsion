@@ -940,6 +940,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.3.1",
+                    Date = "2026-12-26",
+                    Summary = "Добавлена кнопка «Найти VODKA Continued» в Настройках",
+                    Details = "• В разделе путей Настроек добавлена отдельная акцентная кнопка «Найти VODKA Continued» для быстрого поиска vodka-continued.exe в один клик"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.3.0",
                     Date = "2026-12-26",
                     Summary = "Поддержка VODKA Continued (основной форк по умолчанию)",

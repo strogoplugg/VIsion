@@ -1573,6 +1573,35 @@ namespace ReVIvedRadmin
             return mdir;
         }
 
+        private string AutoDetectVodkaContinued()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string userProf = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var cands = new List<string>
+            {
+                Path.Combine(localApp, "VODKA-Continued"),
+                Path.Combine(userProf, "Downloads", "VODKA-Continued"),
+                Path.Combine(userProf, "Desktop", "VODKA-Continued"),
+                Path.Combine(_rootDir, "VODKA-Continued"),
+                Path.Combine(localApp, "VODKA")
+            };
+            string forksDir = Path.Combine(_dataDir, "forks", "VODKA Continued");
+            if (Directory.Exists(forksDir))
+            {
+                try { foreach (var d in Directory.GetDirectories(forksDir)) cands.Add(d); } catch { }
+            }
+            string dl = Path.Combine(userProf, "Downloads");
+            if (Directory.Exists(dl))
+            {
+                try { foreach (var d in Directory.GetDirectories(dl)) cands.Add(d); } catch { }
+            }
+            foreach (var c in cands)
+            {
+                if (File.Exists(Path.Combine(c, "vodka-continued.exe"))) return c;
+            }
+            return "";
+        }
+
         private string AutoDetectVodka()
         {
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -6404,8 +6433,29 @@ namespace ReVIvedRadmin
             var forkRow = WithAction(_setFork, btnBrowseFork);
 
 
-            var forkAutoBtns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(176, 0, 0, 12) };
+            var forkAutoBtns = new WrapPanel { Margin = new Thickness(176, 0, 0, 10) };
+            var btnFindVodkaCont = MakeButton(GT("Найти VODKA Continued", "Find VODKA Continued", "Знайти VODKA Continued"), Primary, 200, 32);
+            btnFindVodkaCont.Foreground = BgSidebar;
+            btnFindVodkaCont.Margin = new Thickness(0, 0, 8, 6);
+            btnFindVodkaCont.Click += (s, e) =>
+            {
+                string f = AutoDetectVodkaContinued();
+                if (!string.IsNullOrEmpty(f))
+                {
+                    _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig();
+                    if (reloadVideo != null) reloadVideo();
+                    RefreshInstalledMods();
+                    _setMsg.Foreground = AccentGreen;
+                    _setMsg.Text = "VODKA Continued: " + f;
+                }
+                else
+                {
+                    _setMsg.Foreground = AccentCoral;
+                    _setMsg.Text = "vodka-continued.exe не найдена автоматически.";
+                }
+            };
             var btnFindVodka = MakeButton(L.T("set_find_vodka"), BgInput, 155, 32);
+            btnFindVodka.Margin = new Thickness(0, 0, 8, 6);
             btnFindVodka.Click += (s, e) =>
             {
                 string f = AutoDetectVodka();
@@ -6413,13 +6463,14 @@ namespace ReVIvedRadmin
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "vodka.exe не найдена автоматически."; }
             };
             var btnFindLarp = MakeButton(L.T("set_find_larp"), BgInput, 165, 32);
-            btnFindLarp.Margin = new Thickness(8, 0, 0, 0);
+            btnFindLarp.Margin = new Thickness(0, 0, 8, 6);
             btnFindLarp.Click += (s, e) =>
             {
                 string f = AutoDetectLarpcity();
                 if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "Larpcity: " + f; }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "larp.exe не найдена автоматически."; }
             };
+            forkAutoBtns.Children.Add(btnFindVodkaCont);
             forkAutoBtns.Children.Add(btnFindVodka);
             forkAutoBtns.Children.Add(btnFindLarp);
 
