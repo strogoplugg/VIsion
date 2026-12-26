@@ -142,6 +142,7 @@ namespace ReVIvedRadmin
         private Button _restoreConfigButton;
         private FrameworkElement _adminCard;
         private Button _glassEntry, _glassMenuItem;
+        private Grid _glassMenuHost;
         private StackPanel _glassMenuList;
         private bool IsOwner
         {
@@ -154,11 +155,16 @@ namespace ReVIvedRadmin
         {
             bool allowed=CanAdmin;
             if(!allowed && dismissGlass!=null)dismissGlass();
+            if(!allowed && flyout!=null)flyout(false);
             _adminCard.Visibility=IsOwner?Visibility.Visible:Visibility.Collapsed;
             _adminToggle.IsEnabled=IsOwner;
             _adminToggle.IsChecked=allowed;
             _glassEntry.Visibility=_glassMenuItem.Visibility=allowed?Visibility.Visible:Visibility.Collapsed;
             _glassEntry.IsEnabled=_glassMenuItem.IsEnabled=allowed;
+            if(_glassMenuHost!=null){
+                _glassMenuHost.Visibility=allowed?Visibility.Visible:Visibility.Collapsed;
+                _glassMenuHost.IsEnabled=allowed;
+            }
             _glassMenuList.Margin=new Thickness(0,allowed?34:57,0,0);
             foreach(var control in new[]{_hostMaxPlayers,_hostPvp}){
                 control.IsEnabled=allowed;

@@ -41,8 +41,10 @@ class GlassRun {
         account.CreatedUtc="2026-12-22T17:12:19.3414107Z";
         assert(!owner(account),"duplicate name");
         assert(!owner(new UserAccount{Username="guest",DisplayName="strogoplugg"}),"display name");
+        var menuHost=(Grid)field("_glassMenuHost");
         Action<bool> rights=ok=>{
-            assert(entry.IsEnabled==ok && menuItem.IsEnabled==ok && pv.IsEnabled==ok &&
+            assert(entry.IsEnabled==ok && menuItem.IsEnabled==ok && menuHost.IsEnabled==ok &&
+                menuHost.Visibility==(ok?Visibility.Visible:Visibility.Collapsed) && pv.IsEnabled==ok &&
                 capacity.IsEnabled==ok && restore.IsEnabled==ok,"protected controls "+ok);
             if(!ok){click(entry);click(menuItem);run("OpenGlass");assert(field("dismissGlass")==null,"direct access blocked");}
         };

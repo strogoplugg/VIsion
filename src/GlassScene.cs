@@ -51,7 +51,7 @@ namespace ReVIvedRadmin
             var root=glassRoot=new Grid{ClipToBounds=true};
             root.Children.Add(source);
             var hostShift=new TranslateTransform();
-            var host=new Grid{Width=258,Height=288,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,14,14),RenderTransform=hostShift};
+            var host=_glassMenuHost=new Grid{Width=258,Height=288,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,14,14),RenderTransform=hostShift,Visibility=CanAdmin?Visibility.Visible:Visibility.Collapsed,IsEnabled=CanAdmin};
             root.Children.Add(host);
             var brush=Sample(source);
             var fx=new LiquidGlassEffect();
@@ -124,6 +124,7 @@ namespace ReVIvedRadmin
                 if(state==(open?1:0))stop();
             };
             Action<bool> show=flyout=value=>{
+                if(value && !CanAdmin)value=false;
                 open=value;
                 if(GlassPreferences.Motion && root.IsLoaded && IsVisible && WindowState!=WindowState.Minimized){
                     if(!watch.IsRunning){watch.Start();timer.Start();}
@@ -154,6 +155,7 @@ namespace ReVIvedRadmin
             root.GotKeyboardFocus+=(s,e)=>{if(open && !host.IsKeyboardFocusWithin)show(false);};
             EventHandler lost=(s,e)=>{if(open)show(false);};
             root.Loaded+=(s,e)=>{Deactivated+=lost;draw();};
+            host.IsVisibleChanged+=(s,e)=>{if(host.IsVisible)draw();};
             root.Unloaded+=(s,e)=>{Deactivated-=lost;stop();};
             root.SizeChanged+=(s,e)=>draw();
             return root;
