@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.4",
+                    Date = "2026-12-27",
+                    Summary = "Заставка проигрывается даже при отключённых анимациях Windows",
+                    Details = "• Убрана зависимость стартовой заставки от системного флага Windows ClientAreaAnimation — теперь заставка плавно проигрывается даже в режиме «Обеспечить наилучшее быстродействие» (если в Настройках не включена опция «Пропускать заставку»)"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.3",
                     Date = "2026-12-27",
                     Summary = "Добавлен профиль консоли PS5 Pro (ps5-pro) из VODKA Continued",

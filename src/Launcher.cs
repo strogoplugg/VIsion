@@ -711,7 +711,7 @@ namespace ReVIvedRadmin
 
             ApplyDarkThemeResources();
             BuildUi();
-            if(!_cfg.SkipIntro && GlassPreferences.Motion) ShowIntro();
+            if(!_cfg.SkipIntro) ShowIntro();
             TryAutoLogin();
 
             // Let the image settle before the wordmark and action appear.
