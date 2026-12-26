@@ -28,6 +28,9 @@
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe">
     <img src="https://img.shields.io/badge/Скачать-VIsion%20Setup-FF4769?style=for-the-badge&logo=windows" alt="Download VIsion Setup" />
   </a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/download/v5.3.13/VIsion-Setup.exe">
+    <img src="https://img.shields.io/badge/Direct%20Download-v5.3.13-38bdf8?style=for-the-badge&logo=windows" alt="Download VIsion v5.3.13" />
+  </a>
   <a href="https://github.com/strogoplugg/VIsion/releases/latest">
     <img src="https://img.shields.io/github/v/release/strogoplugg/VIsion?style=for-the-badge&label=%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=38bdf8" alt="Latest Version" />
   </a>
@@ -39,7 +42,7 @@
 
 ---
 
-## Что нового в v5.3.12 (Launcher Edition)
+## Что нового в v5.3.13 (Launcher Edition)
 
 - **Новая анимация запуска игры (`LaunchFeedback`)** — при подготовке и запуске игры (включая режим **ViceTwice**) отображается объёмная сборка фирменного знака **VI со звездой** и подсветкой в цветах активной темы.
 
@@ -100,7 +103,7 @@
 
 ---
 
-## Скриншоты лаунчера (v5.3.12)
+## Скриншоты лаунчера (v5.3.13)
 
 <p align="center">
   <img src="docs/screenshots/readme_play.png" alt="Главная — Играть" width="100%" />
