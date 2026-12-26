@@ -9075,7 +9075,7 @@ namespace ReVIvedRadmin
         private void LaunchGame(string ip,string portStr,string password){
             if(_me==null||!_me.Ok||!IsAllowedRadminOrLanIp(ip)){LaunchReady(ip,portStr,password);return;}
             if(String.IsNullOrEmpty(FindForkExe(_cfg.VodkaDir)))AutoDetectPaths(false);
-            PrepareLaunch(ip,()=>LaunchReady(ip,portStr,password));
+            BeginGameFeedback(false,()=>PrepareLaunch(ip,()=>LaunchReady(ip,portStr,password)));
         }
         private void LaunchReady(string ip, string portStr, string password)
         {
@@ -9329,6 +9329,7 @@ namespace ReVIvedRadmin
                 _gameProc.ErrorDataReceived += (s, ev) => { if (ev.Data != null && logWriter != null) { lock (logLock) { try { logWriter.WriteLine(ev.Data); } catch { } } } };
                 _gameProc.Exited += (s, ev) => { lock (logLock) { try { if (logWriter != null) { logWriter.Flush(); logWriter.Dispose(); logWriter = null; } } catch { } } };
                 _gameProc.Start();
+                GameProcessStarted(_gameProc);
                 _gameProc.BeginOutputReadLine();
                 _gameProc.BeginErrorReadLine();
                 WatchGame(_gameProc);

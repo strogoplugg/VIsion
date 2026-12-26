@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -613,7 +613,8 @@ namespace ReVIvedRadmin
             }
         }
 
-        private void LaunchViceTwiceGame()
+        private void LaunchViceTwiceGame(){BeginGameFeedback(true,LaunchViceTwiceCore);}
+        private void LaunchViceTwiceCore()
         {
             string forkExe = FindForkExe(_cfg.VodkaDir);
             if (string.IsNullOrEmpty(forkExe))
@@ -756,6 +757,7 @@ namespace ReVIvedRadmin
             try
             {
                 _gameProc = Process.Start(psi);
+                GameProcessStarted(_gameProc);
                 WatchGame(_gameProc);
                 if (_vtFeedback != null)
                 {

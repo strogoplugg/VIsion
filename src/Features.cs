@@ -939,6 +939,20 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.12",
+                    Date = "2026-12-26",
+                    Summary = "Новая анимация запуска",
+                    Details = "Сборка объёмного знака VI с подсветкой в цветах темы."
+                },
+                new ReleaseNoteEntry
+                {
+                    Version = "5.3.11",
+                    Date = "2026-12-26",
+                    Summary = "Анимация запуска игры",
+                    Details = "Знак VI со звездой показывает подготовку и запуск игры, в том числе в ViceTwice."
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.10",
                     Date = "2026-12-27",
                     Summary = "Убрана полоска слева на иконке «Играть» (play.svg)",
