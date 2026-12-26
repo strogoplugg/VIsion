@@ -15,9 +15,9 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("VISION Launcher")]
 [assembly: AssemblyProduct("VISION Launcher")]
-[assembly: AssemblyVersion("5.3.8.0")]
-[assembly: AssemblyFileVersion("5.3.8.0")]
-[assembly: AssemblyInformationalVersion("5.3.8")]
+[assembly: AssemblyVersion("5.3.9.0")]
+[assembly: AssemblyFileVersion("5.3.9.0")]
+[assembly: AssemblyInformationalVersion("5.3.9")]
 
 namespace ReVIvedRadmin
 {
@@ -161,7 +161,7 @@ namespace ReVIvedRadmin
     /// </summary>
     public partial class SocialService
     {
-        public const string AppVersion = "5.3.8";
+        public const string AppVersion = "5.3.9";
         public bool IsPublicProfileEnabled { get; set; }
         public bool AllowExternalImageUpload { get; set; }
         public Action<string> OnPublicProfileUpdated;
