@@ -546,9 +546,7 @@ namespace ReVIvedRadmin
                         <Trigger Property='IsMouseOver' Value='True'>
                             <Setter TargetName='state' Property='Background' Value='#26FFFFFF'/>
                         </Trigger>
-                        <Trigger Property='IsKeyboardFocused' Value='True'>
-                            <Setter TargetName='state' Property='BorderBrush' Value='#AA64EDAB'/>
-                        </Trigger>
+
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property='IsPressed' Value='True'/>
@@ -605,6 +603,7 @@ namespace ReVIvedRadmin
 
     <!-- LIQUID GLASS RADIOBUTTON (translucent glass orb with spring emerald droplet) -->
     <Style TargetType='RadioButton'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Cursor' Value='Hand'/>
         <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
@@ -689,7 +688,7 @@ namespace ReVIvedRadmin
             <Setter.Value>
                 <ControlTemplate TargetType='Slider'>
                     <Grid ClipToBounds='False' Background='Transparent'>
-                        <Border x:Name='focusRing' CornerRadius='10' BorderThickness='2' BorderBrush='Transparent' Margin='-2' IsHitTestVisible='False'/>
+
                         <local:LiquidSliderSurface x:Name='PART_LiquidSurface' Margin='-18,-8,-18,-8'/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -697,9 +696,7 @@ namespace ReVIvedRadmin
                             <Setter TargetName='PART_LiquidSurface' Property='LayoutTransform'><Setter.Value><RotateTransform Angle='-90'/></Setter.Value></Setter>
                             <Setter TargetName='PART_LiquidSurface' Property='Margin' Value='-8,-18,-8,-18'/>
                         </Trigger>
-                        <Trigger Property='IsKeyboardFocused' Value='True'>
-                            <Setter TargetName='focusRing' Property='BorderBrush' Value='#AA448CDD'/>
-                        </Trigger>
+
                         <Trigger Property='IsEnabled' Value='False'>
                             <Setter TargetName='PART_LiquidSurface' Property='Opacity' Value='0.45'/>
                         </Trigger>
@@ -805,6 +802,7 @@ namespace ReVIvedRadmin
 
     <!-- UNIFIED LIQUID GLASS v5 COMBOBOX (capsule glass, vector chevron, iOS spring press and pop-in menu) -->
     <Style TargetType='ComboBox'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Background' Value='#1D4836'/>
         <Setter Property='BorderBrush' Value='Transparent'/>
@@ -898,9 +896,7 @@ namespace ReVIvedRadmin
                             <Setter TargetName='PART_EditableTextBox' Property='Visibility' Value='Visible'/>
                             <Setter TargetName='selected211' Property='Visibility' Value='Collapsed'/>
                         </Trigger>
-                        <Trigger Property='IsKeyboardFocusWithin' Value='True'>
-                            <Setter Property='BorderBrush' Value='#FF64EDAB'/>
-                        </Trigger>
+
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -908,6 +904,7 @@ namespace ReVIvedRadmin
     </Style>
 
     <Style TargetType='ComboBoxItem'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Background' Value='Transparent'/>
         <Setter Property='Padding' Value='10,7'/>

@@ -1227,6 +1227,7 @@ namespace ReVIvedRadmin
     </Style>
 
     <Style TargetType='ComboBox'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Background' Value='#101426'/>
         <Setter Property='BorderBrush' Value='#424969'/>
@@ -1270,9 +1271,7 @@ namespace ReVIvedRadmin
                             <Setter TargetName='PART_EditableTextBox' Property='Visibility' Value='Visible'/>
                             <Setter TargetName='selected211' Property='Visibility' Value='Collapsed'/>
                         </Trigger>
-                        <Trigger Property='IsKeyboardFocusWithin' Value='True'>
-                            <Setter Property='BorderBrush' Value='#65EAD5'/>
-                        </Trigger>
+
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -1280,6 +1279,7 @@ namespace ReVIvedRadmin
     </Style>
 
     <Style TargetType='ComboBoxItem'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Background' Value='Transparent'/>
         <Setter Property='Padding' Value='8,6'/>
@@ -1325,9 +1325,7 @@ namespace ReVIvedRadmin
                             <Setter TargetName='box' Property='BorderBrush' Value='#65EAD5'/>
                             <Setter TargetName='chk' Property='Visibility' Value='Visible'/>
                         </Trigger>
-                        <Trigger Property='IsKeyboardFocused' Value='True'>
-                            <Setter TargetName='box' Property='BorderBrush' Value='#FFF7EB'/>
-                        </Trigger>
+
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -1342,6 +1340,7 @@ namespace ReVIvedRadmin
     </Style>
 
     <Style TargetType='ListBoxItem'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
         <Setter Property='Padding' Value='10,7'/>
         <Setter Property='Foreground' Value='#FFF7EB'/>
         <Setter Property='Template'>

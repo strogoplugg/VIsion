@@ -939,7 +939,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
-                    Version = "5.0.6",
+                    Version = "5.0.7",
+                Date = "2026-12-26",
+                Summary = "Убраны все рамки и выделения фокуса на кнопках, ползунках и списках",
+                Details = "• Удалены синие/зелёные фокусные рамки (focusRing / FocusVisualStyle) на ползунках, кнопках, чекбоксах, выпадающих списках, переключателях и кнопке меню «•••»"
+            },
+            new ReleaseNoteEntry
+            {
+                Version = "5.0.6",
                 Date = "2026-12-26",
                 Summary = "Исправлено зацикливание обновлений и обход лимита GitHub API (403)",
                 Details = "• CheckForUpdates теперь проверяет свежий релиз напрямую через /releases/latest/download/update-manifest.json и редирект /releases/latest, полностью обходя ограничение GitHub API (60 запросов/час, ошибка 403)\n• Исправлено зацикливание обновлений: apply-update.cmd теперь надёжно ждёт освобождения VIsion.exe (до 30 попыток) перед заменой и перезапуском, плюс добавлена проверка версии скачанного EXE перед перезапуском"

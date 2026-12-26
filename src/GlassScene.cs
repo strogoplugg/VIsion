@@ -68,7 +68,7 @@ namespace ReVIvedRadmin
                         <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                     </Border>
                   </ControlTemplate>");
-            trigger.IsKeyboardFocusedChanged+=(s,e)=>trigger.Foreground=trigger.IsKeyboardFocused?Primary:TextMain;
+            trigger.FocusVisualStyle=null;
             System.Windows.Automation.AutomationProperties.SetName(trigger,trigger.ToolTip.ToString());
             host.Children.Add(trigger);
             double state=0;
