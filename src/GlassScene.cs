@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -50,7 +50,8 @@ namespace ReVIvedRadmin
             resumeGlass=null;
             var root=glassRoot=new Grid{ClipToBounds=true};
             root.Children.Add(source);
-            var host=new Grid{Width=258,Height=288,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,0,4)};
+            var hostShift=new TranslateTransform();
+            var host=new Grid{Width=258,Height=288,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(10,0,0,118),RenderTransform=hostShift};
             root.Children.Add(host);
             var brush=Sample(source);
             var fx=new LiquidGlassEffect();
@@ -80,6 +81,7 @@ namespace ReVIvedRadmin
             var watch=new Stopwatch();
             Action draw=()=>{
                 double t=state*state*(3-2*state);
+                hostShift.X=42*(1-t);
                 bool gpu=GlassPreferences.Hardware;
                 lens.Effect=gpu?fx:null;
                 if(gpu){
@@ -90,20 +92,22 @@ namespace ReVIvedRadmin
                     fx.Configure(258,288,30,.83,.84,.64);
                     lens.Background=brush;
                 }else{
+                    lens.HorizontalAlignment=HorizontalAlignment.Right;
                     lens.VerticalAlignment=VerticalAlignment.Bottom;
                     lens.Margin=new Thickness(0,0,0,2);
                     lens.Width=42+204*t; lens.Height=42+228*t;
                     lens.CornerRadius=new CornerRadius(21+10*t);
                     lens.Background=BgSidebar;
                 }
-                // The glyph rotates in place as the panel grows out of the circle.
-                rotation.Angle=(t<.5?t:t-1)*90;
+                // The glyph rotates in place as the panel morphs and glides leftward.
+                rotation.Angle=(t<.5?t:t-1)*-90;
                 trigger.Content=t<.5?"•••":"×";
                 trigger.Opacity=.55+.45*Math.Abs(2*t-1);
                 list.Opacity=Math.Max(0,Math.Min(1,(t-.83)/.17));
                 list.Visibility=list.Opacity>0?Visibility.Visible:Visibility.Hidden;
                 list.IsHitTestVisible=open && t>.88;
-                slide.Y=136*(1-t);
+                slide.X=48*(1-t);
+                slide.Y=36*(1-t);
             };
             var timer=new DispatcherTimer(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(RustCore.TargetFrameMs)};
             Action stop=()=>{
