@@ -7555,6 +7555,92 @@ namespace ReVIvedRadmin
                         bool isGithubShort = !cfgUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
                                              !cfgUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
                                              cfgUrl.Contains("/");
+                        string slugClean = isGithubShort ? cfgUrl.Trim('/') : DefaultUpdateRepo;
+
+                        Func<string, string> extractVerFast = text =>
+                        {
+                            if (string.IsNullOrWhiteSpace(text)) return "";
+                            var m = System.Text.RegularExpressions.Regex.Match(text, @"v?(\d+\.\d+(?:\.\d+)?)");
+                            return m.Success ? m.Groups[1].Value : "";
+                        };
+
+                        // 1) Rate-limit-free check via /releases/latest/download/update-manifest.json (bypasses api.github.com 60/hr 403 limit!)
+                        if (isGithubShort)
+                        {
+                            try
+                            {
+                                string manUrl = "https://github.com/" + slugClean + "/releases/latest/download/update-manifest.json?t=" + DateTime.UtcNow.Ticks;
+                                var mreq = (HttpWebRequest)WebRequest.Create(manUrl);
+                                mreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                                mreq.AllowAutoRedirect = true;
+                                mreq.CachePolicy = new System.Net.Cache.HttpRequestCachePolicy(System.Net.Cache.HttpRequestCacheLevel.NoCacheNoStore);
+                                mreq.Timeout = 10000;
+                                mreq.ReadWriteTimeout = 10000;
+                                using (var mresp = (HttpWebResponse)mreq.GetResponse())
+                                using (var msr = new StreamReader(mresp.GetResponseStream(), Encoding.UTF8))
+                                {
+                                    string mjson = msr.ReadToEnd();
+                                    var man = TransactionalUpdater.ParseManifestJson(mjson);
+                                    string rVer = extractVerFast(man != null ? man.Version : "");
+                                    string setupUrl = "https://github.com/" + slugClean + "/releases/latest/download/VIsion-Setup.exe";
+                                    if (man != null && man.Files != null)
+                                    {
+                                        foreach (var mf in man.Files)
+                                        {
+                                            if (mf != null && string.Equals(mf.Path, "VIsion.exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(mf.Url))
+                                            {
+                                                int lastSlash = mf.Url.LastIndexOf('/');
+                                                if (lastSlash > 0 && mf.Url.IndexOf("/releases/download/", StringComparison.OrdinalIgnoreCase) > 0)
+                                                    setupUrl = mf.Url.Substring(0, lastSlash) + "/VIsion-Setup.exe";
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    if (!string.IsNullOrEmpty(rVer) &&
+                                        TransactionalUpdater.IsAuthorizedUpdateUrl(setupUrl, slugClean) &&
+                                        SocialService.CompareVersions(rVer, SocialService.AppVersion) > 0)
+                                    {
+                                        bestVer = rVer; bestUrl = setupUrl; bestSrc = "GitHub (HTTPS)"; bestSha = "";
+                                    }
+                                }
+                            }
+                            catch { }
+
+                            // 2) Secondary rate-limit-free fallback via /releases/latest redirect URL (/releases/tag/vX.Y.Z)
+                            if (string.IsNullOrEmpty(bestVer))
+                            {
+                                try
+                                {
+                                    var lreq = (HttpWebRequest)WebRequest.Create("https://github.com/" + slugClean + "/releases/latest");
+                                    lreq.UserAgent = "VIsion/" + SocialService.AppVersion;
+                                    lreq.AllowAutoRedirect = true;
+                                    lreq.Method = "HEAD";
+                                    lreq.Timeout = 10000;
+                                    using (var lresp = (HttpWebResponse)lreq.GetResponse())
+                                    {
+                                        string finalUri = lresp.ResponseUri != null ? lresp.ResponseUri.AbsoluteUri : "";
+                                        int tagIdx = finalUri.IndexOf("/releases/tag/", StringComparison.OrdinalIgnoreCase);
+                                        if (tagIdx > 0)
+                                        {
+                                            string tagPart = finalUri.Substring(tagIdx + "/releases/tag/".Length).Trim('/');
+                                            string rVer = extractVerFast(tagPart);
+                                            string setupUrl = "https://github.com/" + slugClean + "/releases/download/" + tagPart + "/VIsion-Setup.exe";
+                                            if (!string.IsNullOrEmpty(rVer) &&
+                                                TransactionalUpdater.IsAuthorizedUpdateUrl(setupUrl, slugClean) &&
+                                                SocialService.CompareVersions(rVer, SocialService.AppVersion) > 0)
+                                            {
+                                                bestVer = rVer; bestUrl = setupUrl; bestSrc = "GitHub (HTTPS)"; bestSha = "";
+                                            }
+                                        }
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+
+                        // 3) Tertiary fallback via GitHub API (or custom JSON endpoint) only if not already resolved
+                        if (string.IsNullOrEmpty(bestVer))
+                        {
                         string apiUrl = isGithubShort
                             ? "https://api.github.com/repos/" + cfgUrl.Trim('/') + "/releases"
                             : cfgUrl;
@@ -7630,6 +7716,7 @@ namespace ReVIvedRadmin
                                     bestVer = rVer; bestUrl = rUrl; bestSrc = "GitHub (HTTPS)"; bestSha = rSha;
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -7905,15 +7992,38 @@ namespace ReVIvedRadmin
                         }
                         else
                         {
+                            // Guard against infinite update loop: refuse to swap if downloaded EXE is not newer than current version
+                            try
+                            {
+                                var newFvi = FileVersionInfo.GetVersionInfo(newExe);
+                                string newVerStr = !string.IsNullOrWhiteSpace(newFvi.ProductVersion) ? newFvi.ProductVersion : newFvi.FileVersion;
+                                if (!string.IsNullOrWhiteSpace(newVerStr) &&
+                                    SocialService.CompareVersions(newVerStr, SocialService.AppVersion) <= 0)
+                                {
+                                    throw new InvalidOperationException("Скачанный файл имеет ту же версию (v" + newVerStr + "), что и текущая — цикл обновления остановлен.");
+                                }
+                            }
+                            catch (InvalidOperationException) { throw; }
+                            catch { }
+
                             string batPath = Path.Combine(_dataDir, "apply-update.cmd");
                             string targetExe = finalTargetExe;
                             string cleanOld = !string.Equals(curExe, targetExe, StringComparison.OrdinalIgnoreCase)
                                 ? ("del /f /q \"" + curExe + "\" >nul 2>&1\r\n")
                                 : "";
                             string bat = "@echo off\r\n" +
-                                         "ping 127.0.0.1 -n 2 >nul\r\n" +
-                                         "move /y \"" + newExe + "\" \"" + targetExe + "\" >nul\r\n" +
+                                         "setlocal\r\n" +
+                                         "set \"NEW=" + newExe + "\"\r\n" +
+                                         "set \"DST=" + targetExe + "\"\r\n" +
+                                         "for /L %%i in (1,1,30) do (\r\n" +
+                                         "  ping 127.0.0.1 -n 2 >nul\r\n" +
+                                         "  move /y \"%NEW%\" \"%DST%\" >nul 2>&1\r\n" +
+                                         "  if not exist \"%NEW%\" goto swapped\r\n" +
+                                         "  copy /y \"%NEW%\" \"%DST%\" >nul 2>&1 && del /f /q \"%NEW%\" >nul 2>&1 && goto swapped\r\n" +
+                                         ")\r\n" +
+                                         ":swapped\r\n" +
                                          cleanOld +
+                                         "ping 127.0.0.1 -n 2 >nul\r\n" +
                                          "start \"\" \"" + targetExe + "\"\r\n" +
                                          "del \"%~f0\" >nul 2>&1\r\n";
                             File.WriteAllText(batPath, bat, Encoding.Default);
