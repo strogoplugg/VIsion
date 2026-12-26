@@ -3710,16 +3710,22 @@ namespace ReVIvedRadmin
 
             // 1) Installed mods card
             var instWrap = new StackPanel();
-            var instBtns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            var instBtns = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             var btnAddMod = MakeButton(L.T("mods_add_file"), Primary, 200, 36);
+            btnAddMod.Margin = new Thickness(0, 0, 8, 6);
             btnAddMod.Click += (s, e) => AddLocalModFile();
+            var btnTransferMods = MakeButton(GT("⇄ Перенести моды", "⇄ Transfer mods", "⇄ Перенести моди"), BgInput, 178, 36);
+            btnTransferMods.Margin = new Thickness(0, 0, 8, 6);
+            btnTransferMods.ToolTip = GT("Перенести моды (.dll) и плагины (.asi) между форками", "Transfer mods (.dll) and plugins (.asi) between forks", "Перенести моди (.dll) і плагіни (.asi) між форками");
+            btnTransferMods.Click += (s, e) => ShowModTransferDialog();
             var btnOpenMods = MakeButton(L.T("mods_open_dir"), BgInput, 165, 36);
-            btnOpenMods.Margin = new Thickness(8, 0, 0, 0);
+            btnOpenMods.Margin = new Thickness(0, 0, 8, 6);
             btnOpenMods.Click += (s, e) => { try { Process.Start("explorer.exe", GetActiveModsDir()); } catch { } };
             var btnRefMods = MakeButton(L.T("mods_refresh"), BgInput, 120, 36);
-            btnRefMods.Margin = new Thickness(8, 0, 0, 0);
+            btnRefMods.Margin = new Thickness(0, 0, 0, 6);
             btnRefMods.Click += (s, e) => RefreshInstalledMods();
             instBtns.Children.Add(btnAddMod);
+            instBtns.Children.Add(btnTransferMods);
             instBtns.Children.Add(btnOpenMods);
             instBtns.Children.Add(btnRefMods);
             instWrap.Children.Add(instBtns);
