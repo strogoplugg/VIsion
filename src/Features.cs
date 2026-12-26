@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -939,7 +939,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
-                    Version = "5.0.0",
+                    Version = "5.0.1",
+                Date = "2026-12-26",
+                Summary = "Исправление заставки и темы Crimson Heat",
+                Details = "• Исправлен вылет (IndexOutOfRangeException) при переключении на тему Crimson Heat\n• Заставка ThemeIntro теперь точно соответствует выбранной теме лаунчера (ZexM Obsidian, Новогодняя, Vice Sunset, Ocean Neon, Emerald Keys, Midnight Vice, Crimson Heat)"
+            },
+            new ReleaseNoteEntry
+            {
+                Version = "5.0.0",
                     Date = "2026-12-26",
                     Summary = "Кардинальный редизайн в стиле ZexM Obsidian + Apple Liquid Glass v5",
                     Details = "• Новая архитектура интерфейса в стиле ZexM: левый дашборд-сайдбар (профиль, активный форк VODKA Continued и быстрая кнопка «▶ Быстрый запуск» с любой вкладки, карточка сети/IP, Режим стримера и обновления)\n• Плавающая верхняя капсула навигации Liquid Glass v5 с преломляющей линзой (убрана перегруженная нижняя полоса — больше места под контент)\n• Новая основная тема «ZexM Obsidian» (глубокий графит #080A0F, дымчатое стекло, акцент #FF4769 + мятный #3BE8B0) и акцентные иконки-бейджи у всех карточек (все прошлые темы сохранены в Настройках)"

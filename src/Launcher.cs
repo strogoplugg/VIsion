@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -675,7 +675,7 @@ namespace ReVIvedRadmin
         {
             var root=((Border)Content).Child as Grid;
             if(root==null || root.Children.OfType<ThemeIntro>().Any())return;
-            var intro=new ThemeIntro(root,_coast,Math.Max(0,Array.IndexOf(Themes,_cfg.UiTheme)));
+            var intro=new ThemeIntro(root,_coast,_cfg.UiTheme);
             WindowChrome.SetIsHitTestVisibleInChrome(intro,true);
             root.Children.Add(intro);
         }
@@ -712,9 +712,12 @@ namespace ReVIvedRadmin
             private bool done;
             private Window owner;
 
-            public ThemeIntro(Grid parent, ImageSource image, int theme)
+            public ThemeIntro(Grid parent, ImageSource image, string themeName)
             {
-                winter=theme==0;
+                bool isWinter = string.Equals(themeName, "Новогодняя", StringComparison.OrdinalIgnoreCase);
+                bool isViceSunset = string.Equals(themeName, "Vice Sunset", StringComparison.OrdinalIgnoreCase);
+                bool isZexm = string.Equals(themeName, "ZexM Obsidian", StringComparison.OrdinalIgnoreCase);
+                winter = isWinter;
                 if(!winter)RustCore.Initialize();
                 bgBrush=BgWindow;
                 var accent=winter?AccentGreen:Primary;
@@ -722,8 +725,8 @@ namespace ReVIvedRadmin
                 var glow=BlendInk(BgCard,accent,winter?.32:.48);
                 var edge=BlendInk(BgWindow,Brushes.Black,.43);
                 edge.A=247;glow.A=163;
-                halo.GradientStops.Add(new GradientStop(Ink(AccentGreen,76),0));
-                halo.GradientStops.Add(new GradientStop(Ink(AccentGreen,0),1));
+                halo.GradientStops.Add(new GradientStop(Ink(accent,76),0));
+                halo.GradientStops.Add(new GradientStop(Ink(accent,0),1));
                 halo.Freeze();
                 for(int n=0;n<powder.Length;n++){
                     var col=glint;col.A=(byte)(62+46*n);
@@ -741,9 +744,9 @@ namespace ReVIvedRadmin
                 }
                 vignetteBrush = new RadialGradientBrush(glow,edge) { RadiusX = .72, RadiusY = .69 };
                 vignetteBrush.Freeze();
-                ink.GradientStops.Add(new GradientStop(winter || theme==1?Ink(AccentWarn):glint,0));
-                ink.GradientStops.Add(new GradientStop(winter?Ink(Primary):theme==1?Ink(AccentCoral):Ink(Primary),.56));
-                ink.GradientStops.Add(new GradientStop(winter?Color.FromRgb(183,16,52):theme==1?Color.FromRgb(255,69,133):BlendInk(Primary,BgCard,.42),1));
+                ink.GradientStops.Add(new GradientStop(winter || isViceSunset ? Ink(AccentWarn) : isZexm ? BlendInk(AccentCoral, Brushes.White, .25) : glint, 0));
+                ink.GradientStops.Add(new GradientStop(winter ? Ink(Primary) : isViceSunset ? Ink(AccentCoral) : Ink(Primary), .56));
+                ink.GradientStops.Add(new GradientStop(winter ? Color.FromRgb(183,16,52) : isViceSunset ? Color.FromRgb(255,69,133) : isZexm ? Color.FromRgb(139,18,48) : BlendInk(Primary,BgCard,.42), 1));
                 ink.Freeze();logo.Freeze();
                 water.GradientOrigin = new Point(.34, .18);
                 water.GradientStops.Add(new GradientStop(glint, 0));
@@ -1965,9 +1968,9 @@ namespace ReVIvedRadmin
         // Vector outline from assets/revi-icon.svg. BuildUi runs again on theme changes.
         private DrawingImage TitleMark()
         {
-            int theme = Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme));
-            int[] highlights = { 8, 8, 7, 7, 5, 8 };
-            int[] tips = { 5, 6, 5, 5, 5, 6 };
+            int[] highlights = { 6, 8, 8, 7, 7, 5, 8 };
+            int[] tips = { 5, 5, 6, 5, 5, 5, 6 };
+            int theme = Math.Max(0, Math.Min(highlights.Length - 1, Array.IndexOf(Themes, _cfg.UiTheme)));
             Brush light = Hex("#" + palette[highlights[theme]]);
             Brush tip = Hex("#" + palette[tips[theme]]);
             var tile = new LinearGradientBrush(BlendInk(BgCard, Primary, .28), Ink(BgWindow), 68);
