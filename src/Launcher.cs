@@ -336,7 +336,7 @@ namespace ReVIvedRadmin
         private readonly List<UIElement> _pages = new List<UIElement>();
         private static readonly Dictionary<string, string> VectorIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "refresh", "M20 9A8.5 8.5 0 1 0 19 17 M20 4V9H15 M4 20V15H9" },
+            { "refresh", "M20 5V11H14 M19.6 10A8 8 0 1 0 19.5 15" },
             { "search", "M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10Z M15 15L21 21 M7 10Q7 7 10 7" },
             { "download", "M12 3V15 M6.5 10L12 15.5 17.5 10 M3 16V19Q3 21 5 21H19Q21 21 21 19V16" },
             { "mail", "M3 6Q3 4 5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18Z M3 7L12 13 21 7 M3 18L8 12 M21 18L16 12" },
@@ -1775,8 +1775,36 @@ namespace ReVIvedRadmin
 
         private string GetIsolatedCoreCacheDir(string forkExe)
         {
-            string coreId = GetCoreId(forkExe);
-            string cacheDir = Path.Combine(_dataDir, "cores", coreId, "cache");
+            // Reuse the fork's own launcher cacheDir when launcher-config.json belongs to this same core (zero shader recompilation!)
+            // Isolate the OTHER core into its own forkDir\cache so VODKA and VODKA Continued never corrupt each other's PSO/DXIL cache.
+            try
+            {
+                string vodkaCfgPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
+                if (File.Exists(vodkaCfgPath))
+                {
+                    var vdoc = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(vodkaCfgPath, Encoding.UTF8));
+                    if (vdoc != null && IsVodkaConfigMatchingCore(vdoc, forkExe) &&
+                        vdoc.ContainsKey("paths") && vdoc["paths"] is Dictionary<string, object>)
+                    {
+                        var vp = (Dictionary<string, object>)vdoc["paths"];
+                        if (vp.ContainsKey("cacheDir") && vp["cacheDir"] != null)
+                        {
+                            string cfgCache = vp["cacheDir"].ToString().Trim();
+                            if (!string.IsNullOrEmpty(cfgCache))
+                            {
+                                try { Directory.CreateDirectory(cfgCache); } catch { }
+                                return cfgCache;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            string forkDir = !string.IsNullOrWhiteSpace(forkExe) ? (Path.GetDirectoryName(forkExe) ?? "") : "";
+            string cacheDir = !string.IsNullOrEmpty(forkDir)
+                ? Path.Combine(forkDir, "cache")
+                : Path.Combine(_cfg.AppDataDir ?? _dataDir, "cache-" + GetCoreId(forkExe));
             try { Directory.CreateDirectory(cacheDir); } catch { }
             return cacheDir;
         }

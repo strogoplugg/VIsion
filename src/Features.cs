@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.8",
+                    Date = "2026-12-27",
+                    Summary = "Исправлена иконка обновления и переиспользование готового кэша шейдеров форков",
+                    Details = "• Исправлена векторная иконка «Обновить» (refresh.svg)\n• Активное ядро теперь переиспользует свой готовый кэш шейдеров из launcher-config.json без повторной компиляции, а второе ядро изолировано в собственную папку forkDir\\cache — конфликта между VODKA и VODKA Continued нет"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.7",
                     Date = "2026-12-26",
                     Summary = "Новые иконки VIsion",
