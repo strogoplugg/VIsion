@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -383,34 +383,72 @@ namespace ReVIvedRadmin
         {
             var sp = new StackPanel(); var source = Note(""); sp.Children.Add(source);
             var preset = Choice(new[] { L.T("feature211_1"), L.T("feature211_2"), L.T("feature211_3"), L.T("feature211_4"), L.T("feature211_5") }, 0);
-            var fields = new WrapPanel(); var controls = new Dictionary<string, ComboBox>();
+            var fields = new StackPanel { Margin = new Thickness(0, 8, 0, 2) };
+            var controls = new Dictionary<string, ComboBox>();
             Map original = new Map(); string target = "";
             string[] captions = {
-                L.T("feature211_6"), L.T("feature211_7"), "Ultrawide", "Ray Tracing (RT)", L.T("gfx_ray_reconstruction"),
-                "DLSS / FSR / XeSS", L.T("feature211_8"), L.T("gfx_sharpening"), L.T("gfx_sharpener"),
+                L.T("feature211_6"), L.T("feature211_7"), "Ultrawide (21:9)", "Ray Tracing (RT)", L.T("gfx_ray_reconstruction"),
+                "Апскейлер (DLSS / FSR / XeSS)", L.T("feature211_8"), L.T("gfx_sharpening"), L.T("gfx_sharpener"),
                 L.T("feature211_9"), "DLSS INT8", L.T("gfx_neural"),
-                "Frame Generation", "Frame Generator", "NVIDIA Reflex", "Reflex 2 Frame Warp",
+                "Генерация кадров (FG)", "Движок FG", "NVIDIA Reflex", "Reflex 2 Frame Warp",
                 L.T("feature211_10"), L.T("feature211_11"), L.T("feature211_12"), L.T("feature211_13"),
-                "FPS", L.T("feature211_14"), L.T("feature211_15"), L.T("feature211_16"),
-                "VSync", L.T("feature211_17"), L.T("feature211_18"),
+                "Лимит FPS", L.T("feature211_14"), L.T("feature211_15"), L.T("feature211_16"),
+                "Вертикальная синхр. (VSync)", L.T("feature211_17"), L.T("feature211_18"),
                 L.T("gfx_hdr"), L.T("feature211_19"), L.T("feature211_20"),
                 L.T("feature211_21"), L.T("gfx_shadows"), L.T("gfx_lighting"), L.T("gfx_reflections"), L.T("gfx_volumetrics"), L.T("gfx_water"),
                 L.T("feature211_22"), L.T("feature211_23"), L.T("feature211_24")
             };
+            var gfxTips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "console", "Профиль консоли: series-x (выше графика) или series-s (меньше нагрузка на GPU/VRAM)" },
+                { "resolution", "Разрешение рендера игры (default / auto — по монитору)" },
+                { "frame_rate", "Целевой лимит кадров в секунду (60, 120, 144 или 0 без лимита)" },
+                { "display_mode", "Режим вывода окна (полноэкранный / без рамки / в окне)" },
+                { "ultrawide", "Поддержка сверхшироких мониторов 21:9 / 32:9 без чёрных полос" },
+                { "vsync", "Убирает разрывы кадра, но может немного увеличить задержку ввода" },
+                { "tearing", "Разрешает Variable Refresh / tearing для минимальной задержки" },
+                { "skip_intro", "Пропускает вступительные заставки при запуске игры" },
+                { "upscaler", "Технология масштабирования: DLSS (RTX), FSR (все GPU) или XeSS" },
+                { "upscaler_mode", "Качество апскейлинга: native / quality (четче) → performance (больше FPS)" },
+                { "upscaler_sharpening", "Сила резкости после апскейлинга (0 = выкл, 1 = максимум)" },
+                { "frame_generation", "Умножение FPS генерацией кадров (2x / 3x / 4x)" },
+                { "frame_generator", "Какой движок генерирует кадры (DLSS / FSR / XeSS)" },
+                { "reflex", "Снижает задержку ввода на NVIDIA (boost — минимальная задержка)" },
+                { "frame_warp", "Reflex 2 Frame Warp — дополнительное снижение задержки камеры" },
+                { "rt", "Трассировка лучей: hardware (RTX, красиво), software (проще), off (макс. FPS)" },
+                { "ray_reconstruction", "ИИ-шумоподавление трассировки лучей (DLSS Ray Reconstruction)" },
+                { "texture_detail", "Качество текстур: full (максимум), 1/2 levels down (экономит видеопамять VRAM)" },
+                { "draw_scale", "Дальность прорисовки объектов и детализации мира (в процентах)" },
+                { "traffic_density", "Плотность транспорта на улицах (ниже — выше FPS на CPU)" },
+                { "crowd_density", "Плотность пешеходов в городе (ниже — выше FPS на CPU)" },
+                { "motion_blur", "Размытие изображения при быстром движении камеры" },
+                { "depth_of_field", "Глубина резкости (размытие фона в катсценах и при прицеливании)" }
+            };
+            var toggleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "ultrawide", "vsync", "tearing", "skip_intro", "motion_blur", "depth_of_field",
+                "ray_reconstruction", "frame_warp", "neural_rendering"
+            };
+
             var sliderSyncs = new List<Action>();
+            var itemPanels = new Dictionary<string, UIElement>(StringComparer.OrdinalIgnoreCase);
+
             for (int i = 0; i < gfxKeys.Length; i++)
             {
                 string k = gfxKeys[i];
-                var c = Choice(GfxOptionsForKey(k), -1); c.IsEditable = true; c.Width = 198; controls[k] = c;
-                var box = new StackPanel { Margin = new Thickness(0, 4, 14, 5) };
+                var c = Choice(GfxOptionsForKey(k), -1); c.IsEditable = true; c.Width = 204; controls[k] = c;
                 string cap = i < captions.Length ? captions[i] : k;
+                string tip; gfxTips.TryGetValue(k, out tip);
 
                 bool isPctSlider = (k == "traffic_density" || k == "crowd_density" || k == "draw_scale");
                 bool isSharpSlider = (k == "upscaler_sharpening");
+                bool isToggle = toggleKeys.Contains(k);
+
                 if (isPctSlider || isSharpSlider)
                 {
-                    var valLbl = new TextBlock { Text = "—", Foreground = TextMain, FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right };
-                    var hdr = new DockPanel { Width = 226 };
+                    var box = new StackPanel { Margin = new Thickness(0, 4, 16, 8), ToolTip = tip };
+                    var valLbl = new TextBlock { Text = "—", Foreground = Primary, FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right };
+                    var hdr = new DockPanel { Width = 228 };
                     DockPanel.SetDock(valLbl, Dock.Right);
                     hdr.Children.Add(valLbl);
                     hdr.Children.Add(Note(cap));
@@ -418,7 +456,7 @@ namespace ReVIvedRadmin
 
                     var sl = new Slider
                     {
-                        Width = 226,
+                        Width = 228,
                         Minimum = isSharpSlider ? 0.0 : (k == "draw_scale" ? 20.0 : 0.0),
                         Maximum = isSharpSlider ? 1.0 : 150.0,
                         TickFrequency = isSharpSlider ? 0.05 : 5.0,
@@ -434,7 +472,7 @@ namespace ReVIvedRadmin
                         if (isSharpSlider)
                         {
                             string txt = sl.Value <= 0.001 ? "off" : sl.Value.ToString("0.00", CultureInfo.InvariantCulture);
-                            valLbl.Text = txt;
+                            valLbl.Text = sl.Value <= 0.001 ? GT("выкл", "off", "вимк") : txt;
                             c.Text = txt;
                         }
                         else
@@ -455,25 +493,147 @@ namespace ReVIvedRadmin
                             if (string.Equals(raw, "off", StringComparison.OrdinalIgnoreCase) || !double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
                                 parsed = 0.0;
                             sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
-                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? "default" : c.Text;
+                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? GT("авто", "auto", "авто") : (parsed <= 0.001 ? GT("выкл", "off", "вимк") : c.Text);
                         }
                         else
                         {
                             if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
                                 parsed = 100.0;
                             sl.Value = Math.Max(sl.Minimum, Math.Min(sl.Maximum, parsed));
-                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? "default" : (parsed.ToString("0", CultureInfo.InvariantCulture) + "%");
+                            valLbl.Text = string.IsNullOrWhiteSpace(c.Text) ? GT("авто", "auto", "авто") : (parsed.ToString("0", CultureInfo.InvariantCulture) + "%");
                         }
                         updating = false;
                     });
                     box.Children.Add(sl);
+                    itemPanels[k] = box;
+                }
+                else if (isToggle)
+                {
+                    bool useTrueFalse = (k == "ultrawide" || k == "vsync" || k == "tearing" || k == "skip_intro");
+                    var chk = new CheckBox
+                    {
+                        Content = cap,
+                        Foreground = TextMain,
+                        Margin = new Thickness(0, 6, 18, 6),
+                        MinWidth = 204,
+                        ToolTip = tip
+                    };
+                    bool updating = false;
+                    chk.Click += (s, e) =>
+                    {
+                        if (updating) return;
+                        updating = true;
+                        bool on = chk.IsChecked == true;
+                        c.Text = useTrueFalse ? (on ? "true" : "false") : (on ? "on" : "off");
+                        updating = false;
+                    };
+                    sliderSyncs.Add(() =>
+                    {
+                        updating = true;
+                        chk.IsChecked = On(c.Text);
+                        updating = false;
+                    });
+                    itemPanels[k] = chk;
                 }
                 else
                 {
-                    box.Children.Add(Note(cap));
+                    var box = new StackPanel { Margin = new Thickness(0, 4, 14, 8), ToolTip = tip };
+                    var lbl = Note(cap);
+                    lbl.Margin = new Thickness(2, 0, 0, 3);
+                    box.Children.Add(lbl);
+                    c.ToolTip = tip;
                     box.Children.Add(c);
+                    sliderSyncs.Add(() =>
+                    {
+                        if (string.IsNullOrWhiteSpace(c.Text)) c.Text = "default";
+                    });
+                    itemPanels[k] = box;
                 }
-                fields.Children.Add(box);
+            }
+
+            Action<string, string, string[], bool> addGroup = (title, subtitle, keys, collapsed) =>
+            {
+                var wp = new WrapPanel { Margin = new Thickness(0, 6, 0, 2) };
+                foreach (string k in keys)
+                {
+                    UIElement el;
+                    if (itemPanels.TryGetValue(k, out el))
+                    {
+                        wp.Children.Add(el);
+                        itemPanels.Remove(k);
+                    }
+                }
+                if (wp.Children.Count == 0) return;
+
+                if (collapsed)
+                {
+                    var advWrap = new StackPanel();
+                    if (!string.IsNullOrEmpty(subtitle))
+                        advWrap.Children.Add(new TextBlock { Text = subtitle, Foreground = TextMuted, FontSize = 11, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap });
+                    advWrap.Children.Add(wp);
+                    var advBorder = new Border
+                    {
+                        Background = BgInput,
+                        BorderBrush = BorderCol,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(10),
+                        Padding = new Thickness(12, 8, 12, 10),
+                        Margin = new Thickness(0, 4, 0, 6),
+                        Child = new Expander { Header = title, Content = advWrap, Foreground = TextMain, IsExpanded = false }
+                    };
+                    fields.Children.Add(advBorder);
+                    return;
+                }
+
+                var grpStack = new StackPanel();
+                grpStack.Children.Add(new TextBlock { Text = title, Foreground = Primary, FontSize = 13, FontWeight = FontWeights.SemiBold });
+                if (!string.IsNullOrEmpty(subtitle))
+                    grpStack.Children.Add(new TextBlock { Text = subtitle, Foreground = TextMuted, FontSize = 11, Margin = new Thickness(0, 2, 0, 4), TextWrapping = TextWrapping.Wrap });
+                grpStack.Children.Add(wp);
+                fields.Children.Add(new Border
+                {
+                    Background = BgInput,
+                    BorderBrush = BorderCol,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(12, 10, 12, 8),
+                    Margin = new Thickness(0, 0, 0, 10),
+                    Child = grpStack
+                });
+            };
+
+            addGroup(
+                GT("Экран и производительность", "Display & Performance", "Екран і продуктивність"),
+                GT("Разрешение, профиль консоли, лимит FPS и базовые переключатели вывода.", "Resolution, console profile, FPS cap, and display toggles.", "Роздільна здатність, профіль консолі, ліміт FPS і базові перемикачі."),
+                new[] { "console", "resolution", "frame_rate", "display_mode", "ultrawide", "vsync", "tearing", "skip_intro" },
+                false);
+
+            addGroup(
+                GT("Апскейлинг и генерация кадров (DLSS / FSR / XeSS)", "Upscaling & Frame Generation", "Апскейлінг і генерація кадрів"),
+                GT("Настройка масштабирования, резкости, Multi-Frame Generation и низкой задержки Reflex.", "Upscaler mode, sharpness, Frame Generation, and NVIDIA Reflex.", "Налаштування масштабування, різкості, генерації кадрів і Reflex."),
+                new[] { "upscaler", "upscaler_mode", "upscaler_sharpening", "frame_generation", "frame_generator", "reflex", "frame_warp" },
+                false);
+
+            addGroup(
+                GT("Качество мира и трассировка лучей", "World Quality & Ray Tracing", "Якість світу і трасування променів"),
+                GT("Текстуры, тени, освещение, отражения, трассировка лучей и плотность города.", "Textures, shadows, lighting, reflections, RT, and city density.", "Текстури, тіні, освітлення, відблиски, RT і щільність міста."),
+                new[] { "rt", "ray_reconstruction", "quality", "texture_detail", "draw_scale", "traffic_density", "crowd_density", "directional_shadow_quality", "lighting_quality", "reflection_quality", "volumetrics_quality", "water_quality" },
+                false);
+
+            addGroup(
+                GT("Постобработка и HDR", "Post-Processing & HDR", "Постобробка і HDR"),
+                GT("Кинематографичные эффекты камеры и расширенный динамический диапазон.", "Camera effects and High Dynamic Range output.", "Ефекти камери та HDR."),
+                new[] { "motion_blur", "depth_of_field", "hdr", "hdr_on", "hdr_off" },
+                false);
+
+            var restKeys = itemPanels.Keys.ToArray();
+            if (restKeys.Length > 0)
+            {
+                addGroup(
+                    GT("Продвинутые параметры (DLSS пресеты и буфер текстур)", "Advanced Settings (DLSS Presets & Texture Pool)", "Розширені параметри (DLSS і пам'ять текстур)"),
+                    GT("Для опытных пользователей — оставьте «default», если не уверены.", "For advanced users — leave as 'default' if unsure.", "Для досвідчених користувачів — залиште «default»."),
+                    restKeys,
+                    true);
             }
 
             // VODKA Shader Compilation Window & Overlay Colors (LARP_OVERLAY_THEME)
