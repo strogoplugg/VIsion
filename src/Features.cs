@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.3.10",
+                    Date = "2026-12-27",
+                    Summary = "Убрана полоска слева на иконке «Играть» (play.svg)",
+                    Details = "• Иконка «Играть» упрощена до чистого скруглённого треугольника Play без вертикальной полоски слева"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.3.9",
                     Date = "2026-12-27",
                     Summary = "Исправлена иконка «Установленные моды» (installed.svg)",
