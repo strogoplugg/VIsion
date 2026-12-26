@@ -141,7 +141,7 @@ namespace ReVIvedRadmin
             if (!Regex.IsMatch(repo, @"^[\w.-]+/[\w.-]+$")) return;
             lock (modLock)
             {
-                var db = ReadSources(); foreach (var f in files) if (Pack211.Valid(f)) db[f] = repo + "|" + tag;
+                var db = ReadSources(); foreach (var f in files) { string fn = Path.GetFileName(f ?? ""); string low = fn.ToLowerInvariant(); if (Pack211.Valid(fn) || low.EndsWith(".dll") || low.EndsWith(".asi") || low.EndsWith(".luau")) db[fn] = repo + "|" + tag; }
                 File.WriteAllText(RepoFile(), new JavaScriptSerializer().Serialize(db));
             }
         }

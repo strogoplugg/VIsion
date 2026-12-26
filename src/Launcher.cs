@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -4010,6 +4010,12 @@ namespace ReVIvedRadmin
             if (entries.Count == 0)
             {
                 _installedModsPanel.Children.Add(new TextBlock { Text = L.T("mods_empty"), Foreground = TextSub });
+                if (_portwatchCatalog != null && !_refreshingBrowserFromMods)
+                {
+                    _refreshingBrowserFromMods = true;
+                    try { RenderPortWatchMods(_modSearchBox != null ? _modSearchBox.Text.Trim() : ""); }
+                    finally { _refreshingBrowserFromMods = false; }
+                }
                 return;
             }
 
@@ -4064,6 +4070,88 @@ namespace ReVIvedRadmin
                 row.Children.Add(info);
                 _installedModsPanel.Children.Add(row);
             }
+            if (_portwatchCatalog != null && !_refreshingBrowserFromMods)
+            {
+                _refreshingBrowserFromMods = true;
+                try { RenderPortWatchMods(_modSearchBox != null ? _modSearchBox.Text.Trim() : ""); }
+                finally { _refreshingBrowserFromMods = false; }
+            }
+        }
+
+        private bool _refreshingBrowserFromMods;
+
+        private sealed class InstalledBrowserSnapshot
+        {
+            public HashSet<string> Repos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            public HashSet<string> NormStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private InstalledBrowserSnapshot BuildInstalledBrowserSnapshot()
+        {
+            var snap = new InstalledBrowserSnapshot();
+            try
+            {
+                string mdir = GetActiveModsDir();
+                string forkRoot = Path.GetDirectoryName(mdir) ?? _rootDir;
+                string[] dirs = { mdir, Path.Combine(forkRoot, "plugins"), Path.Combine(forkRoot, "scripts") };
+                var diskFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (string d in dirs)
+                {
+                    if (string.IsNullOrWhiteSpace(d) || !Directory.Exists(d)) continue;
+                    foreach (string full in Directory.GetFiles(d))
+                    {
+                        string fn = Path.GetFileName(full);
+                        string low = fn.ToLowerInvariant();
+                        if (!low.EndsWith(".dll") && !low.EndsWith(".asi") && !low.EndsWith(".luau") &&
+                            !low.EndsWith(".dll.disabled") && !low.EndsWith(".asi.disabled") && !low.EndsWith(".luau.disabled"))
+                            continue;
+                        string baseFn = low.EndsWith(".disabled") ? fn.Substring(0, fn.Length - 9) : fn;
+                        diskFiles.Add(fn);
+                        diskFiles.Add(baseFn);
+                        string stem = Path.GetFileNameWithoutExtension(baseFn);
+                        string n = Norm(stem);
+                        if (n.Length >= 3) snap.NormStems.Add(n);
+                        string noVer = System.Text.RegularExpressions.Regex.Replace(stem, @"[-_\s]*v?\d+(\.\d+)*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        string nv = Norm(noVer);
+                        if (nv.Length >= 3) snap.NormStems.Add(nv);
+                    }
+                }
+
+                var sources = ReadSources();
+                foreach (var kv in sources)
+                {
+                    string trackedFile = Path.GetFileName(kv.Key ?? "");
+                    if (string.IsNullOrEmpty(trackedFile)) continue;
+                    if (diskFiles.Contains(trackedFile))
+                    {
+                        string repoVal = (kv.Value ?? "").Split('|')[0].Trim();
+                        if (!string.IsNullOrEmpty(repoVal))
+                            snap.Repos.Add(repoVal.Replace("https://github.com/", "").Trim('/'));
+                    }
+                }
+            }
+            catch { }
+            return snap;
+        }
+
+        private static bool IsCatalogModInstalled(string repo, string name, string id, InstalledBrowserSnapshot snap)
+        {
+            if (snap == null) return false;
+            string cleanRepo = (repo ?? "").Replace("https://github.com/", "").Trim('/');
+            if (!string.IsNullOrEmpty(cleanRepo) && snap.Repos.Contains(cleanRepo))
+                return true;
+            if (!string.IsNullOrEmpty(cleanRepo))
+            {
+                string repoTail = cleanRepo.Contains("/") ? cleanRepo.Substring(cleanRepo.LastIndexOf('/') + 1) : cleanRepo;
+                string nr = Norm(repoTail);
+                if (nr.Length >= 3 && snap.NormStems.Contains(nr)) return true;
+            }
+            string nid = Norm(id);
+            if (nid.Length >= 3 && snap.NormStems.Contains(nid)) return true;
+            string nname = Norm(name);
+            if (nname.Length >= 4 && snap.NormStems.Contains(nname)) return true;
+            return false;
         }
 
         private Dictionary<string, List<string>> LoadModManifests()
@@ -4697,6 +4785,7 @@ namespace ReVIvedRadmin
                 return;
             }
 
+            var installedSnap = BuildInstalledBrowserSnapshot();
             var cardsGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
             int shown = 0;
             foreach (var d in filtered)
@@ -4786,19 +4875,45 @@ namespace ReVIvedRadmin
                 DockPanel.SetDock(imgBox, Dock.Top);
                 cardDock.Children.Add(imgBox);
 
-                // BOTTOM: Full-width compact Install button
+                // BOTTOM: Full-width compact Install / Installed button (verified live against disk!)
                 string forge = g("forge").ToLowerInvariant();
+                bool isInstalled = IsCatalogModInstalled(repo, name, id, installedSnap);
+                if (isInstalled)
+                {
+                    var instBadge = new Border
+                    {
+                        Background = new SolidColorBrush(Color.FromArgb(225, 16, 44, 34)),
+                        BorderBrush = AccentGreen,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(5),
+                        Padding = new Thickness(7, 2, 7, 2),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Margin = new Thickness(8, 0, 0, 6),
+                        Child = new TextBlock
+                        {
+                            Text = GT("✓ Установлено", "✓ Installed", "✓ Встановлено"),
+                            Foreground = AccentGreen,
+                            FontSize = 10,
+                            FontWeight = FontWeights.SemiBold
+                        }
+                    };
+                    imgGrid.Children.Add(instBadge);
+                }
                 if (!string.IsNullOrWhiteSpace(repo))
                 {
                     var btnInst = new Button
                     {
-                        Content = ActionCaption(L.T("mods_install")),
+                        Content = ActionCaption(isInstalled ? GT("✓ Установлено", "✓ Installed", "✓ Встановлено") : L.T("mods_install")),
                         Height = 30,
-                        Background = BgInput,
-                        Foreground = TextMain,
+                        Background = isInstalled ? new SolidColorBrush(Color.FromArgb(190, 18, 48, 38)) : BgInput,
+                        Foreground = isInstalled ? AccentGreen : TextMain,
                         FontSize = 12,
-                        FontWeight = FontWeights.Normal,
-                        Margin = new Thickness(12, 0, 12, 12)
+                        FontWeight = isInstalled ? FontWeights.SemiBold : FontWeights.Normal,
+                        Margin = new Thickness(12, 0, 12, 12),
+                        ToolTip = isInstalled
+                            ? GT("Мод установлен в активном форке (нажмите, чтобы переустановить)", "Mod is installed in the active fork (click to reinstall)", "Мод встановлено в активному форку (натисніть, щоб перевстановити)")
+                            : GT("Установить мод в активный форк", "Install mod into the active fork", "Встановити мод в активний форк")
                     };
                     btnInst.Click += (s, e) =>
                     {
@@ -4810,7 +4925,13 @@ namespace ReVIvedRadmin
                         }
                         else
                         {
-                            InstallModFromUrlOrRepo(repo, name, pwUrl);
+                            btnInst.IsEnabled = false;
+                            btnInst.Content = ActionCaption(GT("Установка...", "Installing...", "Встановлення..."));
+                            InstallModFromUrlOrRepo(repo, name, pwUrl, () =>
+                            {
+                                btnInst.IsEnabled = true;
+                                if (_portwatchCatalog != null) RenderPortWatchMods(_modSearchBox != null ? _modSearchBox.Text.Trim() : "");
+                            });
                         }
                     };
                     DockPanel.SetDock(btnInst, Dock.Bottom);

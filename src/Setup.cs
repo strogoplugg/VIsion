@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -16,15 +16,15 @@ using System.Windows.Shell;
 
 [assembly: AssemblyTitle("VISION Launcher Setup")]
 [assembly: AssemblyProduct("VISION Launcher")]
-[assembly: AssemblyVersion("5.2.3.0")]
-[assembly: AssemblyFileVersion("5.2.3.0")]
-[assembly: AssemblyInformationalVersion("5.2.3")]
+[assembly: AssemblyVersion("5.2.4.0")]
+[assembly: AssemblyFileVersion("5.2.4.0")]
+[assembly: AssemblyInformationalVersion("5.2.4")]
 
 namespace ReVIvedRadminSetup
 {
     public class SetupWindow : Window
     {
-        public const string SetupVersion = "5.2.3";
+        public const string SetupVersion = "5.2.4";
 
         private static readonly Brush BgWindow = Hex("#061911");
         private static readonly Brush BgBar = Hex("#0C281D");

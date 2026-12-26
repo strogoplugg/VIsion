@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -939,7 +939,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
-                    Version = "5.2.3",
+                    Version = "5.2.4",
+                Date = "2026-12-26",
+                Summary = "Статус «✓ Установлено» в браузере модов с живой проверкой диска",
+                Details = "• После установки мода из браузера модов PortWatch на его карточке сразу отображается статус и кнопка «✓ Установлено»\n• Статус проверяется в реальном времени по фактическим файлам в папках mods/, plugins/ и scripts/ активного форка — при удалении мода карточка автоматически возвращается к «Установить»"
+            },
+            new ReleaseNoteEntry
+            {
+                Version = "5.2.3",
                     Date = "2026-12-26",
                     Summary = "Исправлены снег и возврат из режима «Линза»",
                     Details = "Снег и сугробы работают независимо от темы. Исправлено закрытие предпросмотра линзы."
