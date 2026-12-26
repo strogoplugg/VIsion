@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -33,12 +33,10 @@ namespace ReVIvedRadmin
         private Button _resumeBtn;
 
         // Feature C: Streamer Mode & Safe Report UI refs
-        private CheckBox _chkStreamerSettings;
         private TextBlock _streamerHintText;
         private TextBox _setLauncherDirBox;
 
         // Feature D: Recovery Center UI refs
-        private StackPanel _recoverySnapsPanel;
         private StackPanel _recoveryBackupsPanel;
         private StackPanel _recoveryDiagPanel;
         private TextBlock _recoveryStatusText;
@@ -114,7 +112,7 @@ namespace ReVIvedRadmin
 
             var btnOpenRoom = MakeButton(L.T("room_title"), BgInput, 152, 34);
             btnOpenRoom.Margin = new Thickness(8, 0, 0, 0);
-            btnOpenRoom.Click += (s, e) => SelectPage(5);
+            btnOpenRoom.Click += (s, e) => SelectPage(4);
             btnRow.Children.Add(btnOpenRoom);
 
             body.Children.Add(_resumeTitleText);
@@ -362,8 +360,6 @@ namespace ReVIvedRadmin
                 _btnStreamerFooter.Background = sm ? AccentCoral : BgInput;
                 _btnStreamerFooter.Foreground = sm ? BgSidebar : TextMain;
             }
-            if (_chkStreamerSettings != null && _chkStreamerSettings.IsChecked != sm)
-                _chkStreamerSettings.IsChecked = sm;
 
             // Mask footer IP & account display
             if (_sideIp != null)
@@ -423,17 +419,9 @@ namespace ReVIvedRadmin
                 "\nСоциальный хаб: " + hubLabel;
         }
 
-        private UIElement BuildStreamerModeCard()
+        private UIElement BuildReportCard()
         {
             var body = new StackPanel();
-            _chkStreamerSettings = new CheckBox
-            {
-                Content = L.T("streamer_toggle") + " — скрывает IP, ник, адрес хоста, пути и оверлей во всех вкладках",
-                IsChecked = _cfg != null && _cfg.StreamerMode,
-                Margin = new Thickness(0, 0, 0, 8)
-            };
-            _chkStreamerSettings.Click += (s, e) => SetStreamerMode(_chkStreamerSettings.IsChecked == true);
-            body.Children.Add(_chkStreamerSettings);
 
             _streamerHintText = new TextBlock
             {
@@ -450,7 +438,7 @@ namespace ReVIvedRadmin
             btnPreviewReport.Click += (s, e) => ShowSafeIssueReportDialog();
             body.Children.Add(btnPreviewReport);
 
-            return MakeCard(L.T("streamer_toggle") + " и " + L.T("report_preview"), body, "settings");
+            return MakeCard(L.T("report_preview"), body, "settings");
         }
 
         private void ShowSafeIssueReportDialog()
@@ -542,26 +530,6 @@ namespace ReVIvedRadmin
             btnRefresh.Margin = new Thickness(0, 0, 8, 6);
             btnRefresh.Click += (s, e) => RefreshRecoveryCenter();
 
-            var btnProtBackup = MakeButton("Защищённый снимок сейва", Primary, 215, 32);
-            btnProtBackup.Margin = new Thickness(0, 0, 8, 6);
-            btnProtBackup.Click += (s, e) =>
-            {
-                try
-                {
-                    var snap = SafeSaveManager.CreateCoopSnapshotSafe(_dataDir, "manual", true, null);
-                    _recoveryStatusText.Foreground = snap != null ? AccentGreen : AccentWarn;
-                    _recoveryStatusText.Text = snap != null
-                        ? ("Создан защищённый снимок: " + snap.Name + " (" + snap.FileCount + " файлов)")
-                        : "Нет активных кооп-сохранений для резервного копирования.";
-                    RefreshRecoveryCenter();
-                }
-                catch (Exception ex)
-                {
-                    _recoveryStatusText.Foreground = AccentCoral;
-                    _recoveryStatusText.Text = "Ошибка создания снимка: " + ex.Message;
-                }
-            };
-
             var btnRestoreCfg = _restoreConfigButton = MakeButton("Восстановить конфиг (.bak)", BgInput, 210, 32);
             btnRestoreCfg.Margin = new Thickness(0, 0, 8, 6);
             btnRestoreCfg.Click += (s, e) =>
@@ -600,16 +568,11 @@ namespace ReVIvedRadmin
             };
 
             actionsRow.Children.Add(btnRefresh);
-            actionsRow.Children.Add(btnProtBackup);
             actionsRow.Children.Add(btnRestoreCfg);
             body.Children.Add(actionsRow);
 
             _recoveryStatusText = new TextBlock { Text = "", Foreground = TextSub, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
             body.Children.Add(_recoveryStatusText);
-
-            body.Children.Add(new TextBlock { Text = "Снимки кооп-сохранений (с проверкой целостности и предпросмотром):", Foreground = Primary, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 6) });
-            _recoverySnapsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-            body.Children.Add(_recoverySnapsPanel);
 
             body.Children.Add(new TextBlock { Text = "Резервные копии версий лаунчера:", Foreground = Primary, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 6) });
             _recoveryBackupsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -625,59 +588,7 @@ namespace ReVIvedRadmin
 
         private void RefreshRecoveryCenter()
         {
-            if (_recoverySnapsPanel == null || _recoveryBackupsPanel == null || _recoveryDiagPanel == null) return;
-
-            // 1. Save snapshots
-            _recoverySnapsPanel.Children.Clear();
-            var snaps = SafeSaveManager.ListAndInspectSnapshots(_dataDir);
-            if (snaps.Count == 0)
-            {
-                _recoverySnapsPanel.Children.Add(new TextBlock { Text = "Снимков сохранений пока нет.", Foreground = TextMuted, FontSize = 12 });
-            }
-            else
-            {
-                foreach (var snap in snaps)
-                {
-                    var captured = snap;
-                    var row = new Border
-                    {
-                        Background = BgSidebar,
-                        BorderBrush = captured.IntegrityOk ? BorderCol : AccentCoral,
-                        BorderThickness = new Thickness(1),
-                        CornerRadius = new CornerRadius(6),
-                        Padding = new Thickness(10, 7, 10, 7),
-                        Margin = new Thickness(0, 0, 0, 6)
-                    };
-                    var dock = new DockPanel();
-                    var btnRestore = MakeButton("Проверить и восстановить", BgInput, 195, 30);
-                    btnRestore.IsEnabled = captured.IntegrityOk;
-                    btnRestore.Click += (s, e) => ConfirmAndRestoreSnapshot(captured);
-                    DockPanel.SetDock(btnRestore, Dock.Right);
-                    dock.Children.Add(btnRestore);
-
-                    var info = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
-                    info.Children.Add(new TextBlock
-                    {
-                        Text = captured.Name + (captured.IsProtected ? "  [ЗАЩИЩЁН]" : ("  [" + captured.SnapshotType + "]")),
-                        Foreground = TextMain,
-                        FontSize = 12.5,
-                        FontWeight = FontWeights.SemiBold
-                    });
-                    info.Children.Add(new TextBlock
-                    {
-                        Text = string.Format(CultureInfo.InvariantCulture, "{0}  ·  {1} файлов  ·  {2:0.0} КБ  ·  {3}",
-                            captured.CreatedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture),
-                            captured.FileCount,
-                            captured.TotalBytes / 1024.0,
-                            captured.IntegrityMessage),
-                        Foreground = captured.IntegrityOk ? AccentGreen : AccentCoral,
-                        FontSize = 11.5
-                    });
-                    dock.Children.Add(info);
-                    row.Child = dock;
-                    _recoverySnapsPanel.Children.Add(row);
-                }
-            }
+            if (_recoveryBackupsPanel == null || _recoveryDiagPanel == null) return;
 
             // 2. Version backups
             _recoveryBackupsPanel.Children.Clear();
@@ -727,33 +638,6 @@ namespace ReVIvedRadmin
             addDiagRow("3. " + L.T("diag_game_confirmed"), rep.GameConnectionConfirmed, rep.GameSummary);
         }
 
-        private void ConfirmAndRestoreSnapshot(SnapshotInspectionResult snap)
-        {
-            string preview = snap.PreviewFiles.Count > 0
-                ? string.Join("\n  • ", snap.PreviewFiles.Take(15).ToArray())
-                : "(нет файлов)";
-            string msg = string.Format(CultureInfo.InvariantCulture,
-                "Восстановить снимок «{0}»?\n\nФайлов: {1} ({2:0.0} КБ)\nЦелостность: {3}\n\nБудут восстановлены:\n  • {4}\n\nПеред заменой автоматически создаётся защищённая резервная копия текущих сохранений.",
-                snap.Name, snap.FileCount, snap.TotalBytes / 1024.0, snap.IntegrityMessage, preview);
-
-            if (MessageBox.Show(msg, L.T("recovery_title"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-                return;
-
-            var res = SafeSaveManager.RestoreCoopSnapshotSafe(_dataDir, snap.FullPath);
-            if (res.Ok)
-            {
-                _recoveryStatusText.Foreground = AccentGreen;
-                _recoveryStatusText.Text = string.Format(CultureInfo.InvariantCulture,
-                    "Восстановлено файлов: {0}. Создан защищённый снимок: {1}",
-                    res.FilesRestored, string.IsNullOrEmpty(res.PreRestoreBackupPath) ? "—" : Path.GetFileName(res.PreRestoreBackupPath));
-            }
-            else
-            {
-                _recoveryStatusText.Foreground = AccentCoral;
-                _recoveryStatusText.Text = "Ошибка восстановления: " + res.Error + (res.RolledBack ? " (выполнен полный откат)" : "");
-            }
-            RefreshRecoveryCenter();
-        }
 
         // =====================================================================
         // FEATURE E: "ПРИВАТНОСТЬ ПРОФИЛЯ" (PROFILE PRIVACY CONTROLS)

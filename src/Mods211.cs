@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -57,35 +57,6 @@ namespace ReVIvedRadmin
             catch { }
             return "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases/download/vodka-continued-1.1.2-beta.2/vodka-continued-win64.zip";
         }
-        static string VictoryAsset()
-        {
-            try
-            {
-                var all = new JavaScriptSerializer().Deserialize<List<Release211>>(Pack211.Fetch("https://git.victorybogdy.com/api/v1/repos/victory-bogdy/victory-bogdy/releases"));
-                foreach (var release in all.Where(x => x.assets != null && !x.draft && !x.prerelease))
-                {
-                    string url = WinAsset(release);
-                    if (url != null && url.StartsWith("https://git.victorybogdy.com/")) return url;
-                }
-            }
-            catch { }
-            return "https://git.victorybogdy.com/victory-bogdy/victory-bogdy/releases/download/launcher-v2.1.0/VIctory-Bogdy-Launcher.exe";
-        }
-        static string RadicleAsset(string page)
-        {
-            string id = Uri.UnescapeDataString(page.Substring(page.LastIndexOf('/') + 1));
-            string api = "https://iris.radicle.network/api/v1/projects/" + id;
-            var js = new JavaScriptSerializer(); var doc = js.Deserialize<Obj>(Pack211.Fetch(api));
-            string head = Convert.ToString(doc["head"]);
-            if (!Regex.IsMatch(head, @"^[0-9a-f]{40,64}$")) return "";
-            var readme = js.Deserialize<Obj>(Pack211.Fetch(api + "/blob/" + head + "/README.md"));
-            string body = Convert.ToString(readme["content"]);
-            var hit = Regex.Match(body, @"https://github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/[\w.-]+\.(?:zip|exe)\b", RegexOptions.IgnoreCase);
-            if (hit.Success) return hit.Value;
-            var repo = Regex.Match(body, @"https://github\.com/([\w.-]+/[\w.-]+)/releases/latest");
-            if (repo.Success) return WinAsset(Latest(repo.Groups[1].Value));
-            return "";
-        }
         static string WinAsset(Release211 release)
         {
             var a = release.assets.Where(x => Regex.IsMatch(x.name, @"\.(zip|exe)$", RegexOptions.IgnoreCase) && !Regex.IsMatch(x.name, "linux|macos|arm64|source|symbols|debug", RegexOptions.IgnoreCase)).OrderByDescending(x => Regex.IsMatch(x.name, "windows|win64|x64", RegexOptions.IgnoreCase)).ThenByDescending(x => x.name.EndsWith(".zip")).FirstOrDefault();
@@ -94,10 +65,10 @@ namespace ReVIvedRadmin
         UIElement ForkUpdates()
         {
             var sp = new StackPanel();
-            foreach (string kind in new[] { "VODKA Continued", "VODKA", "VIctory Bogdy", "PengVIn" })
+            foreach (string kind in new[] { "VODKA Continued", "VODKA" })
             {
-                string page = kind == "VODKA Continued" ? "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases" : kind == "VODKA" ? "https://github.com/skuza-oss/vodka/releases/latest" : kind == "PengVIn" ? PengVInRadicleUrl : VictoryBogdyRadicleUrl;
-                string local = kind == "VODKA Continued" ? "VODKA-Continued" : kind == "VODKA" ? @"app.skuza.vodka" : kind == "PengVIn" ? "PengVIn" : "VIctoryBogdy";
+            string page = kind == "VODKA Continued" ? "https://git.gtahub.st/ClemEsBot1/vodka-continued/releases" : "https://github.com/skuza-oss/vodka/releases/latest";
+            string local = kind == "VODKA Continued" ? "VODKA-Continued" : @"app.skuza.vodka";
                 string label = kind == "VODKA Continued" ? "VODKA Continued (Основной)" : kind;
                 var note = Note(label); note.Width = 290;
                 Action detect = () =>
@@ -115,10 +86,10 @@ namespace ReVIvedRadmin
                     if (Playing() || preparing || Running(_serverProc)) throw new InvalidOperationException(L.T("feature211_85")); string url = null; note.Text = label + " …";
                     Work(() =>
                     {
-                        try { url = kind == "VODKA Continued" ? VodkaContinuedAsset() : kind == "VODKA" ? WinAsset(Latest("skuza-oss/vodka")) : kind == "VIctory Bogdy" ? VictoryAsset() : RadicleAsset(page); } catch { }
+            try { url = kind == "VODKA Continued" ? VodkaContinuedAsset() : WinAsset(Latest("skuza-oss/vodka")); } catch { }
                     }, () =>
                     {
-                        if (String.IsNullOrEmpty(url) || (!url.StartsWith("https://github.com/") && !url.StartsWith("https://git.victorybogdy.com/") && !url.StartsWith("https://git.gtahub.st/"))) { note.Text = label + " · " + L.T("feature211_86"); Process.Start(page); return; }
+                        if (String.IsNullOrEmpty(url) || (!url.StartsWith("https://github.com/") && !url.StartsWith("https://git.gtahub.st/"))) { note.Text = label + " · " + L.T("feature211_86"); Process.Start(page); return; }
                         if (kind != "VODKA Continued" && kind != "VODKA" && MessageBox.Show(url, kind, MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
                         string file = Path.GetFileName(new Uri(url).AbsolutePath);
                         string dir = Path.Combine(_dataDir, "forks", kind, Guid.NewGuid().ToString("N")), path = ForkFiles.Root(dir, file);

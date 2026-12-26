@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -202,12 +202,6 @@ namespace ReVIvedRadmin
                 cb.ApplyTemplate();
                 AnimateSwitchDroplet(cb, false);
                 cb.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => AnimateSwitchDroplet(cb, false)));
-            }
-            else if (ctrl is ComboBox)
-            {
-                var combo = (ComboBox)ctrl;
-                combo.DropDownOpened -= OnComboOpened;
-                combo.DropDownOpened += OnComboOpened;
             }
             else if (ctrl is Slider)
             {
@@ -443,33 +437,6 @@ namespace ReVIvedRadmin
         }
 
         // ---- iOS SPRING ANIMATION: COMBOBOX POPUP MENU REVEAL ----
-        private static void OnComboOpened(object sender, EventArgs e)
-        {
-            var combo = sender as ComboBox;
-            if (combo == null || combo.Template == null) return;
-            var menu = combo.Template.FindName("lgPopupSurface", combo) as FrameworkElement;
-            if (menu == null) return;
-            var grp = menu.RenderTransform as TransformGroup;
-            if (grp == null || grp.Children.Count < 2) return;
-            var scale = grp.Children[0] as ScaleTransform;
-            var move = grp.Children[1] as TranslateTransform;
-            if (scale == null || move == null) return;
-
-            if (!GlassPreferences.Motion || _windowPaused)
-            {
-                menu.Opacity = 1;
-                scale.ScaleX = 1; scale.ScaleY = 1;
-                move.Y = 0;
-                return;
-            }
-
-            var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 };
-            menu.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(180)));
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, 1.0, TimeSpan.FromMilliseconds(230)) { EasingFunction = ease });
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.93, 1.0, TimeSpan.FromMilliseconds(230)) { EasingFunction = ease });
-            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-8.0, 0.0, TimeSpan.FromMilliseconds(230)) { EasingFunction = ease });
-        }
-
         // ---- iOS SPRING ANIMATION: SLIDER DROPLET DEFORMATION ON DRAG ----
         private static void OnSliderDragStarted(object sender, DragStartedEventArgs e)
         {
@@ -895,22 +862,7 @@ namespace ReVIvedRadmin
                                         </Trigger>
                                         <Trigger Property='IsPressed' Value='True'>
                                             <Setter TargetName='tbHover' Property='Background' Value='#24000000'/>
-                                            <Trigger.EnterActions>
-                                                <BeginStoryboard><Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='0.95' Duration='0:0:0.075'/>
-                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='0.95' Duration='0:0:0.075'/>
-                                                </Storyboard></BeginStoryboard>
-                                            </Trigger.EnterActions>
-                                            <Trigger.ExitActions>
-                                                <BeginStoryboard><Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleX)' To='1' Duration='0:0:0.23'>
-                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                    <DoubleAnimation Storyboard.TargetName='tbSurf' Storyboard.TargetProperty='(UIElement.RenderTransform).(ScaleTransform.ScaleY)' To='1' Duration='0:0:0.23'>
-                                                        <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.35'/></DoubleAnimation.EasingFunction>
-                                                    </DoubleAnimation>
-                                                </Storyboard></BeginStoryboard>
-                                            </Trigger.ExitActions>
+
                                         </Trigger>
                                         <Trigger Property='IsChecked' Value='True'>
                                             <Trigger.EnterActions>
@@ -933,32 +885,13 @@ namespace ReVIvedRadmin
                         <TextBox x:Name='PART_EditableTextBox' Visibility='Collapsed' Margin='6,2,34,2' Padding='6,0' VerticalContentAlignment='Center' BorderThickness='0' Background='Transparent' Foreground='{TemplateBinding Foreground}'/>
                         <ContentPresenter x:Name='selected211' IsHitTestVisible='False' Content='{TemplateBinding SelectionBoxItem}'
                                           Margin='14,0,34,0' VerticalAlignment='Center' HorizontalAlignment='Left'/>
-                        <Popup x:Name='PART_Popup' IsOpen='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False'>
-                            <Border x:Name='lgPopupSurface' MinWidth='{TemplateBinding ActualWidth}' Margin='0,6,0,6' Padding='5' CornerRadius='16' BorderThickness='1.1' RenderTransformOrigin='0.5,0'>
-                                <Border.RenderTransform>
-                                    <TransformGroup>
-                                        <ScaleTransform ScaleX='1' ScaleY='1'/>
-                                        <TranslateTransform X='0' Y='0'/>
-                                    </TransformGroup>
-                                </Border.RenderTransform>
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint='0,0' EndPoint='0.5,1'>
-                                        <GradientStop Color='#EB0C2A1E' Offset='0'/>
-                                        <GradientStop Color='#F2081D14' Offset='1'/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <Border.BorderBrush>
-                                    <LinearGradientBrush StartPoint='0.1,0' EndPoint='0.9,1'>
-                                        <GradientStop Color='#D8FFFFFF' Offset='0'/>
-                                        <GradientStop Color='#4464EDAB' Offset='0.45'/>
-                                        <GradientStop Color='#90A9DFC4' Offset='1'/>
-                                    </LinearGradientBrush>
-                                </Border.BorderBrush>
-                                <ScrollViewer MaxHeight='240'>
+                        <local:LensPopup x:Name='PART_Popup' Requested='{TemplateBinding IsDropDownOpen}' Placement='Bottom' AllowsTransparency='True' Focusable='False'>
+                            <local:LensPanel MinWidth='{TemplateBinding ActualWidth}' Padding='6,10'>
+                                <ScrollViewer MaxHeight='240' VerticalScrollBarVisibility='Auto' HorizontalScrollBarVisibility='Disabled'>
                                     <StackPanel IsItemsHost='True'/>
                                 </ScrollViewer>
-                            </Border>
-                        </Popup>
+                            </local:LensPanel>
+                        </local:LensPopup>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property='IsEditable' Value='True'>
@@ -982,16 +915,39 @@ namespace ReVIvedRadmin
         <Setter Property='Template'>
             <Setter.Value>
                 <ControlTemplate TargetType='ComboBoxItem'>
-                    <Border x:Name='bd' Background='{TemplateBinding Background}' CornerRadius='9' Padding='{TemplateBinding Padding}' Margin='0,1'>
-                        <ContentPresenter/>
+                    <Border x:Name='bd' Background='Transparent' CornerRadius='17' BorderThickness='1' BorderBrush='Transparent' Padding='12,7' Margin='0,1'>
+                        <DockPanel>
+                            <Path x:Name='mark' DockPanel.Dock='Right' Width='12' Height='10' Margin='10,0,0,0' Stroke='#64EDAB' StrokeThickness='2' StrokeLineJoin='Round' Data='M1,5 L5,9 L11,1' Opacity='0'/>
+                            <ContentPresenter VerticalAlignment='Center'/>
+                        </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property='IsSelected' Value='True'>
-                            <Setter Property='Foreground' Value='#64EDAB'/>
-                            <Setter TargetName='bd' Property='Background' Value='#2664EDAB'/>
-                        </Trigger>
                         <Trigger Property='IsHighlighted' Value='True'>
-                            <Setter TargetName='bd' Property='Background' Value='#38FFFFFF'/>
+                            <Setter TargetName='bd' Property='Background' Value='#1DFFFFFF'/>
+                            <Setter TargetName='bd' Property='BorderBrush' Value='#40FFFFFF'/>
+                        </Trigger>
+                        <Trigger Property='IsSelected' Value='True'>
+                            <Setter TargetName='mark' Property='Opacity' Value='1'/>
+                            <Setter Property='Foreground' Value='#FFF8FAFC'/>
+                            <Setter Property='FontWeight' Value='SemiBold'/>
+                            <Setter TargetName='bd' Property='Background'>
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint='0,0' EndPoint='0.08,1'>
+                                        <GradientStop Color='#53FFFFFF' Offset='0'/>
+                                        <GradientStop Color='#16FFFFFF' Offset='.43'/>
+                                        <GradientStop Color='#3064EDAB' Offset='1'/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter TargetName='bd' Property='BorderBrush'>
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint='0,0' EndPoint='1,.7'>
+                                        <GradientStop Color='#DAFFFFFF' Offset='0'/>
+                                        <GradientStop Color='#35FFFFFF' Offset='.55'/>
+                                        <GradientStop Color='#9764EDAB' Offset='1'/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -1059,7 +1015,110 @@ namespace ReVIvedRadmin
             ctx.XmlnsDictionary.Add("", "http://schemas.microsoft.com/winfx/2006/xaml/presentation");
             ctx.XmlnsDictionary.Add("x", "http://schemas.microsoft.com/winfx/2006/xaml");
             ctx.XmlnsDictionary.Add("local", "clr-namespace:ReVIvedRadmin;assembly=" + typeof(LiquidSliderSurface).Assembly.GetName().Name);
-            return (ResourceDictionary)XamlReader.Parse(xaml, ctx);
+            return (ResourceDictionary)XamlReader.Parse(xaml.Replace("#64EDAB", MainWindow.MenuAccent.ToString()).Replace("#3064EDAB","#30"+MainWindow.MenuAccent.ToString().Substring(3)).Replace("#9764EDAB","#97"+MainWindow.MenuAccent.ToString().Substring(3)), ctx);
+        }
+    }
+
+    public sealed class LensPopup : Popup
+    {
+        public static readonly DependencyProperty RequestedProperty = DependencyProperty.Register(
+            "Requested", typeof(bool), typeof(LensPopup), new PropertyMetadata(false,(d,e)=>((LensPopup)d).Change()));
+        public bool Requested { get { return (bool)GetValue(RequestedProperty); } set { SetValue(RequestedProperty,value); } }
+
+        public LensPopup()
+        {
+            Opened+=(s,e)=>Change();
+            Unloaded+=(s,e)=>IsOpen=false;
+        }
+        void Change()
+        {
+            if(Requested && !IsOpen){ IsOpen=true; return; }
+            var panel=Child as LensPanel;
+            var owner=TemplatedParent as ComboBox;
+            if(!IsOpen || panel==null || owner==null || !panel.IsLoaded || !owner.IsLoaded){
+                if(!Requested) IsOpen=false;
+                return;
+            }
+            var center=panel.PointFromScreen(owner.PointToScreen(new Point(owner.ActualWidth/2,owner.ActualHeight/2)));
+            panel.Origin=center;
+            panel.IsHitTestVisible=Requested;
+            panel.Move(Requested,()=>{if(!Requested)IsOpen=false;});
+        }
+    }
+
+    public sealed class LensPanel : Decorator
+    {
+        public static readonly DependencyProperty PaddingProperty=Border.PaddingProperty.AddOwner(typeof(LensPanel),
+            new FrameworkPropertyMetadata(new Thickness(),FrameworkPropertyMetadataOptions.AffectsMeasure));
+        public Thickness Padding { get {return (Thickness)GetValue(PaddingProperty);} set {SetValue(PaddingProperty,value);} }
+        public Point Origin;
+        static readonly DependencyProperty PhaseProperty=DependencyProperty.Register("Phase",typeof(double),typeof(LensPanel),
+            new FrameworkPropertyMetadata(1.0,FrameworkPropertyMetadataOptions.AffectsRender));
+        readonly LinearGradientBrush fill;
+        readonly Pen rim;
+        public LensPanel(){
+            var c=((SolidColorBrush)MainWindow.MenuSurface).Color;
+            var accent=((SolidColorBrush)MainWindow.MenuAccent).Color;
+            fill=new LinearGradientBrush(Color.FromArgb(249,(byte)((c.R*8+accent.R)/9),(byte)((c.G*8+accent.G)/9),(byte)((c.B*8+accent.B)/9)),Color.FromArgb(248,c.R,c.G,c.B),90);
+            rim=new Pen(new LinearGradientBrush(Color.FromArgb(165,255,255,255),Color.FromArgb(66,255,255,255),65),1);
+            fill.Freeze();rim.Freeze();
+        }
+        protected override Size MeasureOverride(Size available){
+            Child.Measure(new Size(Math.Max(0,available.Width-2*Padding.Left),Math.Max(0,available.Height-2*Padding.Top)));
+            return new Size(Child.DesiredSize.Width+2*Padding.Left,Child.DesiredSize.Height+2*Padding.Top);
+        }
+        protected override Size ArrangeOverride(Size size){
+            Child.Arrange(new Rect(Padding.Left,Padding.Top,Math.Max(0,size.Width-2*Padding.Left),Math.Max(0,size.Height-2*Padding.Top)));
+            return size;
+        }
+        bool RequestedOpening;
+        public void Move(bool open, Action end){ RequestedOpening=open;
+            double target=open?1:0;
+            double start=(double)GetValue(PhaseProperty);
+            if(open && start>=1)start=0;
+            SetValue(PhaseProperty,target);
+            if(!GlassPreferences.Motion || LiquidGlassEngine.IsWindowPaused || !SystemParameters.ClientAreaAnimation){
+                BeginAnimation(PhaseProperty,null);end();return;
+            }
+            var anim=new DoubleAnimation(start,target,TimeSpan.FromMilliseconds(open?235:135)){FillBehavior=FillBehavior.Stop};
+            anim.Completed+=(s,e)=>end();
+            BeginAnimation(PhaseProperty,anim);
+        }
+        protected override void OnRender(DrawingContext dc){
+            double p=(double)GetValue(PhaseProperty), t=p*p*(3-2*p);
+            double w=ActualWidth,h=ActualHeight;
+            if(w<4||h<14)return;
+            bool above=Origin.Y>h/2;
+            double x=Math.Max(0,Math.Min(w,Origin.X));
+            double half=Math.Min(20,w*.25);
+            double left=Math.Max(1,x-half)*(1-t)+t;
+            double right=Math.Min(w-1,x+half)*(1-t)+(w-1)*t;
+            double gap=5*t,depth=10+(h-15)*t;
+            double r=Math.Min(16,(depth-gap)*.5);
+            var rect=new Rect(left,above?h-depth:gap,right-left,depth-gap);
+            dc.PushOpacity(Math.Min(1,p*(RequestedOpening?5:1.35)));
+            // A short liquid bridge stays attached until the panel reaches full width.
+            Geometry shape=new RectangleGeometry(rect,r,r);
+            double neck=Math.Min(half,Math.Min(x,w-x))*Math.Sin(Math.PI*t);
+            if(neck>.5 && t<.99 && RequestedOpening){
+                double sign=above?-1:1;
+                double edge=above?h:0;
+                double reach=sign*(gap+Math.Min(7,(depth-gap)*.45));
+                var bridge=new StreamGeometry();
+                using(var g=bridge.Open()){
+                    g.BeginFigure(new Point(x-neck,edge-sign),true,true);
+                    g.LineTo(new Point(x+neck,edge-sign),true,false);
+                    g.QuadraticBezierTo(new Point(x+neck,edge+reach),new Point(x+neck*1.35,edge+reach),true,true);
+                    g.LineTo(new Point(x-neck*1.35,edge+reach),true,false);
+                    g.QuadraticBezierTo(new Point(x-neck,edge+reach),new Point(x-neck,edge-sign),true,true);
+                }
+                shape=new CombinedGeometry(GeometryCombineMode.Union,shape,bridge);
+            }
+            dc.DrawGeometry(fill,rim,shape);
+            dc.Pop();
+            Child.Opacity=Math.Max(0,(t-.38)/.62);
+            if(t>=1)Child.Clip=null;
+            else Child.Clip=new RectangleGeometry(new Rect(rect.X-Padding.Left,rect.Y-Padding.Top,rect.Width,rect.Height),r,r);
         }
     }
 }

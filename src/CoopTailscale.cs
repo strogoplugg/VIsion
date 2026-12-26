@@ -432,15 +432,15 @@ namespace ReVIvedRadmin
             string forkExe = FindForkExe(_cfg.VodkaDir);
             if (string.IsNullOrEmpty(forkExe))
             {
-                if (_vtFeedback != null) { _vtFeedback.Foreground = AccentCoral; _vtFeedback.Text = "Не найден форк (vodka.exe / larp.exe). Укажите папку форка в Настройках."; }
-                SelectPage(7);
+                if (_vtFeedback != null) { _vtFeedback.Foreground = AccentCoral; _vtFeedback.Text = "Не найден форк (vodka.exe). Укажите папку форка в Настройках."; }
+                SelectPage(6);
                 return;
             }
             string gameExe = Path.Combine(_cfg.GameDir ?? "", "game_scarlett_master.exe");
             if (!File.Exists(gameExe))
             {
                 if (_vtFeedback != null) { _vtFeedback.Foreground = AccentCoral; _vtFeedback.Text = "Не найден game_scarlett_master.exe. Укажите папку GTA VI в Настройках."; }
-                SelectPage(7);
+                SelectPage(6);
                 return;
             }
 
@@ -645,7 +645,7 @@ namespace ReVIvedRadmin
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 row.Children.Add(new TextBlock { Text = "Войдите в аккаунт, чтобы видеть друзей и подключаться в 1 клик.", Foreground = TextSub, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
                 var btnAcc = MakeButton("Войти", Primary, 96, 30);
-                btnAcc.Click += (s, e) => SelectPage(6);
+                btnAcc.Click += (s, e) => SelectPage(5);
                 row.Children.Add(btnAcc);
                 _vtFriendsPanel.Children.Add(row);
                 return;

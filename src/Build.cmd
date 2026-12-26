@@ -36,7 +36,6 @@ if not exist "%CSC%" (
     /resource:"%ASSETS%\revi-icon.png",revi-icon.png ^
     /resource:"%ASSETS%\gta6_bg.jpg",gta6_bg.jpg ^
     /resource:"%ASSETS%\tabs\tab_host.jpg",tab_host.jpg ^
-    /resource:"%ASSETS%\tabs\tab_split.jpg",tab_split.jpg ^
     /resource:"%ASSETS%\tabs\tab_mods.jpg",tab_mods.jpg ^
     /resource:"%ASSETS%\tabs\tab_friends.jpg",tab_friends.jpg ^
     /resource:"%ASSETS%\tabs\tab_settings.jpg",tab_settings.jpg ^

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -106,24 +106,21 @@ namespace ReVIvedRadmin
         string ForkKind()
         {
             var n = ((FindForkExe(_cfg.VodkaDir) ?? "") + " " + _cfg.VodkaDir).ToLowerInvariant();
-            return n.Contains("friendzone") ? "Friendzone" : n.Contains("pengvin") ? "PengVIn" : n.Contains("bogdy") || n.Contains("victory.exe") ? "VIctory Bogdy" : n.Contains("vodka") ? "VODKA" : "Larpcity";
+            return n.Contains("friendzone") ? "Friendzone" : "VODKA";
         }
-        string JsonPath() { return ForkKind() == "VODKA" ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"app.skuza.vodka\launcher-config.json") : ForkKind() == "VIctory Bogdy" ? Local(@"VIctoryBogdy\launcher\config.json") : ForkKind() == "PengVIn" ? Local(@"PengVIn\config.json") : ""; }
+            string JsonPath() { return ForkKind() == "VODKA" ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"app.skuza.vodka\launcher-config.json") : ""; }
         Obj ForkJson() { try { if (File.Exists(JsonPath())) return new JavaScriptSerializer().Deserialize<Obj>(File.ReadAllText(JsonPath())) ?? new Obj(); } catch { } return new Obj(); }
         string ActiveData()
         {
             var doc = ForkJson(); object paths;
             if (doc.TryGetValue("paths", out paths) && paths is Obj) doc = (Obj)paths;
             foreach (string key in new[] { "dataDir", "data_dir" }) if (doc.ContainsKey(key) && doc[key] != null && Path.IsPathRooted(doc[key].ToString())) return doc[key].ToString().TrimEnd('\\');
-            string kind = ForkKind(), home = String.IsNullOrWhiteSpace(ForkRoot()) ? Local(@"larp\data") : Path.Combine(ForkRoot(), "data");
+            string kind = ForkKind(), home = String.IsNullOrWhiteSpace(ForkRoot()) ? Local(@"app.skuza.vodka\data") : Path.Combine(ForkRoot(), "data");
             var candidates = new List<string>();
             if (kind == "Friendzone") candidates.AddRange(new[] { home, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Friendzone-Vodka-working\data") });
-            if (kind == "VIctory Bogdy") candidates.Add(Local(@"VIctoryBogdy\data"));
             if (kind == "VODKA") candidates.Add(VodkaData());
-            if (kind == "Larpcity" && !String.IsNullOrWhiteSpace(_cfg.AppDataDir) && Path.IsPathRooted(_cfg.AppDataDir) && !_cfg.AppDataDir.ToLowerInvariant().Contains("vodka")) candidates.Add(Path.Combine(_cfg.AppDataDir, "data"));
-            if (kind == "PengVIn") candidates.Add(Local(@"PengVIn\data"));
-            candidates.Add(home); candidates.Add(Local(@"larp\data"));
-            return candidates.FirstOrDefault(f => File.Exists(Path.Combine(f, @"7952987A\settings.ini"))) ?? candidates.FirstOrDefault(Directory.Exists) ?? Local(@"larp\data");
+            candidates.Add(home); candidates.Add(Local(@"app.skuza.vodka\data"));
+            return candidates.FirstOrDefault(f => File.Exists(Path.Combine(f, @"7952987A\settings.ini"))) ?? candidates.FirstOrDefault(Directory.Exists) ?? Local(@"app.skuza.vodka\data");
         }
         string SaveDir() { string root = ActiveData(); return _cfg.SaveSlot == 1 || _cfg.SaveSlot == 2 ? Path.Combine(_dataDir, "slots", ForkKind(), _cfg.SaveSlot.ToString(), "data") : root; }
         string IniPath() { return Path.Combine(SaveDir(), @"7952987A\settings.ini"); }
@@ -258,7 +255,7 @@ namespace ReVIvedRadmin
         {
             var json = ForkJson(); object paths, b;
             if (json.TryGetValue("paths", out paths) && paths is Obj && ((Obj)paths).TryGetValue("bindings", out b) && b != null && File.Exists(b.ToString())) return b.ToString();
-            var candidates = new[] { Path.Combine(ForkRoot(), "bindings.ini"), Path.Combine(Path.GetDirectoryName(IniPath()), "bindings.ini"), Path.Combine(SaveDir(), "bindings.ini"), Local(@"larp\bindings.ini") };
+            var candidates = new[] { Path.Combine(ForkRoot(), "bindings.ini"), Path.Combine(Path.GetDirectoryName(IniPath()), "bindings.ini"), Path.Combine(SaveDir(), "bindings.ini"), Local(@"app.skuza.vodka\bindings.ini") };
             return candidates.FirstOrDefault(File.Exists) ?? candidates[0];
         }
         Map ReadVideo(out string source)
@@ -271,7 +268,7 @@ namespace ReVIvedRadmin
             if (doc.TryGetValue("launch", out launch) && launch is Obj) doc = (Obj)launch;
             if (File.Exists(JsonPath())) list.Add(JsonPath());
             foreach (var p in doc) if (p.Value != null && gfxKeys.Contains(KeyName(p.Key))) result[KeyName(p.Key)] = Convert.ToString(p.Value, CultureInfo.InvariantCulture);
-            foreach (string file in new[] { ForkKind() == "PengVIn" ? Path.Combine(ForkRoot(), "config.toml") : "", ini })
+            foreach (string file in new[] { ini })
             {
                 if (!File.Exists(file)) continue;
                 list.Add(file); foreach (var pair in ForkFiles.Read(file)) if (gfxKeys.Contains(KeyName(pair.Key))) result[KeyName(pair.Key)] = pair.Value;
@@ -281,7 +278,7 @@ namespace ReVIvedRadmin
         }
         void ApplyVideo(ProcessStartInfo psi)
         {
-            // Never dump settings.ini keys into LARP_* env vars — vodka.exe / larp.exe / bogdy.exe
+            // Never dump settings.ini keys into LARP_* env vars — vodka.exe
             // already read LARP_DATA_DIR\7952987A\settings.ini natively with full fidelity (colors, RT, DLSS, FG, etc.).
             // Overriding settings.ini via LARP_* env vars breaks values like "1 level down", "100%", "2x", "boost"!
             string dataDir = SaveDir();
@@ -298,7 +295,6 @@ namespace ReVIvedRadmin
                     psi.EnvironmentVariables["LARP_OVERLAY_THEME"] = ovTheme;
             }
 
-            // For non-VODKA forks (e.g. VIctory Bogdy / PengVIn) that store launch flags in config.json / config.toml,
             // apply only their explicit launch flags when not already set.
             if (ForkKind() != "VODKA")
             {
@@ -608,7 +604,7 @@ namespace ReVIvedRadmin
         }
 
         static bool Running(Process p) { try { return p != null && !p.HasExited; } catch { return false; } }
-        bool Playing() { return Running(_gameProc) || Running(_splitProc1) || Running(_splitProc2); }
+        bool Playing() { return Running(_gameProc); }
         void Backup(string dir)
         {
             if (!Directory.Exists(dir)) return;
@@ -650,7 +646,7 @@ namespace ReVIvedRadmin
         }
         void CrashReport(string dir)
         {
-            var log = new[] { Path.Combine(dir, "last-run.log"), Path.Combine(dir, @"logs\last-run.log"), Local(@"larp\logs\last-run.log") }.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            var log = new[] { Path.Combine(dir, "last-run.log"), Path.Combine(dir, @"logs\last-run.log"), Local(@"app.skuza.vodka\logs\last-run.log") }.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
             if (log == null) { MessageBox.Show(L.T("feature211_40")); return; }
             string report;
             using (var f = File.Open(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
@@ -669,7 +665,7 @@ namespace ReVIvedRadmin
         }
         void WatchGame(Process p)
         {
-            if (_cfg.EnableGameBoost) { EnsureEqualSplitPerformance(p); try { p.PriorityClass = ProcessPriorityClass.High; } catch { } }
+            if (_cfg.EnableGameBoost) { ApplyGamePriority(p); try { p.PriorityClass = ProcessPriorityClass.High; } catch { } }
             string dir = ForkRoot();
             p.Exited += (s, e) => { try { if (p.ExitCode != 0) Ui(() => CrashReport(dir)); } catch { } };
             p.EnableRaisingEvents = true;

@@ -83,7 +83,7 @@ class GlassRun {
         foreach(string lang in new[]{"en","uk","ru"}){
             run("SwitchLanguage",lang);await Task.Delay(400);
             run("OpenGlass");await Task.Delay(340);((Action)field("dismissGlass"))();
-            assert(((List<Button>)field("_navButtons")).Count==9,lang);
+            assert(((List<Button>)field("_navButtons")).Count==8,lang);
         }
         var proc=System.Diagnostics.Process.GetCurrentProcess();
         var t0=proc.TotalProcessorTime;

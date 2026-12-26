@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -130,10 +130,10 @@ namespace ReVIvedRadmin
                 b.Click+=(s,e)=>{show(false);action();};
                 list.Children.Add(b);
             };
-            item(L.T("nav_account"),()=>SelectPage(6));
+            item(L.T("nav_account"),()=>SelectPage(5));
             item(GT("Линза","Lens","Лінза"),OpenGlass);
             _glassMenuItem=(Button)list.Children[list.Children.Count-1];
-            item(L.T("nav_settings"),()=>SelectPage(7));
+            item(L.T("nav_settings"),()=>SelectPage(6));
             item(GT("Выйти","Exit","Вийти"),()=>{exiting=true;Close();});
             trigger.Click+=(s,e)=>show(!open);
             root.PreviewMouseDown+=(s,e)=>{if(open && !list.IsMouseOver && !trigger.IsMouseOver)show(false);};

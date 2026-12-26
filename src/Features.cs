@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -662,13 +662,12 @@ namespace ReVIvedRadmin
         public static DiagnosticItem CheckLocalCompatibility(string forkDir, string gameDir, string rootDir)
         {
             bool hasVodka = !string.IsNullOrWhiteSpace(forkDir) && (File.Exists(Path.Combine(forkDir, "vodka-continued.exe")) || File.Exists(Path.Combine(forkDir, "vodka.exe")));
-            bool hasLarp = !string.IsNullOrWhiteSpace(forkDir) && File.Exists(Path.Combine(forkDir, "larp.exe"));
             bool hasGame = !string.IsNullOrWhiteSpace(gameDir) && File.Exists(Path.Combine(gameDir, "game_scarlett_master.exe"));
 
-            if ((!hasVodka && !hasLarp) || !hasGame)
+            if ((!hasVodka) || !hasGame)
             {
                 var missing = new List<string>();
-                if (!hasVodka && !hasLarp) missing.Add("vodka.exe / larp.exe");
+                if (!hasVodka) missing.Add("vodka.exe");
                 if (!hasGame) missing.Add("game_scarlett_master.exe");
                 return new DiagnosticItem
                 {
@@ -680,7 +679,7 @@ namespace ReVIvedRadmin
                 };
             }
 
-            string forkLabel = hasVodka ? "VODKA" : "Larpcity";
+            string forkLabel = "VODKA";
             string srcDll = Path.Combine(rootDir ?? "", "mods", "revived-0.1.173-lan.dll");
             string dstDll = Path.Combine(forkDir, "mods", "revived-0.1.173-lan.dll");
             if (File.Exists(srcDll))
@@ -940,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "4.4.0",
+                    Date = "2026-12-26",
+                    Summary = "Обновлённые векторные иконки, полировка Liquid Glass и очистка кода (VIsion-Icon)",
+                    Details = "• Обновлены векторные иконки интерфейса и меню (Segoe MDL2 / Path-иконки, чекмарки в ComboBox)\n• Доработана оптика Liquid Glass и вычищено более 3000 строк устаревшего кода для более быстрого запуска и меньшего размера EXE"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "4.3.1",
                     Date = "2026-12-26",
                     Summary = "Добавлена кнопка «Найти VODKA Continued» в Настройках",
@@ -1127,7 +1133,7 @@ namespace ReVIvedRadmin
                     Date = "2026-12-22",
                     Source = "local",
                     Summary = "VIsion Launcher 3.0 — большой релиз на новом репозитории",
-                    Details = "Полностью обновлённый лаунчер VIsion 3.0: официальный репозиторий strogoplugg/VIsion, автообновление и скачивание релизов с нового репозитория (с автомиграцией со старого), поддержка Tailscale и Radmin VPN, ViceTwice 2P с прямым подключением, Split Screen, цвета окна компиляции шейдеров VODKA, MFG Unlocker и обновлённый дизайн."
+                    Details = "Полностью обновлённый лаунчер VIsion 3.0: официальный репозиторий strogoplugg/VIsion, автообновление и скачивание релизов с нового репозитория (с автомиграцией со старого), поддержка Tailscale и Radmin VPN, ViceTwice 2P с прямым подключением, цвета окна компиляции шейдеров VODKA, MFG Unlocker и обновлённый дизайн."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1160,14 +1166,6 @@ namespace ReVIvedRadmin
                     Source = "local",
                     Summary = "Честный сетевой пинг (ICMP в приоритете) без фейковых значений",
                     Details = "Убрана подстановка фиктивного 1 мс и завышенные задержки UDP-опроса: теперь в первую очередь измеряется реальный системный ICMP-пинг (как в ping.exe, работает для Radmin, Tailscale и LAN), а устаревшие ответы при смене IP отбрасываются."
-                },
-                new ReleaseNoteEntry
-                {
-                    Version = "2.11.20",
-                    Date = "2026-12-22",
-                    Source = "local",
-                    Summary = "Вкладка Split Screen перенесена под «Играть вдвоем»",
-                    Details = "В боковом меню вкладка Split Screen расположена сразу под «Играть вдвоем», все переходы между вкладками обновлены."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1215,7 +1213,7 @@ namespace ReVIvedRadmin
                     Date = "2026-12-22",
                     Source = "local",
                     Summary = "Поддержка Tailscale, вкладка «Играть вдвоем» (ViceTwice) и автоперенос .asi в plugins",
-                    Details = "Добавлена отдельная карточка Tailscale VPN слева в разделе «Играть» (с поддержкой IP 100.x.x.x), новая вкладка «Играть вдвоем» под «Играть» с поддержкой ViceTwice v0.6.0 и золотой плашкой NEW (снята со Split Screen), а также автоматический перенос .asi файлов в папку plugins при добавлении модов."
+                    Details = "Добавлена отдельная карточка Tailscale VPN слева в разделе «Играть» (с поддержкой IP 100.x.x.x), новая вкладка «Играть вдвоем» под «Играть» с поддержкой ViceTwice v0.6.0 и золотой плашкой NEW, а также автоматический перенос .asi файлов в папку plugins при добавлении модов."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1254,7 +1252,7 @@ namespace ReVIvedRadmin
                     Version = "2.11.2",
                     Date = "2026-12-21",
                     Source = "local",
-                    Summary = "❄ Новогоднее оформление (временно): снег, гирлянда, шары и шапки Санты",
+                    Summary = "❄ Новогоднее оформление: снег, гирлянда, шары и шапки Санты",
                     Details = "Падающий снег на всех вкладках со скапливанием сугроба над нижней панелью, разноцветные ёлочные шары и мигающая гирлянда в шапке, красные шапки с помпонами на ярких кнопках, временная новогодняя тема лаунчера и профиля."
                 },
                 new ReleaseNoteEntry
@@ -1263,7 +1261,7 @@ namespace ReVIvedRadmin
                     Date = "2026-12-21",
                     Source = "local",
                     Summary = "Приоритет настроек графики напрямую из активного форка/лаунчера",
-                    Details = "Убрана перезапись console, ultrawide и FPS поверх настроек VODKA / VIctory Bogdy / PengVIn / Larpcity; значения default/auto больше не ломают settings.ini."
+                    Details = "Убрана перезапись console, ultrawide и FPS поверх настроек VODKA; значения default/auto больше не ломают settings.ini."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1276,8 +1274,8 @@ namespace ReVIvedRadmin
                     Version = "2.10.21",
                     Date = "2026-12-21",
                     Source = "local",
-                    Summary = "Исправлен поиск VIctory Bogdy и PengVIn + автообновление истории обновлений",
-                    Details = "Улучшен автопоиск форков VIctory Bogdy (config.json, %LOCALAPPDATA%\\VIctoryBogdy, Downloads) и PengVIn; история обновлений теперь автоматически подтягивает заметки с GitHub при открытии Настроек."
+                    Summary = "Автообновление истории версий",
+                    Details = "История обновляется при открытии настроек."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1289,19 +1287,11 @@ namespace ReVIvedRadmin
                 },
                 new ReleaseNoteEntry
                 {
-                    Version = "2.10.17",
-                    Date = "2026-12-21",
-                    Source = "local",
-                    Summary = "Split Screen (Friendzone) + мгновенная загрузка шапок профилей",
-                    Details = "Возвращён запуск Friendzone.exe с автоскачиванием; добавлен фоновый предзагрузчик шапок друзей и мгновенное обновление профиля из облака."
-                },
-                new ReleaseNoteEntry
-                {
                     Version = "2.10.13",
                     Date = "2026-12-20",
                     Source = "local",
-                    Summary = "Поддержка форков VIctory Bogdy V2.7.0 и PengVIn + новый шрифт и иконка ReVI",
-                    Details = "Добавлены новые форки с бейджем NEW в золотой обводке, векторная иконка ReVI в стиле GTA VI и шрифт GTA Russian с обводкой."
+                    Summary = "Новый шрифт и иконка ReVI",
+                    Details = "Обновлено оформление лаунчера."
                 },
                 new ReleaseNoteEntry
                 {
@@ -1343,14 +1333,6 @@ namespace ReVIvedRadmin
                     Summary = L.T("cl_280_sum"),
                     Details = L.T("cl_280_det")
                 },
-                new ReleaseNoteEntry
-                {
-                    Version = "2.7.0",
-                    Date = "2026-12-19",
-                    Source = "local",
-                    Summary = L.T("cl_270_sum"),
-                    Details = L.T("cl_270_det")
-                }
             };
         }
 
@@ -1420,464 +1402,4 @@ namespace ReVIvedRadmin
         }
     }
 
-    /// <summary>
-    /// Per-player control & character profile for local Split Screen.
-    /// </summary>
-    public class SplitControlProfile
-    {
-        public string PlayerName { get; set; }
-        public string Character { get; set; }     // "jason" | "lucia" | "auto"
-        public string Device { get; set; }        // "mnk" | "pad0" | "pad1" | "pad2" | "pad3"
-        public string MenuKey { get; set; }       // e.g. "F8", "F9"
-        public string PlayerListKey { get; set; } // e.g. "Z", "Tab"
-        public string ChatKey { get; set; }       // e.g. "T", "Y"
-        public string BindingsFile { get; set; }  // optional path for LARP_MNK_BINDINGS
-
-        public SplitControlProfile()
-        {
-            PlayerName = "Player1";
-            Character = "jason";
-            Device = "mnk";
-            MenuKey = "F8";
-            PlayerListKey = "Z";
-            ChatKey = "T";
-            BindingsFile = "";
-        }
-    }
-
-    public class CoopSaveSnapshotInfo
-    {
-        public string Name { get; set; }
-        public string FullPath { get; set; }
-        public int FileCount { get; set; }
-    }
-
-    /// <summary>
-    /// Helpers exclusively for local 2-player Split Screen (zero-ping 127.0.0.1 loopback,
-    /// equal FPS pacing, character & control profiles, safe co-op saves with restore points,
-    /// and XInput/readiness diagnostics). Does not affect normal Play/Host modes.
-    /// </summary>
-    public static class SplitScreenHelper
-    {
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct XINPUT_GAMEPAD
-        {
-            public ushort wButtons;
-            public byte bLeftTrigger;
-            public byte bRightTrigger;
-            public short sThumbLX;
-            public short sThumbLY;
-            public short sThumbRX;
-            public short sThumbRY;
-        }
-
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct XINPUT_STATE
-        {
-            public uint dwPacketNumber;
-            public XINPUT_GAMEPAD Gamepad;
-        }
-
-        [System.Runtime.InteropServices.DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
-        private static extern uint XInputGetState14(uint dwUserIndex, out XINPUT_STATE pState);
-
-        [System.Runtime.InteropServices.DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")]
-        private static extern uint XInputGetState910(uint dwUserIndex, out XINPUT_STATE pState);
-
-        public static List<int> DetectConnectedXInputPads()
-        {
-            var connected = new List<int>();
-            for (uint i = 0; i < 4; i++)
-            {
-                try
-                {
-                    XINPUT_STATE st;
-                    uint res;
-                    try { res = XInputGetState14(i, out st); }
-                    catch (DllNotFoundException) { res = XInputGetState910(i, out st); }
-                    if (res == 0 /* ERROR_SUCCESS */)
-                        connected.Add((int)i);
-                }
-                catch { }
-            }
-            return connected;
-        }
-
-        public static int FindFreeLocalUdpPort(int startPort = 7790, int endPort = 7810)
-        {
-            try
-            {
-                var used = new HashSet<int>(
-                    IPGlobalProperties.GetIPGlobalProperties()
-                        .GetActiveUdpListeners()
-                        .Select(ep => ep.Port));
-                for (int p = startPort; p <= endPort; p++)
-                    if (!used.Contains(p)) return p;
-            }
-            catch { }
-            return startPort;
-        }
-
-        public static bool IsUdpPortListening(int port)
-        {
-            try
-            {
-                return IPGlobalProperties.GetIPGlobalProperties()
-                    .GetActiveUdpListeners()
-                    .Any(ep => ep.Port == port);
-            }
-            catch { return false; }
-        }
-
-        public static string BuildLocalLoopbackToml(int port, string password)
-        {
-            Func<string, string> esc = s => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
-            var sb = new StringBuilder();
-            sb.AppendLine("# Generated by ReVIved Radmin Launcher (Split Screen Local Loopback - 0 ms)");
-            sb.AppendLine("host = \"SplitHost\"");
-            sb.AppendLine("port = " + port);
-            sb.AppendLine("bind = \"127.0.0.1\"");
-            sb.AppendLine("password = \"" + esc(password) + "\"");
-            sb.AppendLine("max_players = 2");
-            sb.AppendLine("experimental_players = false");
-            sb.AppendLine("motd = \"Split Screen Local Co-op (127.0.0.1)\"");
-            sb.AppendLine("ambient = false");
-            sb.AppendLine("name = \"Split Screen Local\"");
-            sb.AppendLine("lobby = \"local\"");
-            sb.AppendLine("pvp = \"off\"");
-            sb.AppendLine("voice = false");
-            sb.AppendLine("list_key_file = \"\"");
-            return sb.ToString();
-        }
-
-        public static string GetCoopSaveRoot(string dataDir)
-        {
-            string root = Path.Combine(dataDir, "split-coop-save");
-            Directory.CreateDirectory(root);
-            return root;
-        }
-
-        public static void CopySaveTreeSafe(string srcDir, string dstDir)
-        {
-            if (string.IsNullOrWhiteSpace(srcDir) || !Directory.Exists(srcDir)) return;
-            Directory.CreateDirectory(dstDir);
-            foreach (string dir in Directory.GetDirectories(srcDir, "*", SearchOption.AllDirectories))
-            {
-                string rel = dir.Substring(srcDir.Length).TrimStart('\\', '/');
-                if (rel.IndexOf("temp", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                try { Directory.CreateDirectory(Path.Combine(dstDir, rel)); } catch { }
-            }
-            foreach (string file in Directory.GetFiles(srcDir, "*", SearchOption.AllDirectories))
-            {
-                string fn = Path.GetFileName(file);
-                if (fn.Equals("nr-session.owner", StringComparison.OrdinalIgnoreCase) ||
-                    fn.EndsWith(".lock", StringComparison.OrdinalIgnoreCase) ||
-                    fn.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) continue;
-                string rel = file.Substring(srcDir.Length).TrimStart('\\', '/');
-                if (rel.IndexOf("temp", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                try
-                {
-                    string dst = Path.Combine(dstDir, rel);
-                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
-                    File.Copy(file, dst, true);
-                }
-                catch { }
-            }
-        }
-
-        /// <summary>
-        /// Creates a timestamped restore snapshot of the co-op session save (never touches solo save).
-        /// Keeps up to 5 latest snapshots.
-        /// </summary>
-        public static CoopSaveSnapshotInfo CreateCoopSnapshot(string dataDir, string label = "")
-        {
-            return SafeSaveManager.CreateCoopSnapshotSafe(dataDir, label, false, null);
-        }
-
-        public static List<CoopSaveSnapshotInfo> ListCoopSnapshots(string dataDir)
-        {
-            var list = new List<CoopSaveSnapshotInfo>();
-            string snapsRoot = Path.Combine(GetCoopSaveRoot(dataDir), "snapshots");
-            if (!Directory.Exists(snapsRoot)) return list;
-            foreach (string d in Directory.GetDirectories(snapsRoot).OrderByDescending(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
-            {
-                if (Path.GetFileName(d).StartsWith(".", StringComparison.Ordinal)) continue;
-                int cnt = 0;
-                try { cnt = Directory.GetFiles(d, "*", SearchOption.AllDirectories).Length; } catch { }
-                list.Add(new CoopSaveSnapshotInfo { Name = Path.GetFileName(d), FullPath = d, FileCount = cnt });
-            }
-            return list;
-        }
-
-        /// <summary>
-        /// Safely restores a co-op snapshot into p1 and p2 via SafeSaveManager
-        /// (verifies source + SHA-256, stages copy, excludes selected snapshot from rotation, rolls back on error).
-        /// Never touches the user's main solo save folder.
-        /// </summary>
-        public static bool RestoreCoopSnapshot(string dataDir, string snapshotPath)
-        {
-            var res = SafeSaveManager.RestoreCoopSnapshotSafe(dataDir, snapshotPath);
-            return res != null && res.Ok;
-        }
-
-        /// <summary>
-        /// Prepares isolated shared co-op save dirs (split-coop-save\p1 & p2) without overwriting solo save.
-        /// Seeds from solo save only if co-op save does not exist yet (or forceImportFromSolo=true).
-        /// </summary>
-        public static void PrepareCoopSaveDirs(string dataDir, string soloDataDir, bool forceImportFromSolo, out string p1Out, out string p2Out)
-        {
-            string root = GetCoopSaveRoot(dataDir);
-            p1Out = Path.Combine(root, "p1");
-            p2Out = Path.Combine(root, "p2");
-            Directory.CreateDirectory(p1Out);
-            Directory.CreateDirectory(p2Out);
-
-            bool p1Empty = Directory.GetFiles(p1Out, "*", SearchOption.AllDirectories).Length == 0;
-            if (forceImportFromSolo && !p1Empty)
-            {
-                CreateCoopSnapshot(dataDir, "before-import");
-                try { Directory.Delete(p1Out, true); } catch { }
-                Directory.CreateDirectory(p1Out);
-                p1Empty = true;
-            }
-
-            if (p1Empty && !string.IsNullOrWhiteSpace(soloDataDir) && Directory.Exists(soloDataDir))
-            {
-                CopySaveTreeSafe(soloDataDir, p1Out);
-            }
-            else if (!p1Empty)
-            {
-                CreateCoopSnapshot(dataDir, "auto");
-            }
-
-            // Mirror current co-op progress cleanly to Player 2 (no lock/owner file collision)
-            CopySaveTreeSafe(p1Out, p2Out);
-        }
-
-        public static List<DiagnosticItem> RunSplitDiagnostics(
-            string forkDir, string gameDir, string rootDir, string dataDir,
-            SplitControlProfile p1, SplitControlProfile p2, bool localServerRunning, int activeSplitPort)
-        {
-            var items = new List<DiagnosticItem>();
-
-            // 1) Game, fork & server readiness (reuse LauncherDiagnostics without duplicating logic)
-            var filesDiag = LauncherDiagnostics.CheckLocalCompatibility(forkDir, gameDir, rootDir);
-            string srvExe = Path.Combine(rootDir ?? "", "server", "revived-server.exe");
-            if (!File.Exists(srvExe))
-            {
-                items.Add(new DiagnosticItem
-                {
-                    Name = "Готовность игры и сервера",
-                    Status = DiagnosticStatus.Error,
-                    Summary = "Не найден server\\revived-server.exe",
-                    Reason = "Локальный сервер Split Screen отсутствует в папке лаунчера.",
-                    Hint = "Переустановите лаунчер через Setup, чтобы восстановить папку server."
-                });
-            }
-            else
-            {
-                filesDiag.Name = "Готовность игры и сервера";
-                if (filesDiag.Status == DiagnosticStatus.Ok)
-                    filesDiag.Summary += " + revived-server.exe OK";
-                items.Add(filesDiag);
-            }
-
-            // 2) Local loopback connection (127.0.0.1)
-            if (localServerRunning && IsUdpPortListening(activeSplitPort))
-            {
-                items.Add(new DiagnosticItem
-                {
-                    Name = "Локальное соединение (127.0.0.1)",
-                    Status = DiagnosticStatus.Ok,
-                    Summary = "Активен локальный сервер 127.0.0.1:" + activeSplitPort + " (0 мс)",
-                    Reason = "Оба игрока подключаются локально без выхода в сеть.",
-                    Hint = ""
-                });
-            }
-            else
-            {
-                int freePort = FindFreeLocalUdpPort(7790, 7810);
-                bool free = !IsUdpPortListening(freePort);
-                items.Add(new DiagnosticItem
-                {
-                    Name = "Локальное соединение (127.0.0.1)",
-                    Status = free ? DiagnosticStatus.Ok : DiagnosticStatus.Error,
-                    Summary = free ? ("Свободен локальный порт 127.0.0.1:" + freePort + " (готов к запуску, 0 мс)") : "Все порты 7790–7810 заняты",
-                    Reason = free ? "Соединение между двумя окнами пойдёт через локальный loopback." : "Диапазон локальных UDP-портов занят другими процессами.",
-                    Hint = free ? "" : "Закройте лишние копии revived-server.exe или освободите UDP-порт 7790."
-                });
-            }
-
-            // 3) Input devices & simultaneous control conflict check
-            var pads = DetectConnectedXInputPads();
-            string padsLabel = pads.Count > 0
-                ? ("Подключены XInput-геймпады: " + string.Join(", ", pads.Select(x => "#" + x)))
-                : "XInput-геймпады не обнаружены";
-
-            string d1 = (p1 != null ? p1.Device : "mnk") ?? "mnk";
-            string d2 = (p2 != null ? p2.Device : "pad0") ?? "pad0";
-
-            if (string.Equals(d1, d2, StringComparison.OrdinalIgnoreCase))
-            {
-                items.Add(new DiagnosticItem
-                {
-                    Name = "Устройства ввода и профили",
-                    Status = DiagnosticStatus.Error,
-                    Summary = "Конфликт: оба игрока выбрали одно устройство (" + d1.ToUpperInvariant() + ")",
-                    Reason = "Два окна не смогут одновременно управляться с одного и того же устройства ввода.",
-                    Hint = "Выберите разные устройства: например Игрок 1 = Клав.+Мышь, Игрок 2 = Геймпад #0 (или Геймпад #0 и Геймпад #1)."
-                });
-            }
-            else
-            {
-                var missingPads = new List<string>();
-                Action<string, string> chkPad = (who, dev) =>
-                {
-                    if (dev.StartsWith("pad", StringComparison.OrdinalIgnoreCase))
-                    {
-                        int idx;
-                        if (int.TryParse(dev.Substring(3), out idx) && !pads.Contains(idx))
-                            missingPads.Add(who + " (Геймпад #" + idx + ")");
-                    }
-                };
-                chkPad("Игрок 1", d1);
-                chkPad("Игрок 2", d2);
-
-                if (missingPads.Count > 0)
-                {
-                    items.Add(new DiagnosticItem
-                    {
-                        Name = "Устройства ввода и профили",
-                        Status = DiagnosticStatus.Warning,
-                        Summary = "Не найден контроллер: " + string.Join(", ", missingPads) + " • " + padsLabel,
-                        Reason = "Выбранный XInput-геймпад сейчас не подключён или работает не в режиме XInput (для DualSense/DualShock может требоваться XInput-режим).",
-                        Hint = "Подключите геймпад по USB/Bluetooth до запуска игры и нажмите «Проверить готовность»."
-                    });
-                }
-                else
-                {
-                    items.Add(new DiagnosticItem
-                    {
-                        Name = "Устройства ввода и профили",
-                        Status = DiagnosticStatus.Ok,
-                        Summary = "Без конфликтов: P1=" + d1.ToUpperInvariant() + ", P2=" + d2.ToUpperInvariant() + " • " + padsLabel,
-                        Reason = "Оба игрока используют разные устройства и могут управлять персонажами одновременно.",
-                        Hint = ""
-                    });
-                }
-            }
-
-            // 4) Shared co-op save & restore points
-            string p1Coop = Path.Combine(GetCoopSaveRoot(dataDir), "p1");
-            int coopFiles = Directory.Exists(p1Coop) ? Directory.GetFiles(p1Coop, "*", SearchOption.AllDirectories).Length : 0;
-            var snaps = ListCoopSnapshots(dataDir);
-            items.Add(new DiagnosticItem
-            {
-                Name = "Общий прогресс и сохранения",
-                Status = DiagnosticStatus.Ok,
-                Summary = coopFiles > 0
-                    ? ("Изолированный кооп-сейв готов (" + coopFiles + " файлов) • Точек восстановления: " + snaps.Count)
-                    : "Будет создан изолированный кооп-сейв при первом запуске (основной сейв не перезаписывается)",
-                Reason = "Совместная сессия хранится отдельно в split-coop-save и автоматически создаёт точку восстановления перед запуском.",
-                Hint = ""
-            });
-
-            return items;
-        }
-
-        public static Dictionary<string, string> BuildSplitInstanceEnv(
-            int rw, int rh, int fps,
-            string serverAddr, string playerName, string password,
-            string splitInputMode, string presetsPath, string sessionDir,
-            string dataDir, string cacheDir, string noSdlDir, string forkDir,
-            SplitControlProfile profile = null)
-        {
-            int tickHz = Math.Max(30, Math.Min(60, fps));
-            var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-            env["LARP_DATA_DIR"] = dataDir;
-            env["LARP_CACHE_DIR"] = cacheDir;
-            env["LARP_DLSS_PATH"] = Path.Combine(forkDir, "dlss");
-            env["LARP_STREAMLINE_DIR"] = Path.Combine(forkDir, "streamline");
-            if (Directory.Exists(Path.Combine(forkDir, "fsr"))) env["LARP_FSR_PATH"] = Path.Combine(forkDir, "fsr");
-            if (Directory.Exists(Path.Combine(forkDir, "xess"))) env["LARP_XESS_PATH"] = Path.Combine(forkDir, "xess");
-
-            // Use XInput (disable SDL controller hijack) so revived-0.1.173-lan.dll routes REVIVED_PAD natively
-            env["LARP_SDL_PATH"] = noSdlDir;
-            env["LARP_SDL"] = "0";
-            env["LARP_DS_SDL"] = "0";
-
-            // Equal FPS & borderless windowed rendering for both split-screen windows
-            env["LARP_DISPLAY_MODE"] = "windowed";
-            env["LARP_BORDERLESS_EXACT"] = "0";
-            env["LARP_RESOLUTION"] = rw + "x" + rh;
-            env["LARP_FRAME_RATE"] = fps.ToString();
-            env["LARP_VSYNC"] = "0";
-            env["LARP_REFLEX_CPU_SLEEP"] = "0";
-            env["LARP_ULTRAWIDE"] = ((double)rw / rh > 1.95) ? "1" : "0";
-
-            string dev = (profile != null && !string.IsNullOrWhiteSpace(profile.Device)) ? profile.Device : splitInputMode;
-            if (dev == "mnk")
-            {
-                env["LARP_MNK"] = "1";
-                env["LARP_PROMPTS"] = "pc";
-                env["REVIVED_PAD"] = "none";
-                env["REVIVED_AUTO_START"] = "1";
-                if (profile != null && !string.IsNullOrWhiteSpace(profile.BindingsFile) && File.Exists(profile.BindingsFile))
-                    env["LARP_MNK_BINDINGS"] = profile.BindingsFile;
-            }
-            else if (dev != null && dev.StartsWith("pad", StringComparison.OrdinalIgnoreCase))
-            {
-                string padIdx = dev.Substring(3);
-                if (string.IsNullOrEmpty(padIdx)) padIdx = "0";
-                env["LARP_MNK"] = "0";
-                env["LARP_PROMPTS"] = "xbox";
-                env["REVIVED_PAD"] = padIdx;
-                env["REVIVED_AUTO_START"] = "1";
-            }
-            else
-            {
-                env["LARP_PROMPTS"] = "auto";
-                env["REVIVED_AUTO_START"] = "1";
-            }
-
-            // Character identity & per-player hotkeys
-            if (profile != null)
-            {
-                string ch = (profile.Character ?? "").Trim().ToLowerInvariant();
-                if (ch == "jason" || ch == "lucia")
-                    env["REVIVED_CHARACTER"] = ch;
-                if (!string.IsNullOrWhiteSpace(profile.MenuKey))
-                    env["REVIVED_MENU_KEY_NAME"] = profile.MenuKey.Trim();
-                if (!string.IsNullOrWhiteSpace(profile.PlayerListKey))
-                    env["REVIVED_PLAYERLIST_KEY"] = profile.PlayerListKey.Trim();
-                if (!string.IsNullOrWhiteSpace(profile.ChatKey))
-                    env["REVIVED_CHAT_KEY"] = profile.ChatKey.Trim();
-            }
-
-            // Local shared-world sync with minimal latency (frame-locked loopback ticks)
-            env["REVIVED_ENABLED"] = "1";
-            env["REVIVED_PUPPETS"] = "1";
-            env["REVIVED_DEDICATED"] = "1";
-            env["REVIVED_OVERLAY"] = "0";
-            env["REVIVED_GAME_THREAD"] = "0";
-            env["REVIVED_SERVER"] = serverAddr;
-            env["REVIVED_NAME"] = playerName;
-            env["REVIVED_PASSWORD"] = password ?? "";
-            env["REVIVED_TICK_HZ"] = tickHz.ToString();
-            env["REVIVED_TICK_ON_FRAME"] = "1";
-            env["REVIVED_CLOCK_SYNC"] = "1";
-            env["REVIVED_WEATHER_SYNC"] = "1";
-            env["REVIVED_AMBIENT"] = "0";
-            env["REVIVED_AMBIENT_PEDS"] = "0";
-            env["REVIVED_CAR_GUARD"] = "1";
-            env["REVIVED_NO_SHUFFLE"] = "1";
-            if (!string.IsNullOrEmpty(presetsPath) && File.Exists(presetsPath))
-                env["REVIVED_PRESETS"] = presetsPath;
-            env["REVIVED_LOG"] = Path.Combine(sessionDir, playerName + ".log");
-            env["REVIVED_CLIENT_STATUS"] = Path.Combine(sessionDir, playerName + "_status.json");
-
-            return env;
-        }
-    }
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -286,7 +286,7 @@ namespace ReVIvedRadmin
         }
         void CloudPoll()
         {
-            if (_currentPageIndex != 5 || polling || roomKey.Length < 12 || _me == null || !_me.Ok) return;
+            if (_currentPageIndex != 4 || polling || roomKey.Length < 12 || _me == null || !_me.Ok) return;
             polling = true; string topic = Topic(roomKey, _me.Username, Channel());
             Work(() =>
             {

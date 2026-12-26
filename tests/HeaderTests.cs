@@ -24,7 +24,7 @@ class GlassRun {
     static async void test(){
       try{
         await Task.Delay(2500);
-        run("SelectPage",7);
+        run("SelectPage",6);
         await Task.Delay(300);
         var toggle=(CheckBox)field("_adminToggle");
         var adminCard=(FrameworkElement)field("_adminCard");
@@ -104,9 +104,9 @@ class GlassRun {
         click(buttons[1]);await Task.Delay(300);
         assert(w.WindowState==WindowState.Maximized,"expand");
         click(buttons[1]);await Task.Delay(300);
-        click(buttons[0]);assert(!view.IsVisible,"back");run("SelectPage",7);await Task.Delay(400);
+        click(buttons[0]);assert(!view.IsVisible,"back");run("SelectPage",6);await Task.Delay(400);
         var page=field("_pageHost");var snow=field("_snowCanvas");var lights=field("_garlandCanvas");
-        var festive=find<CheckBox>(w).Where(c=>(""+c.Content).Contains("(временно)")).ToList();
+        var festive=find<CheckBox>(w).Where(c=>{var t=""+c.Content;return t.Contains("снег")||t.Contains("Гирлянда")||t.Contains("шапки");}).ToList();
         assert(festive.Count>=3,"seasonal controls");
         foreach(var c in festive.Take(3)){
             for(int n=0;n<2;n++){c.IsChecked=!c.IsChecked;c.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,c));await Task.Delay(60);}

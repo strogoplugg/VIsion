@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -52,14 +52,12 @@ namespace ReVIvedRadmin
         public List<ServerEntry> ConnectionHistory { get; set; }
         public List<ModProfile> ModProfiles { get; set; }
         public string ActiveModProfile { get; set; }
-        public SplitControlProfile SplitP1Control { get; set; }
-        public SplitControlProfile SplitP2Control { get; set; }
-        public string FriendzonePath { get; set; }
 
         public bool EnableGameBoost {get;set;}
         public bool EnableDiscordRpc {get;set;}
         public bool CloseToTray {get;set;}
         public bool RunAtLogin {get;set;}
+        public bool SkipIntro {get;set;}
         public string UiTheme {get;set;}
         public int SaveSlot {get;set;}
         public bool EnableNewYearDecor {get;set;}
@@ -89,7 +87,7 @@ namespace ReVIvedRadmin
         public string LastSessionNetworkType { get; set; }
         public LauncherConfig()
         {
-            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Новогодняя (временно)";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
+            EnableGameBoost=false;EnableDiscordRpc=true;CloseToTray=false;RunAtLogin=false;UiTheme="Новогодняя";SaveSlot=0;EnableNewYearDecor=true;EnableNewYearSnow=true;EnableNewYearGarland=true;EnableNewYearHats=true;EnableMfgUnlocker=false;SnowMode="normal";
             VtMode = 0; VtAddress = ""; VtPort = "7777"; VtFriendlyFire = false; VtDoors = true; VtCarFollow = true; VtWorldSync = true;
             StreamerMode = false; LowEffectsMode = false; ProfileVisibility = "local"; ExternalImageUploadConsent = false;
             LastSessionName = ""; LastSessionHost = ""; LastSessionPort = 7777; LastSessionUtc = ""; LastSessionParticipants = new List<string>(); LastSessionNetworkType = "";
@@ -120,9 +118,6 @@ namespace ReVIvedRadmin
             ConnectionHistory = new List<ServerEntry>();
             ModProfiles = new List<ModProfile>();
             ActiveModProfile = "";
-            SplitP1Control = new SplitControlProfile { PlayerName = "Player1", Character = "jason", Device = "mnk", MenuKey = "F8", PlayerListKey = "Z", ChatKey = "T" };
-            SplitP2Control = new SplitControlProfile { PlayerName = "Player2", Character = "lucia", Device = "pad0", MenuKey = "F9", PlayerListKey = "Tab", ChatKey = "Y" };
-            FriendzonePath = "";
         }
     }
 
@@ -286,6 +281,8 @@ namespace ReVIvedRadmin
         // Night drive: indigo, warm white and sea glass.
         private static Brush BgWindow = Hex("#0E1020");
         private static Brush BgSidebar = Hex("#131629");
+        internal static Brush MenuSurface { get { return BgCard; } }
+        internal static Brush MenuAccent { get { return Primary; } }
         private static Brush BgCard = Hex("#191D34");
         private static Brush BgInput = Hex("#282E4A");
         private static Brush BorderCol = Hex("#303552");
@@ -319,7 +316,7 @@ namespace ReVIvedRadmin
 
         // Navigation
         private readonly List<Button> _navButtons = new List<Button>();
-        private readonly List<TextBlock> _navLabels = new List<TextBlock>();
+        private TextBlock _friendsNavLabel;
         private readonly List<UIElement> _pages = new List<UIElement>();
         private static readonly Dictionary<string, string> VectorIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -346,7 +343,6 @@ namespace ReVIvedRadmin
             { "radar",      "M12 13.5C12.83 13.5 13.5 12.83 13.5 12C13.5 11.17 12.83 10.5 12 10.5C11.17 10.5 10.5 11.17 10.5 12C10.5 12.83 11.17 13.5 12 13.5ZM8.5 15.5C6.57 13.57 6.57 10.43 8.5 8.5M15.5 8.5C17.43 10.43 17.43 13.57 15.5 15.5M5.7 18.3C2.22 14.82 2.22 9.18 5.7 5.7M18.3 5.7C21.78 9.18 21.78 14.82 18.3 18.3" },
             { "inbox",      "M4 13.5V18C4 18.83 4.67 19.5 5.5 19.5H18.5C19.33 19.5 20 18.83 20 18V13.5M4 13.5L6.5 6H17.5L20 13.5M4 13.5H8.5L10 15.5H14L15.5 13.5H20" },
             { "outgoing",   "M20 4L10 14M20 4L13.5 20L10 14L4 10.5L20 4Z" },
-            { "split",      "M4 5.5C4 4.67 4.67 4 5.5 4H18.5C19.33 4 20 4.67 20 5.5V18.5C20 19.33 19.33 20 18.5 20H5.5C4.67 20 4 19.33 4 18.5V5.5ZM12 4V20M7.5 10L9.5 12L7.5 14M16.5 10L14.5 12L16.5 14" },
             { "coop",       "M8.5 10.5C10.16 10.5 11.5 9.16 11.5 7.5C11.5 5.84 10.16 4.5 8.5 4.5C6.84 4.5 5.5 5.84 5.5 7.5C5.5 9.16 6.84 10.5 8.5 10.5ZM15.5 10.5C17.16 10.5 18.5 9.16 18.5 7.5C18.5 5.84 17.16 4.5 15.5 4.5C13.84 4.5 12.5 5.84 12.5 7.5C12.5 9.16 13.84 10.5 15.5 10.5ZM3.5 19C3.5 16.24 5.74 14 8.5 14C11.26 14 13.5 16.24 13.5 19M12.5 15.2C13.38 14.45 14.39 14 15.5 14C18.26 14 20.5 16.24 20.5 19" },
             { "tailscale",  "M6 7A1.5 1.5 0 1 0 6.01 7ZM12 7A1.5 1.5 0 1 0 12.01 7ZM18 7A1.5 1.5 0 1 0 18.01 7ZM6 12A1.5 1.5 0 1 0 6.01 12ZM12 12A1.5 1.5 0 1 0 12.01 12ZM18 12A1.5 1.5 0 1 0 18.01 12ZM12 17A1.5 1.5 0 1 0 12.01 17Z" }
         };
@@ -428,37 +424,8 @@ namespace ReVIvedRadmin
         private TextBlock _hostStatus;
         private TextBox _hostLog;
 
-        // Split Screen controls & dual-instance handles
-        private ComboBox _splitLayout, _splitMpMode, _splitConsole, _splitFps, _splitVram, _splitSnapBox;
-        private ComboBox _splitP1Char, _splitP2Char, _splitP1Dev, _splitP2Dev;
-        private TextBox _splitP1Name, _splitP2Name, _splitP1Keys, _splitP2Keys, _splitP1Bind, _splitP2Bind, _splitServerIp, _splitServerPort;
-        private PasswordBox _splitServerPass;
-        private StackPanel _splitRemoteRow, _splitDiagPanel;
-        private CheckBox _splitSyncSave, _splitBorderless;
-        private TextBlock _splitStatus, _splitDiagSummary;
-        private TextBox _fzPathBox;
-        private TextBlock _fzVersionBadge, _fzReadyText;
-        private Button _fzLaunchBtn, _fzFolderBtn, _fzBindingsBtn, _fzDownloadBtn;
-        private volatile bool _fzDownloading;
-        private List<CoopSaveSnapshotInfo> _splitSnapshots = new List<CoopSaveSnapshotInfo>();
-        private Process _splitProc1, _splitProc2, _splitServerProc;
-        private int _splitServerPortNum = 7790;
-        private volatile bool _splitKeepAlive;
-
-        // Win32 P/Invoke for Split Screen borderless tiling, focus routing & anti-throttling
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct WIN32_RECT { public int Left, Top, Right, Bottom; }
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         private struct PROCESS_POWER_THROTTLING_STATE { public uint Version; public uint ControlMask; public uint StateMask; }
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool IsWindowVisible(IntPtr hWnd);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool IsIconic(IntPtr hWnd);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         private IntPtr _appSmallHicon = IntPtr.Zero;
@@ -499,14 +466,6 @@ namespace ReVIvedRadmin
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool GetWindowRect(IntPtr hWnd, out WIN32_RECT lpRect);
-        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
-        private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
-        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
-        private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
@@ -528,7 +487,7 @@ namespace ReVIvedRadmin
 
         // Settings controls
         private TextBox _setFork, _setGame, _setHub;
-        private ComboBox _setLang;
+
         private TextBlock _setMsg;
 
         // Diagnostics & Update History / Rollback controls
@@ -667,9 +626,7 @@ namespace ReVIvedRadmin
 
             ApplyDarkThemeResources();
             BuildUi();
-            var splashRoot=((Border)Content).Child as Grid;
-            if(splashRoot!=null && SystemParameters.ClientAreaAnimation)
-                splashRoot.Children.Add(new RainIntro(splashRoot,_coast));
+            if(!_cfg.SkipIntro && GlassPreferences.Motion) ShowIntro();
             TryAutoLogin();
 
             // Let the image settle before the wordmark and action appear.
@@ -714,7 +671,16 @@ namespace ReVIvedRadmin
             };
         }
 
-        private sealed class RainIntro : FrameworkElement
+        private void ShowIntro()
+        {
+            var root=((Border)Content).Child as Grid;
+            if(root==null || root.Children.OfType<ThemeIntro>().Any())return;
+            var intro=new ThemeIntro(root,_coast,Math.Max(0,Array.IndexOf(Themes,_cfg.UiTheme)));
+            WindowChrome.SetIsHitTestVisibleInChrome(intro,true);
+            root.Children.Add(intro);
+        }
+
+        private sealed class ThemeIntro : FrameworkElement
         {
             private const double DurationSeconds = 1.90;
             private const int StreakCount = 190;
@@ -723,11 +689,15 @@ namespace ReVIvedRadmin
             private readonly Grid host;
             private readonly ImageBrush coast;
             private readonly DispatcherTimer deadline = new DispatcherTimer();
-            private readonly DispatcherTimer pace120 = new DispatcherTimer(DispatcherPriority.Render);
+            private readonly bool winter;
+            private readonly Color glint;
+            private readonly Brush[] powder=new Brush[5];
+            private readonly RadialGradientBrush halo=new RadialGradientBrush();
+            private readonly Pen[] spark=new Pen[3];
             private readonly Geometry logo = Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z");
-            private readonly Brush bgBrush = Hex("#04181D");
+            private readonly Brush bgBrush;
             private readonly RadialGradientBrush vignetteBrush;
-            private readonly LinearGradientBrush ink = new LinearGradientBrush(Color.FromRgb(255, 229, 152), Color.FromRgb(255, 71, 114), new Point(), new Point(.28, 1));
+            private readonly LinearGradientBrush ink = new LinearGradientBrush { StartPoint=new Point(.15,0), EndPoint=new Point(.65,1) };
             private readonly RadialGradientBrush water = new RadialGradientBrush();
             private readonly Pen[] streaks = new Pen[4];
             private readonly Pen beadRimPen;
@@ -742,23 +712,44 @@ namespace ReVIvedRadmin
             private bool done;
             private Window owner;
 
-            public RainIntro(Grid parent, ImageSource image)
+            public ThemeIntro(Grid parent, ImageSource image, int theme)
             {
-                RustCore.Initialize();
+                winter=theme==0;
+                if(!winter)RustCore.Initialize();
+                bgBrush=BgWindow;
+                var accent=winter?AccentGreen:Primary;
+                glint=BlendInk(accent,Brushes.White,.62);
+                var glow=BlendInk(BgCard,accent,winter?.32:.48);
+                var edge=BlendInk(BgWindow,Brushes.Black,.43);
+                edge.A=247;glow.A=163;
+                halo.GradientStops.Add(new GradientStop(Ink(AccentGreen,76),0));
+                halo.GradientStops.Add(new GradientStop(Ink(AccentGreen,0),1));
+                halo.Freeze();
+                for(int n=0;n<powder.Length;n++){
+                    var col=glint;col.A=(byte)(62+46*n);
+                    powder[n]=new SolidColorBrush(col);powder[n].Freeze();
+                }
+                for(int n=0;n<spark.Length;n++){
+                    spark[n]=new Pen(n==0?AccentWarn:n==1?Primary:Brushes.White,1.3);
+                    spark[n].Freeze();
+                }
                 host = parent; ClipToBounds = true; Panel.SetZIndex(this, int.MaxValue);
                 if (image != null)
                 {
                     coast = new ImageBrush(image) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left };
                     coast.Freeze();
                 }
-                vignetteBrush = new RadialGradientBrush(Color.FromArgb(105, 4, 116, 119), Color.FromArgb(241, 2, 14, 22)) { RadiusX = .72, RadiusY = .69 };
+                vignetteBrush = new RadialGradientBrush(glow,edge) { RadiusX = .72, RadiusY = .69 };
                 vignetteBrush.Freeze();
-                ink.GradientStops.Add(new GradientStop(Color.FromRgb(255, 150, 102), .48)); ink.Freeze();
+                ink.GradientStops.Add(new GradientStop(winter || theme==1?Ink(AccentWarn):glint,0));
+                ink.GradientStops.Add(new GradientStop(winter?Ink(Primary):theme==1?Ink(AccentCoral):Ink(Primary),.56));
+                ink.GradientStops.Add(new GradientStop(winter?Color.FromRgb(183,16,52):theme==1?Color.FromRgb(255,69,133):BlendInk(Primary,BgCard,.42),1));
+                ink.Freeze();logo.Freeze();
                 water.GradientOrigin = new Point(.34, .18);
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(183, 181, 255, 255), 0));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(155, 12, 90, 103), .42));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(210, 5, 37, 50), .79));
-                water.GradientStops.Add(new GradientStop(Color.FromArgb(220, 112, 238, 221), .96));
+                water.GradientStops.Add(new GradientStop(glint, 0));
+                water.GradientStops.Add(new GradientStop(Ink(BgInput,155), .42));
+                water.GradientStops.Add(new GradientStop(Ink(BgWindow,210), .79));
+                water.GradientStops.Add(new GradientStop(Ink(Primary,220), .96));
                 water.GradientStops.Add(new GradientStop(Colors.White, 1)); water.Freeze();
                 beadRimPen = MakeFrozenLightPen(0.8, 1.1);
                 for (int q = 0; q <= 32; q++)
@@ -772,7 +763,7 @@ namespace ReVIvedRadmin
                 var random = new Random(341);
                 for (int j = 0; j < 4; j++)
                 {
-                    var b = new LinearGradientBrush(Colors.Transparent, Color.FromArgb((byte)(40 + j * 23), 190, 244, 248), 90);
+                    var b = new LinearGradientBrush(Colors.Transparent, Color.FromArgb((byte)(40 + j * 23), glint.R, glint.G, glint.B), 90);
                     b.Freeze();
                     streaks[j] = new Pen(b, .7 + .4 * j);
                     streaks[j].Freeze();
@@ -785,13 +776,11 @@ namespace ReVIvedRadmin
                 MouseLeftButtonDown += (o, e) => { e.Handled = true; Finish(); };
                 deadline.Interval = TimeSpan.FromSeconds(DurationSeconds);
                 deadline.Tick += (o, e) => Finish();
-                pace120.Interval = TimeSpan.FromMilliseconds(RustCore.TargetFrameMs);
-                pace120.Tick += Tick;
             }
 
-            private static Pen MakeFrozenLightPen(double alpha, double width)
+            private Pen MakeFrozenLightPen(double alpha, double width)
             {
-                var brush = new SolidColorBrush(Color.FromArgb((byte)(Math.Min(1, Math.Max(0, alpha)) * 255), 194, 251, 252));
+                var brush = new SolidColorBrush(Color.FromArgb((byte)(Math.Min(1, Math.Max(0, alpha)) * 255), glint.R, glint.G, glint.B));
                 brush.Freeze();
                 var pen = new Pen(brush, width);
                 pen.Freeze();
@@ -807,7 +796,7 @@ namespace ReVIvedRadmin
             private void Start(object sender, RoutedEventArgs e)
             {
                 if (done || watch.IsRunning) return;
-                watch.Start(); deadline.Start(); pace120.Start();
+                watch.Start(); deadline.Start();
                 CompositionTarget.Rendering += Tick;
                 owner = Window.GetWindow(this); if (owner != null) owner.PreviewKeyDown += Skip;
             }
@@ -828,7 +817,7 @@ namespace ReVIvedRadmin
             private void Finish()
             {
                 if (done) return;
-                done = true; deadline.Stop(); pace120.Stop(); watch.Stop();
+                done = true; deadline.Stop(); watch.Stop();
                 CompositionTarget.Rendering -= Tick;
                 if (owner != null) owner.PreviewKeyDown -= Skip; owner = null;
                 if (host.Children.Contains(this)) host.Children.Remove(this);
@@ -842,6 +831,50 @@ namespace ReVIvedRadmin
                 dc.DrawEllipse(Brushes.White, null, new Point(center.X - r * .36, center.Y - r * stretch * .52), r * .17, r * .085 * stretch);
             }
 
+            private static double Wrap(double v,double size)
+            {
+                return v-size*Math.Floor(v/size);
+            }
+
+            private void Blizzard(DrawingContext dc,double w,double h,double t)
+            {
+                double scale=Math.Min(w/900,h/620);
+                var center=new Point(w*.5,h*.5);
+                double reveal=Smooth((t-.25)/.71);
+                dc.DrawEllipse(halo,null,center,scale*(150+170*reveal),scale*225);
+                // Three depths of wind-driven snow. Nearby flakes cross in front of the mark.
+                for(int layer=0;layer<3;layer++)
+                {
+                    if(layer==2){
+                        double zoom=scale*(1.85+.57*reveal+.13*Math.Sin(Math.PI*reveal));
+                        dc.PushOpacity(reveal);
+                        dc.PushTransform(new TranslateTransform(center.X,center.Y+24*(1-reveal)));
+                        dc.PushTransform(new ScaleTransform(zoom,zoom));
+                        dc.PushTransform(new TranslateTransform(-51,-49.5));
+                        dc.DrawGeometry(ink,null,logo);
+                        dc.Pop();dc.Pop();dc.Pop();dc.Pop();
+                    }
+                    int count=layer==0?190:layer==1?140:60;
+                    for(int k=0;k<count;k++){
+                        int b=((k+layer*47)%StreakCount)*4;
+                        double phase=rainSeeds[b]*6.283+layer*1.7;
+                        double depth=.45+.52*layer+.35*rainSeeds[b+1];
+                        double wind=300*t+66*Math.Sin(t*4.1)+24*Math.Sin(t*6+phase);
+                        double x=Wrap(rainSeeds[b+2]*(w+24)+depth*wind+layer*193,w+24)-12;
+                        double y=Wrap(rainSeeds[b+3]*(h+24)+depth*(210*t+25*Math.Sin(phase+3*t))+layer*131,h+24)-12;
+                        double r=depth*(.8+1.55*rainSeeds[b]);
+                        var point=new Point(x,y);
+                        dc.DrawEllipse(powder[layer+(k%3)],null,point,r,r);
+                        if(layer==2 && k%7==0){
+                            double a=r*(1.5+.7*Math.Sin(phase+6*t));
+                            var pen=spark[(k/7)%3];
+                            dc.DrawLine(pen,new Point(x-a,y),new Point(x+a,y));
+                            dc.DrawLine(pen,new Point(x,y-a),new Point(x,y+a));
+                        }
+                    }
+                }
+            }
+
             protected override void OnRender(DrawingContext dc)
             {
                 double w = ActualWidth, h = ActualHeight, t = time;
@@ -853,6 +886,7 @@ namespace ReVIvedRadmin
                 dc.Pop();
                 dc.DrawRectangle(vignetteBrush, null, rect);
 
+                if(winter){Blizzard(dc,w,h,t);return;}
                 RainFrameOut frame;
                 bool usedRust = RustCore.ComputeRainFrame(w, h, t, rainSeeds, StreakCount, streaksOut, beadsOut, BeadCount, out frame);
                 if (usedRust)
@@ -1364,8 +1398,6 @@ namespace ReVIvedRadmin
             if (string.IsNullOrWhiteSpace(_cfg.ProfileVisibility)) _cfg.ProfileVisibility = "local";
             if (_cfg.LastSessionParticipants == null) _cfg.LastSessionParticipants = new List<string>();
             ServerBookHelper.MigrateLegacyRecent(_cfg);
-            if (_cfg.SplitP1Control == null) _cfg.SplitP1Control = new SplitControlProfile { PlayerName = "Player1", Character = "jason", Device = "mnk", MenuKey = "F8", PlayerListKey = "Z", ChatKey = "T" };
-            if (_cfg.SplitP2Control == null) _cfg.SplitP2Control = new SplitControlProfile { PlayerName = "Player2", Character = "lucia", Device = "pad0", MenuKey = "F9", PlayerListKey = "Tab", ChatKey = "Y" };
         }
 
         private void SaveConfig()
@@ -1425,7 +1457,7 @@ namespace ReVIvedRadmin
                         var paths = (Dictionary<string, object>)doc["paths"];
                         Func<string, string> gp = k => paths.ContainsKey(k) && paths[k] != null ? paths[k].ToString() : "";
                         string larpExe = gp("larpExe");
-                        if (string.IsNullOrEmpty(foundVodka) && !string.IsNullOrWhiteSpace(larpExe) && File.Exists(larpExe))
+                        if (string.IsNullOrEmpty(foundVodka) && !string.IsNullOrWhiteSpace(larpExe) && File.Exists(larpExe) && IsVodkaExe(larpExe))
                             foundVodka = Path.GetDirectoryName(larpExe);
                         string gDir = gp("gameDir");
                         if (!string.IsNullOrWhiteSpace(gDir) && File.Exists(Path.Combine(gDir, "game_scarlett_master.exe")))
@@ -1447,7 +1479,6 @@ namespace ReVIvedRadmin
                     Path.Combine(localApp, "VODKA"),
                     Path.Combine(userProf, "Downloads", "VODKA-Continued"),
                     Path.Combine(userProf, "Downloads", "VODKA"),
-                    Path.Combine(userProf, "Downloads", "VIctory-Forks", "VODKA"),
                     Path.Combine(userProf, "Desktop", "VODKA-Continued"),
                     Path.Combine(userProf, "Desktop", "VODKA"),
                     Path.Combine(_rootDir, "VODKA-Continued"),
@@ -1492,7 +1523,7 @@ namespace ReVIvedRadmin
             }
 
             if (string.IsNullOrEmpty(foundData))
-                foundData = Directory.Exists(Path.Combine(localApp, "larp")) ? Path.Combine(localApp, "larp") : vodkaAppDir;
+                foundData = vodkaAppDir;
 
             bool changed = false;
             if ((forceOverwrite || string.IsNullOrWhiteSpace(_cfg.VodkaDir) || string.IsNullOrEmpty(FindForkExe(_cfg.VodkaDir))) && !string.IsNullOrEmpty(foundVodka))
@@ -1524,17 +1555,13 @@ namespace ReVIvedRadmin
         {
             if (string.IsNullOrWhiteSpace(dir)) return "";
             string[] names = {
-                "vodka-continued.exe", "vodka.exe", "larp.exe", "friendzone.exe",
-                "bogdy.exe", "victory-bogdy.exe", "victory-bogdy-engine.exe", "victory-bogdy-launcher.exe", "victory.exe",
-                "pengvin.exe", "pengvin-kernel.exe", "pengvin-launcher.exe"
+                "vodka-continued.exe", "vodka.exe", "friendzone.exe",
             };
             if (File.Exists(dir))
             {
                 string fn = Path.GetFileName(dir).ToLowerInvariant();
                 foreach (string n in names)
                     if (fn == n) return dir;
-                if (fn.EndsWith(".exe") && (fn.Contains("bogdy") || fn.Contains("pengvin") || fn.Contains("victory")))
-                    return dir;
             }
             if (!Directory.Exists(dir)) return "";
             foreach (string n in names)
@@ -1546,7 +1573,7 @@ namespace ReVIvedRadmin
                 string p3 = Path.Combine(dir, "target", "release", n);
                 if (File.Exists(p3)) return p3;
             }
-            // Also check 1-level subdirectories (e.g., engines\*, VIctory\*, release\*)
+            // Also check 1-level subdirectories (e.g., engines\*, release\*)
             try
             {
                 foreach (string sub in Directory.GetDirectories(dir))
@@ -1632,7 +1659,6 @@ namespace ReVIvedRadmin
             {
                 string[] cands = {
                     Path.Combine(localApp, "VODKA"),
-                    Path.Combine(userProf, "Downloads", "VIctory-Forks", "VODKA"),
                     Path.Combine(userProf, "Downloads", "VODKA"),
                     Path.Combine(userProf, "Desktop", "VODKA")
                 };
@@ -1646,256 +1672,6 @@ namespace ReVIvedRadmin
                 SaveConfig();
             }
             return found;
-        }
-
-        private string AutoDetectLarpcity()
-        {
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string userProf = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var roots = new List<string>
-            {
-                Path.Combine(userProf, "Downloads", "VIctory-Forks", "Larp", "bin"),
-                Path.Combine(userProf, "Downloads", "VIctory-Forks", "Larp"),
-                Path.Combine(userProf, "Downloads", "VIctory-Forks"),
-                Path.Combine(userProf, "Downloads"),
-                Path.Combine(localApp, "Larp", "bin"),
-                Path.Combine(localApp, "Larp"),
-                Path.Combine(localApp, "larpcity"),
-                Path.Combine(userProf, "Desktop")
-            };
-            string found = "";
-            foreach (var r in roots)
-            {
-                if (!Directory.Exists(r)) continue;
-                if (File.Exists(Path.Combine(r, "larp.exe"))) { found = r; break; }
-                try
-                {
-                    foreach (var sub in Directory.GetDirectories(r))
-                    {
-                        if (File.Exists(Path.Combine(sub, "larp.exe"))) { found = sub; break; }
-                        if (File.Exists(Path.Combine(sub, "bin", "larp.exe"))) { found = Path.Combine(sub, "bin"); break; }
-                    }
-                }
-                catch { }
-                if (!string.IsNullOrEmpty(found)) break;
-            }
-            if (!string.IsNullOrEmpty(found))
-            {
-                _cfg.VodkaDir = found;
-                if (Directory.Exists(Path.Combine(localApp, "larp"))) _cfg.AppDataDir = Path.Combine(localApp, "larp");
-                SaveConfig();
-            }
-            return found;
-        }
-
-        private const string VictoryBogdyRadicleUrl = "https://radicle.network/nodes/iris.radicle.network/rad%3AzAcnoYcDAjaT2pVwiEwrtdHZ2DRk";
-        private const string PengVInRadicleUrl = "https://radicle.network/nodes/iris.radicle.network/rad%3Az2K8fticzSEZb5PF9YDFk2GHY3V3b";
-
-        private static string SearchExeRecursive(string rootDir, string[] exePatterns, int maxDepth)
-        {
-            if (maxDepth < 0 || string.IsNullOrWhiteSpace(rootDir) || !Directory.Exists(rootDir)) return "";
-            try
-            {
-                foreach (string f in Directory.GetFiles(rootDir, "*.exe"))
-                {
-                    string fn = Path.GetFileName(f).ToLowerInvariant();
-                    if (fn.Contains("uninst") || fn.Contains("setup")) continue;
-                    foreach (string pat in exePatterns)
-                    {
-                        if (fn == pat || fn.Contains(pat.Replace(".exe", "")))
-                            return f;
-                    }
-                }
-                if (maxDepth > 0)
-                {
-                    foreach (string sub in Directory.GetDirectories(rootDir))
-                    {
-                        string sn = Path.GetFileName(sub).ToLowerInvariant();
-                        if (sn == "ebwebview" || sn == "node_modules" || sn == ".git" || sn == "cache") continue;
-                        string hit = SearchExeRecursive(sub, exePatterns, maxDepth - 1);
-                        if (!string.IsNullOrEmpty(hit)) return hit;
-                    }
-                }
-            }
-            catch { }
-            return "";
-        }
-
-        private string AutoDetectNamedFork(string[] folderHints, string[] exeNames, string[] launcherConfigPaths = null)
-        {
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string roamApp = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string userProf = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            string progFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-
-            // 1) Check fork's own launcher config.json (e.g. %LOCALAPPDATA%\VIctoryBogdy\launcher\config.json)
-            if (launcherConfigPaths != null)
-            {
-                foreach (string cfgPath in launcherConfigPaths)
-                {
-                    try
-                    {
-                        if (!File.Exists(cfgPath)) continue;
-                        var doc = _json.Deserialize<Dictionary<string, object>>(File.ReadAllText(cfgPath, Encoding.UTF8));
-                        if (doc == null) continue;
-                        string[] pathKeys = { "install_dir", "engine_dir", "selected", "binary", "exe" };
-                        foreach (string k in pathKeys)
-                        {
-                            if (!doc.ContainsKey(k) || doc[k] == null) continue;
-                            string val = doc[k].ToString().Trim();
-                            if (string.IsNullOrEmpty(val)) continue;
-                            if (File.Exists(val) && val.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                            {
-                                _cfg.VodkaDir = Path.GetDirectoryName(val);
-                                SaveConfig();
-                                return _cfg.VodkaDir;
-                            }
-                            if (Directory.Exists(val))
-                            {
-                                string hit = SearchExeRecursive(val, exeNames, 2);
-                                if (!string.IsNullOrEmpty(hit))
-                                {
-                                    _cfg.VodkaDir = Path.GetDirectoryName(hit);
-                                    SaveConfig();
-                                    return _cfg.VodkaDir;
-                                }
-                            }
-                        }
-                    }
-                    catch { }
-                }
-            }
-
-            // 2) Candidate directories across LocalAppData, Programs, Roaming, Downloads, Desktop, Documents, Program Files, D:\
-            var roots = new List<string>();
-            foreach (string h in folderHints)
-            {
-                roots.Add(Path.Combine(localApp, h));
-                roots.Add(Path.Combine(localApp, "Programs", h));
-                roots.Add(Path.Combine(roamApp, h));
-                roots.Add(Path.Combine(userProf, "Downloads", h));
-                roots.Add(Path.Combine(userProf, "Downloads", "VIctory-Forks", h));
-                roots.Add(Path.Combine(userProf, "Desktop", h));
-                roots.Add(Path.Combine(userProf, "Documents", h));
-                if (!string.IsNullOrEmpty(progFiles)) roots.Add(Path.Combine(progFiles, h));
-                roots.Add(Path.Combine(_rootDir, h));
-            }
-            string[] scanParents = {
-                localApp,
-                Path.Combine(localApp, "Programs"),
-                Path.Combine(userProf, "Downloads"),
-                Path.Combine(userProf, "Downloads", "VIctory-Forks"),
-                Path.Combine(userProf, "Desktop"),
-                Path.Combine(userProf, "Documents"),
-                "D:\\"
-            };
-            foreach (string parent in scanParents)
-            {
-                if (!Directory.Exists(parent)) continue;
-                try
-                {
-                    foreach (var d in Directory.GetDirectories(parent))
-                    {
-                        string name = Path.GetFileName(d);
-                        foreach (string h in folderHints)
-                        {
-                            if (name.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                if (!roots.Contains(d)) roots.Add(d);
-                                break;
-                            }
-                        }
-                    }
-                }
-                catch { }
-            }
-
-            // First pass: search for matching engine .exe inside candidate folders (up to 3 levels deep)
-            foreach (string r in roots)
-            {
-                string hit = SearchExeRecursive(r, exeNames, 3);
-                if (!string.IsNullOrEmpty(hit))
-                {
-                    _cfg.VodkaDir = Path.GetDirectoryName(hit);
-                    SaveConfig();
-                    return _cfg.VodkaDir;
-                }
-            }
-
-            // Second pass: check standalone .exe placed directly in Downloads or Desktop (e.g. VIctory-Bogdy-Launcher.exe)
-            string[] directDirs = { Path.Combine(userProf, "Downloads"), Path.Combine(userProf, "Desktop") };
-            foreach (string dd in directDirs)
-            {
-                string hit = SearchExeRecursive(dd, exeNames, 0);
-                if (!string.IsNullOrEmpty(hit))
-                {
-                    _cfg.VodkaDir = hit;
-                    SaveConfig();
-                    return hit;
-                }
-            }
-
-            // Third pass: if the fork's known LocalAppData install folder exists (even if engine downloads on first run), return it
-            foreach (string r in roots)
-            {
-                if (Directory.Exists(r) && r.StartsWith(localApp, StringComparison.OrdinalIgnoreCase))
-                {
-                    _cfg.VodkaDir = r;
-                    SaveConfig();
-                    return r;
-                }
-            }
-            return "";
-        }
-
-        private string AutoDetectVictoryBogdy()
-        {
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return AutoDetectNamedFork(
-                new[] { "VIctoryBogdy", "victory-bogdy-engine", "victory-bogdy", "VIctory Bogdy", "Bogdy", "victory" },
-                new[] { "bogdy.exe", "victory-bogdy.exe", "victory-bogdy-engine.exe", "victory-bogdy-launcher.exe", "victory.exe" },
-                new[] { Path.Combine(localApp, "VIctoryBogdy", "launcher", "config.json") });
-        }
-
-        private string AutoDetectPengVIn()
-        {
-            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return AutoDetectNamedFork(
-                new[] { "PengVIn", "pengvin", "penguin" },
-                new[] { "pengvin.exe", "pengvin-kernel.exe", "pengvin-launcher.exe" },
-                new[] { Path.Combine(localApp, "PengVIn", "config.json") });
-        }
-
-        private static Border MakeNewGoldBadge()
-        {
-            var gold = Hex("#FFD56A");
-            var glow = new System.Windows.Media.Effects.DropShadowEffect
-            {
-                Color = Color.FromRgb(255, 205, 80),
-                BlurRadius = 10,
-                ShadowDepth = 0,
-                Opacity = 0.85
-            };
-            glow.Freeze();
-            return new Border
-            {
-                Background = Hex("#28FFD56A"),
-                BorderBrush = gold,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(5, 1, 5, 1),
-                Margin = new Thickness(6, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Effect = glow,
-                Child = new TextBlock
-                {
-                    Text = "NEW",
-                    FontSize = 9.5,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = gold,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
         }
 
         private static string DetectRadminIp()
@@ -1932,7 +1708,7 @@ namespace ReVIvedRadmin
         private static readonly BitmapImage BannerSheet=LoadEmbeddedImage("coast-pair.png");
         private static BitmapSource BannerPart(bool duo)
         {
-            if(BannerSheet==null) return LoadEmbeddedImage(duo?"tab_split.jpg":"vice-sunset.jpg");
+            if(BannerSheet==null) return LoadEmbeddedImage("vice-sunset.jpg");
             int half=BannerSheet.PixelHeight/2;
             var part=new CroppedBitmap(BannerSheet,new Int32Rect(0,(duo?half:0)+3,BannerSheet.PixelWidth,half-6));
             part.Freeze();return part;
@@ -2152,49 +1928,6 @@ namespace ReVIvedRadmin
             _tabs.LostMouseCapture+=(o,e)=>{if(_draggingTab)EndDrop(0,false);};
         }
 
-        private void AttachKeyLens(Grid host,StackPanel keys,int first,int selected)
-        {
-            var move=new TranslateTransform();
-            var paint=Sample(keys);
-            var optics=new CapsuleEffect();
-            optics.Resize(54,26);
-            var layer=new Grid{Width=54,Height=26,HorizontalAlignment=HorizontalAlignment.Left,
-                IsHitTestVisible=false,RenderTransform=move,Opacity=0};
-            layer.Children.Add(new Border{Background=paint,CornerRadius=new CornerRadius(13),Effect=optics});
-            layer.Children.Add(new Border{Background=Primary,Opacity=.35,CornerRadius=new CornerRadius(13)});
-            layer.Children.Add(new Border{BorderBrush=new LinearGradientBrush(Colors.White,Ink(Primary),70),
-                BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(13)});
-            host.Children.Add(layer);
-            move.Changed+=(s,e)=>paint.Viewbox=new Rect(move.X,0,54,26);
-            Action<int> follow=index=>{
-                bool slide=GlassPreferences.Motion && layer.Opacity>.1;
-                if(index>=0){
-                    double x=keys.Children[index].TranslatePoint(new Point(),keys).X;
-                    double from=move.X;
-                    move.BeginAnimation(TranslateTransform.XProperty,null);
-                    move.X=x;
-                    if(slide)move.BeginAnimation(TranslateTransform.XProperty,
-                        new DoubleAnimation(from,x,TimeSpan.FromMilliseconds(185)){
-                            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
-                }
-                layer.BeginAnimation(OpacityProperty,new DoubleAnimation(index<0?0:1,
-                    TimeSpan.FromMilliseconds(GlassPreferences.Motion?115:0)));
-            };
-            Action restore=()=>{
-                for(int j=first;j<first+3;j++)
-                    if(keys.Children[j].IsMouseOver || keys.Children[j].IsKeyboardFocused){follow(j);return;}
-                follow(selected);
-            };
-            for(int j=first;j<first+3;j++){
-                int index=j;
-                var key=(Button)keys.Children[j];
-                key.MouseEnter+=(s,e)=>follow(index);
-                key.GotKeyboardFocus+=(s,e)=>follow(index);
-                key.MouseLeave+=(s,e)=>restore();
-                key.LostKeyboardFocus+=(s,e)=>restore();
-            }
-            keys.Loaded+=(s,e)=>follow(selected);
-        }
 
         private void PositionTab(bool animate)
         {
@@ -2228,6 +1961,29 @@ namespace ReVIvedRadmin
         private EventHandler _chromeState;
 
 
+
+        // Vector outline from assets/revi-icon.svg. BuildUi runs again on theme changes.
+        private DrawingImage TitleMark()
+        {
+            int theme = Math.Max(0, Array.IndexOf(Themes, _cfg.UiTheme));
+            int[] highlights = { 8, 8, 7, 7, 5, 8 };
+            int[] tips = { 5, 6, 5, 5, 5, 6 };
+            Brush light = Hex("#" + palette[highlights[theme]]);
+            Brush tip = Hex("#" + palette[tips[theme]]);
+            var tile = new LinearGradientBrush(BlendInk(BgCard, Primary, .28), Ink(BgWindow), 68);
+            var rim = new LinearGradientBrush(BlendInk(Primary, Brushes.White, .45), Ink(BorderCol), 72);
+            var letters = new LinearGradientBrush(BlendInk(light, Brushes.White, .38), Ink(tip), 78);
+            letters.GradientStops.Add(new GradientStop(BlendInk(light, tip, .6), .51));
+            var art = new DrawingGroup();
+            using (var dc = art.Open())
+            {
+                dc.DrawRoundedRectangle(tile, new Pen(rim, 3), new Rect(1.5,1.5,97,97), 22,22);
+                dc.DrawGeometry(letters, null, Geometry.Parse("M8 22 H27 L35 61 L54 22 H73 L54 34 L68 29 L65 35 L51 42 L62 39 L43 77 H21 Z M77 22 H94 L76 77 H59 Z"));
+            }
+            var icon = new DrawingImage(art);
+            icon.Freeze();
+            return icon;
+        }
 
         private void BuildUi()
         {
@@ -2306,13 +2062,11 @@ namespace ReVIvedRadmin
             winBtns.Children.Add(btnClose);
             var keys=new Grid{VerticalAlignment=VerticalAlignment.Center};
             keys.Children.Add(winBtns);
-            AttachKeyLens(keys,winBtns,0,L.Lang=="en"?1:L.Lang=="uk"?2:0);
-            AttachKeyLens(keys,winBtns,4,-1);
             DockPanel.SetDock(keys,Dock.Right);
             tbDock.Children.Add(keys);
 
             var tbLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            tbLeft.Children.Add(new Image{Source=Icon,Width=26,Height=26,Margin=new Thickness(0,0,10,0)});
+            tbLeft.Children.Add(new Image{Source=TitleMark(),Width=26,Height=26,Margin=new Thickness(0,0,10,0)});
             var brandMark = (FrameworkElement)MakeGtaText("VIsion", 25, TextMain, 1.6, 1.8);
             brandMark.VerticalAlignment = VerticalAlignment.Center;
             tbLeft.Children.Add(brandMark);
@@ -2327,7 +2081,7 @@ namespace ReVIvedRadmin
             rootDock.Children.Add(chromeWrap);
 
             _navButtons.Clear();
-            _navLabels.Clear();
+            _friendsNavLabel = null;
             _coverLayers.Clear();
             var rail = new DockPanel { Background = BgSidebar, LastChildFill = true };
             DockPanel.SetDock(rail, Dock.Top);
@@ -2343,12 +2097,12 @@ namespace ReVIvedRadmin
             _tabs.SizeChanged += (s, e) => PositionTab(false);
             DockPanel.SetDock(_tabs, Dock.Top);
             rail.Children.Add(tabHost);
-            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_split"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
-            string[] navKeys = { "play", "coop", "split", "host", "mods", "friends", "account", "settings", "radar" };
+            string[] navTitles = { L.T("nav_play"), L.T("nav_coop"), L.T("nav_host"), L.T("nav_mods"), L.T("nav_friends"), L.T("nav_account"), L.T("nav_settings"), L.T("nav_monitor") };
+            string[] navKeys = { "play", "coop", "host", "mods", "friends", "account", "settings", "radar" };
             for (int i = 0; i < navTitles.Length; i++)
             {
                 int idx = i;
-                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i==1 ? 1.38 : i==3 ? 1.22 : i==4 ? 0.82 : 1, GridUnitType.Star) });
+                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i==1 ? 1.38 : i==2 ? 1.22 : i==3 ? 0.82 : 1, GridUnitType.Star) });
                 var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 var iconWrap = new Border
                 {
@@ -2360,7 +2114,7 @@ namespace ReVIvedRadmin
                 };
                 row.Children.Add(iconWrap);
                 var lbl = new TextBlock { Text = navTitles[i], VerticalAlignment = VerticalAlignment.Center, FontSize = 14 };
-                _navLabels.Add(lbl);
+                if (navKeys[i] == "friends") _friendsNavLabel = lbl;
                 row.Children.Add(lbl);
                 var btn = new Button
                 {
@@ -2426,7 +2180,7 @@ namespace ReVIvedRadmin
                 CornerRadius = new CornerRadius(6), Cursor = System.Windows.Input.Cursors.Hand };
             userCard.MouseEnter += (s, e) => userCard.Background = NavActiveBg;
             userCard.MouseLeave += (s, e) => userCard.Background = Brushes.Transparent;
-            userCard.MouseLeftButtonUp += (s, e) => SelectPage(6);
+            userCard.MouseLeftButtonUp += (s, e) => SelectPage(5);
             var profile = new StackPanel { Orientation=Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 0) };
             profile.Children.Add(ipCard);
             profile.Children.Add(new Border { Background = BorderCol, Width = 1, Margin = new Thickness(14, 6, 14, 6) });
@@ -2438,7 +2192,6 @@ namespace ReVIvedRadmin
             _pages.Clear();
             _pages.Add(WrapScroll(BuildPlayTab()));
             _pages.Add(WrapScroll(BuildCoopTwoTab()));
-            _pages.Add(WrapScroll(BuildSplitScreenTab()));
             _pages.Add(WrapScroll(BuildHostTab()));
             _pages.Add(WrapScroll(BuildModsTab()));
             _pages.Add(WrapScroll(BuildFriendsTab()));
@@ -2475,7 +2228,7 @@ namespace ReVIvedRadmin
 
             _btnStreamerFooter = MakeButton(_cfg.StreamerMode ? L.T("streamer_on") : L.T("streamer_off"), _cfg.StreamerMode ? AccentCoral : BgInput, 128, 32);
             _btnStreamerFooter.Margin = new Thickness(0, 0, 8, 0);
-            _btnStreamerFooter.ToolTip = L.T("streamer_toggle");
+            _btnStreamerFooter.ToolTip = GT("Скрыть IP, ник и пути к файлам", "Hide IP, username and file paths", "Приховати IP, нік і шляхи до файлів");
             _btnStreamerFooter.Click += (s, e) => SetStreamerMode(!_cfg.StreamerMode);
             DockPanel.SetDock(_btnStreamerFooter, Dock.Right);
             topDock.Children.Add(_btnStreamerFooter);
@@ -2608,20 +2361,20 @@ namespace ReVIvedRadmin
 
             if (IsLoaded)
             {
-                if(previous!=idx) Reveal((FrameworkElement)page, previous < idx ? 34 : -34, 0, 310, 0);
+                if(previous!=idx) Reveal((FrameworkElement)page, previous < idx ? 14 : -14, 0, 205, 0);
                 if (idx == 0) RevealCover();
             }
             PositionTab(IsLoaded);
 
-            if(idx==5 && refreshGraphics!=null)refreshGraphics();
+            if(idx==6 && refreshGraphics!=null)refreshGraphics();
             if (idx == 0) UpdateChecklist();
-            if (idx == 2)
+            if (idx == 3)
             {
                 RefreshInstalledMods();
                 RefreshExclusiveModStatus();
                 if (_portwatchCatalog == null) LoadPortWatchMods("");
             }
-            if (idx == 5)
+            if (idx == 6)
             {
                 RefreshBackupsList();
                 LoadGitHubReleaseNotesAsync();
@@ -2923,7 +2676,6 @@ namespace ReVIvedRadmin
                 var art = new ImageBrush(srcImg) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
                 if(bannerName=="tab_friends.jpg") art.Viewbox=new Rect(0,0,1,.54);
                 else if(bannerName=="tab_account.jpg") art.Viewbox=new Rect(0,0,1,.72);
-                else if(bannerName=="tab_split.jpg") { art.Viewbox=new Rect(0,0,1,.83); art.Stretch=Stretch.Fill; }
                 else if (!cover && customArt == null) art.Viewbox = new Rect(0, 0.1, 1, 0.58);
                 art.Freeze();
                 var panorama = new Border { Background = art, RenderTransformOrigin = new Point(0.72, 0.55) };
@@ -2995,9 +2747,9 @@ namespace ReVIvedRadmin
             if (!string.IsNullOrEmpty(title))
             {
                 var headRow = new DockPanel { Margin = new Thickness(0, 0, 0, 16) };
-                headRow.Children.Add(new Border { Child = MakeVectorIcon(iconKey, 22, Primary),
+                headRow.Children.Add(new Border { Child = MakeVectorIcon(iconKey, 18, Primary),
                     VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                headRow.Children.Add(new TextBlock { Text = title, FontSize = 19, FontWeight = FontWeights.ExtraBold,
+                headRow.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold,
                     TextWrapping = TextWrapping.Wrap, Foreground = TextMain, VerticalAlignment = VerticalAlignment.Center });
                 stack.Children.Add(headRow);
             }
@@ -3006,7 +2758,7 @@ namespace ReVIvedRadmin
             {
                 BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(24),
+                CornerRadius = new CornerRadius(18),
                 Padding = new Thickness(20, 18, 20, 18),
                 Margin = new Thickness(22, 0, 22, 16),
                 MaxWidth = 1320,
@@ -3079,7 +2831,7 @@ namespace ReVIvedRadmin
         private static string ActionCase(string text)
         {
             if (string.IsNullOrEmpty(text) || text != text.ToUpperInvariant()) return text;
-            return (text.Substring(0, 1) + text.Substring(1).ToLowerInvariant()).Replace("split screen", "Split Screen");
+            return (text.Substring(0, 1) + text.Substring(1).ToLowerInvariant());
         }
 
         private static object ActionCaption(string text)
@@ -3092,7 +2844,6 @@ namespace ReVIvedRadmin
                 case '⬡': icon = "host"; break;
                 case '■': icon = "stop"; break;
                 case '✉': icon = "mail"; break;
-                case '⊞': icon = "split"; break;
                 case '⬇': icon = "download"; break;
                 case '↻': icon = "refresh"; break;
                 default:
@@ -3491,9 +3242,9 @@ namespace ReVIvedRadmin
                 if (_hostBind != null) _hostBind.Text = _radminIp;
                 UpdateChecklist();
             });
-            addStep(s2, s2 ? (L.T("chk_s2_ok") + Path.GetFileName(forkExe)) : L.T("chk_s2_no"), L.T("chk_btn_go"), () => SelectPage(7));
-            addStep(s3, s3 ? (L.T("chk_s3_ok") + StreamerPrivacyService.MaskUsername(_me.Username, sm)) : L.T("chk_s3_no"), L.T("chk_btn_go"), () => SelectPage(6));
-            addStep(s4, isHosting ? L.T("chk_s4_host") : (s4 ? (L.T("net_host_addr") + ": " + StreamerPrivacyService.MaskIp(joinIpVal, sm)) : L.T("chk_s4_no")), L.T("chk_btn_go"), () => SelectPage(3));
+            addStep(s2, s2 ? (L.T("chk_s2_ok") + Path.GetFileName(forkExe)) : L.T("chk_s2_no"), L.T("chk_btn_go"), () => SelectPage(6));
+            addStep(s3, s3 ? (L.T("chk_s3_ok") + StreamerPrivacyService.MaskUsername(_me.Username, sm)) : L.T("chk_s3_no"), L.T("chk_btn_go"), () => SelectPage(5));
+            addStep(s4, isHosting ? L.T("chk_s4_host") : (s4 ? (L.T("net_host_addr") + ": " + StreamerPrivacyService.MaskIp(joinIpVal, sm)) : L.T("chk_s4_no")), L.T("chk_btn_go"), () => SelectPage(2));
         }
 
         private static Brush PingBrush(int ms)
@@ -5180,7 +4931,7 @@ namespace ReVIvedRadmin
         // ---- PROFILE DESIGN, AVATARS & LIVE FRIEND CARDS ----
         private static readonly string[][] ProfileThemes =
         {
-            new[] { "new_year_2026",   "❄ Новогодняя (временно)", "#DC2626", "#16A34A" },
+            new[] { "new_year_2026",   "❄ Новогодняя", "#DC2626", "#16A34A" },
             new[] { "vice_sunset",     "Vice Sunset",   "#FF4D8D", "#FF944D" },
             new[] { "ocean_neon",      "Ocean Neon",    "#00E5FF", "#3B82F6" },
             new[] { "leonida_gold",    "Leonida Gold",  "#F59E0B", "#EA580C" },
@@ -6049,7 +5800,7 @@ namespace ReVIvedRadmin
                     IsHitTestVisible = false,
                     Child = new TextBlock
                     {
-                        Text = "❄ Новогоднее оформление (временно)",
+                        Text = "❄ Новогоднее оформление",
                         Foreground = TextMain,
                         FontSize = 10.5,
                         FontWeight = FontWeights.SemiBold
@@ -6110,7 +5861,7 @@ namespace ReVIvedRadmin
 
             var topBar = new DockPanel { Margin = new Thickness(0, 0, 0, 16) };
             var btnBack = MakeButton("← Назад", BgInput, 118, 34);
-            btnBack.Click += (s, e) => SelectPage(5);
+            btnBack.Click += (s, e) => SelectPage(4);
             DockPanel.SetDock(btnBack, Dock.Left);
             topBar.Children.Add(btnBack);
             topBar.Children.Add(new TextBlock
@@ -6462,60 +6213,8 @@ namespace ReVIvedRadmin
                 if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "VODKA: " + f; }
                 else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "vodka.exe не найдена автоматически."; }
             };
-            var btnFindLarp = MakeButton(L.T("set_find_larp"), BgInput, 165, 32);
-            btnFindLarp.Margin = new Thickness(0, 0, 8, 6);
-            btnFindLarp.Click += (s, e) =>
-            {
-                string f = AutoDetectLarpcity();
-                if (!string.IsNullOrEmpty(f)) { _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo(); _setMsg.Foreground = AccentGreen; _setMsg.Text = "Larpcity: " + f; }
-                else { _setMsg.Foreground = AccentCoral; _setMsg.Text = "larp.exe не найдена автоматически."; }
-            };
             forkAutoBtns.Children.Add(btnFindVodkaCont);
             forkAutoBtns.Children.Add(btnFindVodka);
-            forkAutoBtns.Children.Add(btnFindLarp);
-
-            var newForksRow = new WrapPanel { Margin = new Thickness(176, 0, 0, 12) };
-            Action<string, string, Func<string>> addNewForkChip = (label, repoUrl, detector) =>
-            {
-                double width = newForksRow.Children.Count == 0 ? 155 : 165;
-                var chip = new Grid { Width=width, Height=32, Margin=new Thickness(0,0,8,6) };
-                var btnDetect = MakeButton(label,BgInput,width,32);
-                btnDetect.Padding = new Thickness(10,0,34,0);
-                btnDetect.Click += (s, e) =>
-                {
-                    string f = detector();
-                    if (!string.IsNullOrEmpty(f))
-                    {
-                        _setFork.Text = f; _cfg.VodkaDir = f; SaveConfig(); if(reloadVideo!=null)reloadVideo();
-                        _setMsg.Foreground = AccentGreen;
-                        _setMsg.Text = label + ": " + f;
-                    }
-                    else
-                    {
-                        _setMsg.Foreground = AccentWarn;
-                        _setMsg.Text = label + " не найден на ПК — нажмите «↗» чтобы открыть страницу форка в Radicle.";
-                    }
-                };
-                var btnOpen = new Button
-                {
-                    Content = "↗",
-                    ToolTip = "Открыть репозиторий на Radicle",
-                    Tag = "GlassNav", Background = Brushes.Transparent,
-                    Foreground = TextMain, Width=34, HorizontalAlignment=HorizontalAlignment.Right,
-                    BorderThickness = new Thickness(0),
-                    FontSize = 15,
-                    FontWeight = FontWeights.Bold,
-                    Padding = new Thickness(5, 0, 3, 0),
-                    Cursor = System.Windows.Input.Cursors.Hand
-                };
-                btnOpen.Click += (s, e) => { try { Process.Start(new ProcessStartInfo { FileName = repoUrl, UseShellExecute = true }); } catch { } };
-                chip.Children.Add(btnDetect);
-                chip.Children.Add(new Border { Width=1, Height=14, Background=BorderCol, HorizontalAlignment=HorizontalAlignment.Right, Margin=new Thickness(0,0,34,0), IsHitTestVisible=false });
-                chip.Children.Add(btnOpen);
-                newForksRow.Children.Add(chip);
-            };
-            addNewForkChip("VIctory Bogdy", VictoryBogdyRadicleUrl, AutoDetectVictoryBogdy);
-            addNewForkChip("PengVIn", PengVInRadicleUrl, AutoDetectPengVIn);
 
             _setGame = MakeTextBox(_cfg.GameDir, 360);
             _setGame.LostFocus += (s, e) => { _cfg.GameDir = (_setGame.Text ?? "").Trim(); SaveConfig(); };
@@ -6535,17 +6234,6 @@ namespace ReVIvedRadmin
             };
             var gameRow = WithAction(_setGame, btnBrowseGame);
 
-
-            _setLang = new ComboBox { Width = 220, Height = 36 };
-            _setLang.Items.Add("Русский (RU)");
-            _setLang.Items.Add("English (EN)");
-            _setLang.Items.Add("Українська (UA)");
-            _setLang.SelectedIndex = L.Lang == "en" ? 1 : (L.Lang == "uk" ? 2 : 0);
-            _setLang.SelectionChanged += (s, e) =>
-            {
-                string code = _setLang.SelectedIndex == 1 ? "en" : (_setLang.SelectedIndex == 2 ? "uk" : "ru");
-                SwitchLanguage(code);
-            };
 
             _setHub = MakeTextBox(_cfg.SocialHubHost, 260);
             _setHub.LostFocus += (s, e) => { if(_setHub.IsEnabled){SetLoginHub(_setHub.Text);SaveConfig();} };
@@ -6571,10 +6259,9 @@ namespace ReVIvedRadmin
 
             form.Children.Add(FieldRow(L.T("set_fork_dir"), forkRow));
             form.Children.Add(forkAutoBtns);
-            form.Children.Add(newForksRow);
             form.Children.Add(FieldRow(L.T("set_game_dir"), gameRow));
             form.Children.Add(FieldRow(L.T("set_launcher_dir"), launcherDirRow));
-            form.Children.Add(Fields(Field(L.T("set_lang"), _setLang, 1), Field(L.T("set_hub"), _setHub, 1)));
+            form.Children.Add(Fields(Field(L.T("set_hub"), _setHub, 1)));
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
             var btnAuto = MakeButton(L.T("set_find_game"), BgInput, 175, 36);
@@ -6670,7 +6357,7 @@ namespace ReVIvedRadmin
             uhWrap.Children.Add(_updHistMsg);
             RefreshBackupsList();
 
-            outer.Children.Add(BuildStreamerModeCard());
+            outer.Children.Add(BuildReportCard());
             outer.Children.Add(BuildRecoveryCenterCard());
             outer.Children.Add(MakeCard(L.T("upd_hist_title"), uhWrap, "recent"));
             outer.Children.Add(BuildAdminCard());
@@ -7053,7 +6740,7 @@ namespace ReVIvedRadmin
         {
             if (!string.IsNullOrWhiteSpace(_cfg.SavedUsername) && !string.IsNullOrWhiteSpace(_cfg.SavedPassword))
                 DoLogin(_cfg.SavedUsername, _cfg.SavedPassword, _cfg.SocialHubHost, true);
-            if (_me == null || !_me.Ok) SelectPage(6);
+            if (_me == null || !_me.Ok) SelectPage(5);
         }
 
         private void DoRegister(string username, string displayName, string password, string hubHost)
@@ -7300,8 +6987,8 @@ namespace ReVIvedRadmin
             }
 
             // Update sidebar badge for incoming requests
-            if (_navLabels.Count > 5)
-                _navLabels[5].Text = _me.IncomingRequests.Count > 0
+            if (_friendsNavLabel != null)
+                _friendsNavLabel.Text = _me.IncomingRequests.Count > 0
                     ? L.T("nav_friends") + " (" + _me.IncomingRequests.Count + ")"
                     : L.T("nav_friends");
 
@@ -8105,890 +7792,12 @@ namespace ReVIvedRadmin
                 }));
             });
         }
-
-        // ---- PAGE 6: SPLIT SCREEN (FRIENDZONE CO-OP LAUNCHER) ----
-        private const string FriendzoneReleasesUrl = "https://github.com/Galacticlink/Friendzone/releases";
-
-        private static string ResolveShortcutTarget(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path)) return "";
-            if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return path;
-            try
-            {
-                Type t = Type.GetTypeFromProgID("WScript.Shell");
-                if (t == null) return path;
-                object shell = Activator.CreateInstance(t);
-                object sc = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { path });
-                string target = sc != null ? (string)sc.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, sc, null) : "";
-                if (!string.IsNullOrWhiteSpace(target) && File.Exists(target)) return target;
-            }
-            catch { }
-            return path;
-        }
-
-        private string DetectFriendzonePath()
-        {
-            var candidates = new List<string>();
-            if (!string.IsNullOrWhiteSpace(_cfg.FriendzonePath))
-                candidates.Add(_cfg.FriendzonePath.Trim());
-            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Friendzone", "Friendzone.exe"));
-            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Friendzone.lnk"));
-            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Friendzone.exe"));
-            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "Friendzone.exe"));
-            candidates.Add(Path.Combine(_rootDir, "Friendzone", "Friendzone.exe"));
-
-            foreach (string raw in candidates)
-            {
-                if (string.IsNullOrWhiteSpace(raw) || !File.Exists(raw)) continue;
-                string resolved = ResolveShortcutTarget(raw);
-                if (!string.IsNullOrWhiteSpace(resolved) && File.Exists(resolved)) return resolved;
-                return raw;
-            }
-            return _cfg.FriendzonePath ?? "";
-        }
-
-        private UIElement BuildSplitScreenTab()
-        {
-            var outer = new StackPanel();
-            outer.Children.Add(HeaderBlock(
-                "Split Screen (Friendzone)",
-                "Локальный кооператив и разделённый экран GTA VI через лаунчер Friendzone.",
-                "tab_split.jpg"));
-
-            string detected = DetectFriendzonePath();
-            if (!string.IsNullOrWhiteSpace(detected) && string.IsNullOrWhiteSpace(_cfg.FriendzonePath))
-            {
-                _cfg.FriendzonePath = detected;
-                SaveConfig();
-            }
-
-            // Main launch & path card
-            var body = new StackPanel();
-
-            var topStatus = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-            var badgeBorder = new Border
-            {
-                Background = BgInput,
-                BorderBrush = BorderCol,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 6, 12, 6),
-                Margin = new Thickness(0, 0, 12, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _fzVersionBadge = new TextBlock { Text = "Проверка Friendzone...", Foreground = TextSub, FontSize = 12.5, FontWeight = FontWeights.SemiBold };
-            badgeBorder.Child = _fzVersionBadge;
-            topStatus.Children.Add(badgeBorder);
-
-            _fzReadyText = new TextBlock
-            {
-                Text = "",
-                Foreground = TextSub,
-                FontSize = 13,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap
-            };
-            topStatus.Children.Add(_fzReadyText);
-            body.Children.Add(topStatus);
-
-            // Path picker row
-            var pathLbl = new TextBlock { Text = "Путь к Friendzone.exe (или ярлыку Friendzone.lnk):", Foreground = TextSub, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 6) };
-            body.Children.Add(pathLbl);
-
-            _fzPathBox = MakeTextBox(detected);
-            _fzPathBox.Width = double.NaN;
-            _fzPathBox.Height = 36;
-            _fzPathBox.LostFocus += (s, e) =>
-            {
-                string val = ResolveShortcutTarget((_fzPathBox.Text ?? "").Trim().Trim('"'));
-                _fzPathBox.Text = val;
-                _cfg.FriendzonePath = val;
-                SaveConfig();
-                RefreshFriendzoneStatus();
-            };
-
-            var btnBrowse = MakeButton("Обзор...", BgInput, 108, 36);
-            btnBrowse.Margin = new Thickness(8, 0, 0, 0);
-            btnBrowse.Click += (s, e) =>
-            {
-                var ofd = new Microsoft.Win32.OpenFileDialog
-                {
-                    Title = "Выберите Friendzone.exe или ярлык Friendzone.lnk",
-                    Filter = "Friendzone (Friendzone.exe;*.lnk)|Friendzone.exe;*.exe;*.lnk|Все файлы|*.*"
-                };
-                string initDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Friendzone");
-                if (Directory.Exists(initDir)) ofd.InitialDirectory = initDir;
-                if (ofd.ShowDialog() == true)
-                {
-                    string picked = ResolveShortcutTarget(ofd.FileName);
-                    _fzPathBox.Text = picked;
-                    _cfg.FriendzonePath = picked;
-                    SaveConfig();
-                    RefreshFriendzoneStatus();
-                }
-            };
-
-            var btnRefresh = MakeButton("Проверить", BgInput, 114, 36);
-            btnRefresh.Margin = new Thickness(8, 0, 0, 0);
-            btnRefresh.Click += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(_fzPathBox.Text) || !File.Exists(_fzPathBox.Text.Trim()))
-                {
-                    string auto = DetectFriendzonePath();
-                    if (!string.IsNullOrWhiteSpace(auto))
-                    {
-                        _fzPathBox.Text = auto;
-                        _cfg.FriendzonePath = auto;
-                        SaveConfig();
-                    }
-                }
-                RefreshFriendzoneStatus();
-            };
-
-            var pathRow = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-            pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(_fzPathBox, 0);
-            Grid.SetColumn(btnBrowse, 1);
-            Grid.SetColumn(btnRefresh, 2);
-            pathRow.Children.Add(_fzPathBox);
-            pathRow.Children.Add(btnBrowse);
-            pathRow.Children.Add(btnRefresh);
-            body.Children.Add(pathRow);
-
-            // Action buttons
-            var btns = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-            _fzLaunchBtn = MakeButton("▶  Запустить Split Screen (Friendzone)", Primary, 290, 44);
-            _fzLaunchBtn.FontSize = 14;
-            _fzLaunchBtn.Margin = new Thickness(0, 0, 10, 8);
-            _fzLaunchBtn.Click += (s, e) => LaunchFriendzoneSplitScreen();
-            btns.Children.Add(_fzLaunchBtn);
-
-            _fzFolderBtn = MakeButton("Открыть папку", BgInput, 148, 44);
-            _fzFolderBtn.Margin = new Thickness(0, 0, 10, 8);
-            _fzFolderBtn.Click += (s, e) =>
-            {
-                string p = ResolveShortcutTarget((_fzPathBox.Text ?? "").Trim().Trim('"'));
-                string dir = !string.IsNullOrWhiteSpace(p) && File.Exists(p) ? Path.GetDirectoryName(p) : "";
-                if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
-                {
-                    try { Process.Start("explorer.exe", dir); } catch { }
-                }
-            };
-            btns.Children.Add(_fzFolderBtn);
-
-            _fzBindingsBtn = MakeButton("Настройки клавиш", BgInput, 164, 44);
-            _fzBindingsBtn.Margin = new Thickness(0, 0, 10, 8);
-            _fzBindingsBtn.Click += (s, e) =>
-            {
-                string p = ResolveShortcutTarget((_fzPathBox.Text ?? "").Trim().Trim('"'));
-                string dir = !string.IsNullOrWhiteSpace(p) && File.Exists(p) ? Path.GetDirectoryName(p) : "";
-                string ini = !string.IsNullOrWhiteSpace(dir) ? Path.Combine(dir, "bindings.ini") : "";
-                if (File.Exists(ini))
-                {
-                    try { Process.Start(new ProcessStartInfo { FileName = ini, UseShellExecute = true }); } catch { }
-                }
-            };
-            btns.Children.Add(_fzBindingsBtn);
-
-            _fzDownloadBtn = MakeButton("Скачать Friendzone", BgInput, 178, 44);
-            _fzDownloadBtn.Margin = new Thickness(0, 0, 0, 8);
-            _fzDownloadBtn.Click += (s, e) => DownloadFriendzoneAsync();
-            btns.Children.Add(_fzDownloadBtn);
-
-            body.Children.Add(btns);
-
-            _splitStatus = new TextBlock
-            {
-                Style = (Style)FindResource("Feedback"),
-                Text = "",
-                Foreground = TextSub,
-                Margin = new Thickness(0, 10, 0, 0),
-                TextWrapping = TextWrapping.Wrap
-            };
-            body.Children.Add(_splitStatus);
-
-            outer.Children.Add(MakeCard("Запуск Split Screen через Friendzone", body, "split"));
-
-            // Guide card
-            var guide = new StackPanel();
-            guide.Children.Add(new TextBlock
-            {
-                Text = "1. Нажмите «Запустить Split Screen (Friendzone)» выше — откроется лаунчер Friendzone, в нём нажмите Play.",
-                Foreground = TextSub, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6)
-            });
-            guide.Children.Add(new TextBlock
-            {
-                Text = "2. В самой игре нажмите F5 (или RB + D-pad влево на геймпаде), чтобы открыть меню Friendzone.",
-                Foreground = TextSub, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6)
-            });
-            guide.Children.Add(new TextBlock
-            {
-                Text = "3. Выберите Co-op → Start Co-op, после чего второй игрок нажимает Cross / A на втором геймпаде.",
-                Foreground = TextSub, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-            });
-            guide.Children.Add(new TextBlock
-            {
-                Text = "• Сохранения хранятся в %LOCALAPPDATA%\\larp\\data (Friendzone автоматически делает резервные копии в папке save-backups). Режим работает в офлайн-сюжете.",
-                Foreground = TextMuted, FontSize = 12, TextWrapping = TextWrapping.Wrap
-            });
-            outer.Children.Add(MakeCard("Как играть в Split Screen (Friendzone)", guide, "friends"));
-
-            RefreshFriendzoneStatus();
-            return outer;
-        }
-
-        private void RefreshFriendzoneStatus()
-        {
-            if (_fzPathBox == null || _fzVersionBadge == null || _fzReadyText == null) return;
-            string p = ResolveShortcutTarget((_fzPathBox.Text ?? "").Trim().Trim('"'));
-            bool exists = !string.IsNullOrWhiteSpace(p) && File.Exists(p);
-            if (!exists)
-            {
-                _fzVersionBadge.Text = "● Friendzone не найден";
-                _fzVersionBadge.Foreground = AccentCoral;
-                _fzReadyText.Text = "Укажите путь к Friendzone.exe или скачайте его по кнопке ниже.";
-                _fzReadyText.Foreground = TextSub;
-                if (_fzFolderBtn != null) _fzFolderBtn.IsEnabled = false;
-                if (_fzBindingsBtn != null) _fzBindingsBtn.IsEnabled = false;
-                return;
-            }
-
-            string dir = Path.GetDirectoryName(p) ?? "";
-            string verFile = Path.Combine(dir, "friendzone-version.txt");
-            string ver = "";
-            try { if (File.Exists(verFile)) ver = File.ReadAllText(verFile).Trim(); } catch { }
-            bool hasVodka = File.Exists(Path.Combine(dir, "vodka-continued.exe")) || File.Exists(Path.Combine(dir, "vodka.exe"));
-            bool hasMod = File.Exists(Path.Combine(dir, "mods", "ViceHookBoot.dll"));
-            bool hasBindings = File.Exists(Path.Combine(dir, "bindings.ini"));
-
-            _fzVersionBadge.Text = "● Friendzone" + (!string.IsNullOrEmpty(ver) ? (" v" + ver) : "");
-            _fzVersionBadge.Foreground = AccentGreen;
-
-            if (hasVodka && hasMod)
-            {
-                _fzReadyText.Text = "Готов к запуску (Vodka + ViceHookBoot установлены).";
-                _fzReadyText.Foreground = AccentGreen;
-            }
-            else
-            {
-                _fzReadyText.Text = "Лаунчер найден. Откройте Friendzone и нажмите Install для доустановки файлов.";
-                _fzReadyText.Foreground = AccentWarn;
-            }
-
-            if (_fzFolderBtn != null) _fzFolderBtn.IsEnabled = Directory.Exists(dir);
-            if (_fzBindingsBtn != null) _fzBindingsBtn.IsEnabled = hasBindings;
-        }
-
-        private void DownloadFriendzoneAsync()
-        {
-            if (_fzDownloading) return;
-            _fzDownloading = true;
-            if (_fzDownloadBtn != null)
-            {
-                _fzDownloadBtn.IsEnabled = false;
-                _fzDownloadBtn.Content = ActionCaption("Загрузка...");
-            }
-            if (_splitStatus != null)
-            {
-                _splitStatus.Foreground = AccentWarn;
-                _splitStatus.Text = "Поиск последней версии Friendzone на GitHub...";
-            }
-
-            string targetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Friendzone");
-            string targetExe = Path.Combine(targetDir, "Friendzone.exe");
-            string tmpPath = targetExe + ".part";
-
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string err = null;
-                string tagVer = "";
-                try
-                {
-                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                    ServicePointManager.Expect100Continue = false;
-
-                    string dlUrl = "https://github.com/Galacticlink/Friendzone/releases/latest/download/Friendzone.exe";
-                    // Try GitHub Releases API to grab exact latest Friendzone.exe asset URL & version tag
-                    try
-                    {
-                        var apiReq = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/Galacticlink/Friendzone/releases/latest");
-                        apiReq.UserAgent = "ReVIved-Radmin-Launcher/" + SocialService.AppVersion;
-                        apiReq.Timeout = 10000;
-                        apiReq.ReadWriteTimeout = 10000;
-                        using (var apiResp = (HttpWebResponse)apiReq.GetResponse())
-                        using (var sr = new StreamReader(apiResp.GetResponseStream(), Encoding.UTF8))
-                        {
-                            var rel = _json.Deserialize<Dictionary<string, object>>(sr.ReadToEnd());
-                            if (rel != null)
-                            {
-                                if (rel.ContainsKey("tag_name") && rel["tag_name"] != null)
-                                    tagVer = rel["tag_name"].ToString().Trim();
-                                if (rel.ContainsKey("assets") && rel["assets"] is System.Collections.IEnumerable)
-                                {
-                                    foreach (var a in (System.Collections.IEnumerable)rel["assets"])
-                                    {
-                                        var ad = a as Dictionary<string, object>;
-                                        if (ad == null) continue;
-                                        string aname = ad.ContainsKey("name") && ad["name"] != null ? ad["name"].ToString() : "";
-                                        string adl = ad.ContainsKey("browser_download_url") && ad["browser_download_url"] != null ? ad["browser_download_url"].ToString() : "";
-                                        if (string.Equals(aname, "Friendzone.exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(adl))
-                                        { dlUrl = adl; break; }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch { }
-
-                    Directory.CreateDirectory(targetDir);
-                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
-
-                    Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (_splitStatus != null)
-                        {
-                            _splitStatus.Foreground = AccentWarn;
-                            _splitStatus.Text = "Скачивание Friendzone" + (!string.IsNullOrEmpty(tagVer) ? (" " + tagVer) : "") + "...";
-                        }
-                    }));
-
-                    var req = (HttpWebRequest)WebRequest.Create(dlUrl);
-                    req.UserAgent = "ReVIved-Radmin-Launcher/" + SocialService.AppVersion;
-                    req.AllowAutoRedirect = true;
-                    req.AutomaticDecompression = DecompressionMethods.None;
-                    req.Timeout = 30000;
-                    req.ReadWriteTimeout = 60000;
-
-                    using (var resp = (HttpWebResponse)req.GetResponse())
-                    using (var rs = resp.GetResponseStream())
-                    using (var fs = File.Create(tmpPath))
-                    {
-                        long totalBytes = resp.ContentLength;
-                        long readBytes = 0;
-                        byte[] buf = new byte[32768];
-                        int n;
-                        int lastTick = Environment.TickCount;
-                        while ((n = rs.Read(buf, 0, buf.Length)) > 0)
-                        {
-                            fs.Write(buf, 0, n);
-                            readBytes += n;
-                            int nowTick = Environment.TickCount;
-                            if (unchecked(nowTick - lastTick) >= 200)
-                            {
-                                lastTick = nowTick;
-                                long rSnap = readBytes;
-                                long tSnap = totalBytes;
-                                Dispatcher.BeginInvoke(new Action(() =>
-                                {
-                                    if (_splitStatus == null) return;
-                                    double rMb = rSnap / 1048576.0;
-                                    if (tSnap > 0)
-                                    {
-                                        double tMb = tSnap / 1048576.0;
-                                        _splitStatus.Text = string.Format(
-                                            System.Globalization.CultureInfo.InvariantCulture,
-                                            "Скачивание Friendzone{0}: {1:0.0} / {2:0.0} МБ",
-                                            !string.IsNullOrEmpty(tagVer) ? (" " + tagVer) : "", rMb, tMb);
-                                    }
-                                    else
-                                    {
-                                        _splitStatus.Text = string.Format(
-                                            System.Globalization.CultureInfo.InvariantCulture,
-                                            "Скачивание Friendzone{0}: {1:0.0} МБ",
-                                            !string.IsNullOrEmpty(tagVer) ? (" " + tagVer) : "", rMb);
-                                    }
-                                }));
-                            }
-                        }
-                    }
-
-                    // Validate PE header ("MZ")
-                    var fi = new FileInfo(tmpPath);
-                    if (!fi.Exists || fi.Length < 65536)
-                        throw new Exception("Скачанный файл повреждён или слишком мал.");
-                    byte[] magic = new byte[2];
-                    using (var fs = File.OpenRead(tmpPath)) fs.Read(magic, 0, 2);
-                    if (magic[0] != 0x4D || magic[1] != 0x5A)
-                        throw new Exception("Скачанный файл не является исполняемым (.exe).");
-
-                    // Replace target Friendzone.exe atomically
-                    if (File.Exists(targetExe)) File.Delete(targetExe);
-                    File.Move(tmpPath, targetExe);
-                }
-                catch (Exception ex)
-                {
-                    err = ex.Message;
-                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
-                }
-
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    _fzDownloading = false;
-                    if (_fzDownloadBtn != null)
-                    {
-                        _fzDownloadBtn.IsEnabled = true;
-                        _fzDownloadBtn.Content = ActionCaption("Скачать Friendzone");
-                    }
-                    if (err != null)
-                    {
-                        if (_splitStatus != null)
-                        {
-                            _splitStatus.Foreground = AccentCoral;
-                            _splitStatus.Text = "Ошибка скачивания Friendzone: " + err;
-                        }
-                        return;
-                    }
-
-                    _cfg.FriendzonePath = targetExe;
-                    if (_fzPathBox != null) _fzPathBox.Text = targetExe;
-                    SaveConfig();
-                    RefreshFriendzoneStatus();
-                    if (_splitStatus != null)
-                    {
-                        _splitStatus.Foreground = AccentGreen;
-                        _splitStatus.Text = "Friendzone" + (!string.IsNullOrEmpty(tagVer) ? (" " + tagVer) : "") + " скачан в " + targetExe + "! Нажмите «Запустить Split Screen (Friendzone)».";
-                    }
-                }));
-            });
-        }
-
-        private void LaunchFriendzoneSplitScreen()
-        {
-            if (_fzDownloading) return;
-
-            string raw = (_fzPathBox != null ? _fzPathBox.Text : (_cfg.FriendzonePath ?? "")).Trim().Trim('"');
-            if (string.IsNullOrWhiteSpace(raw) || !File.Exists(raw))
-                raw = DetectFriendzonePath();
-
-            string exe = ResolveShortcutTarget(raw);
-            if (!string.IsNullOrWhiteSpace(exe) && File.Exists(exe))
-            {
-                _cfg.FriendzonePath = exe;
-                if (_fzPathBox != null) _fzPathBox.Text = exe;
-                SaveConfig();
-                StartFriendzoneLauncherExe(exe);
-                return;
-            }
-
-            // Friendzone.exe not installed yet — download it automatically and launch immediately
-            _fzDownloading = true;
-            if (_fzLaunchBtn != null)
-            {
-                _fzLaunchBtn.IsEnabled = false;
-                _fzLaunchBtn.Content = ActionCaption("Загрузка Friendzone...");
-            }
-            _splitStatus.Foreground = AccentWarn;
-            _splitStatus.Text = "Friendzone.exe не найден — скачиваю последнюю версию с GitHub...";
-
-            string targetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Friendzone");
-            string targetExe = Path.Combine(targetDir, "Friendzone.exe");
-            string tmpPath = targetExe + ".part";
-
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string err = null;
-                try
-                {
-                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-                    ServicePointManager.Expect100Continue = false;
-                    string dlUrl = "https://github.com/Galacticlink/Friendzone/releases/latest/download/Friendzone.exe";
-                    Directory.CreateDirectory(targetDir);
-                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
-
-                    var req = (HttpWebRequest)WebRequest.Create(dlUrl);
-                    req.UserAgent = "ReVIved-Radmin-Launcher/" + SocialService.AppVersion;
-                    req.AllowAutoRedirect = true;
-                    req.AutomaticDecompression = DecompressionMethods.None;
-                    req.Timeout = 30000;
-                    req.ReadWriteTimeout = 60000;
-
-                    using (var resp = (HttpWebResponse)req.GetResponse())
-                    using (var rs = resp.GetResponseStream())
-                    using (var fs = File.Create(tmpPath))
-                    {
-                        long totalBytes = resp.ContentLength;
-                        long readBytes = 0;
-                        byte[] buf = new byte[32768];
-                        int n;
-                        int lastTick = Environment.TickCount;
-                        while ((n = rs.Read(buf, 0, buf.Length)) > 0)
-                        {
-                            fs.Write(buf, 0, n);
-                            readBytes += n;
-                            int nowTick = Environment.TickCount;
-                            if (unchecked(nowTick - lastTick) >= 200)
-                            {
-                                lastTick = nowTick;
-                                long rSnap = readBytes;
-                                long tSnap = totalBytes;
-                                Dispatcher.BeginInvoke(new Action(() =>
-                                {
-                                    if (_splitStatus == null) return;
-                                    double rMb = rSnap / 1048576.0;
-                                    if (tSnap > 0)
-                                        _splitStatus.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                            "Скачивание Friendzone.exe: {0:0.0} / {1:0.0} МБ", rMb, tSnap / 1048576.0);
-                                    else
-                                        _splitStatus.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                            "Скачивание Friendzone.exe: {0:0.0} МБ", rMb);
-                                }));
-                            }
-                        }
-                    }
-
-                    var fi = new FileInfo(tmpPath);
-                    if (!fi.Exists || fi.Length < 65536)
-                        throw new Exception("Скачанный файл повреждён или слишком мал.");
-                    byte[] magic = new byte[2];
-                    using (var fs = File.OpenRead(tmpPath)) fs.Read(magic, 0, 2);
-                    if (magic[0] != 0x4D || magic[1] != 0x5A)
-                        throw new Exception("Скачанный файл не является исполняемым (.exe).");
-
-                    if (File.Exists(targetExe)) File.Delete(targetExe);
-                    File.Move(tmpPath, targetExe);
-                }
-                catch (Exception ex)
-                {
-                    err = ex.Message;
-                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
-                }
-
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    _fzDownloading = false;
-                    if (_fzLaunchBtn != null)
-                    {
-                        _fzLaunchBtn.IsEnabled = true;
-                        _fzLaunchBtn.Content = ActionCaption("▶  Запустить Split Screen (Friendzone)");
-                    }
-                    if (err != null)
-                    {
-                        _splitStatus.Foreground = AccentCoral;
-                        _splitStatus.Text = "Ошибка скачивания Friendzone: " + err;
-                        return;
-                    }
-                    _cfg.FriendzonePath = targetExe;
-                    if (_fzPathBox != null) _fzPathBox.Text = targetExe;
-                    SaveConfig();
-                    RefreshFriendzoneStatus();
-                    StartFriendzoneLauncherExe(targetExe);
-                }));
-            });
-        }
-
-        private void StartFriendzoneLauncherExe(string exe){
-            if(preparing)return;
-            string data=Path.Combine(Path.GetDirectoryName(exe),"data");
-            if(!Directory.Exists(data))data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),@"Friendzone-Vodka-working\data");
-            preparing=true;
-            Work(()=>Backup(data),()=>{preparing=false;StartFriendzoneReady(exe);},()=>preparing=false);
-        }
-        private void StartFriendzoneReady(string exe)
-        {
-            try
-            {
-                var running = Process.GetProcessesByName("Friendzone");
-                if (running != null && running.Length > 0)
-                {
-                    try
-                    {
-                        IntPtr hwnd = running[0].MainWindowHandle;
-                        if (hwnd != IntPtr.Zero)
-                        {
-                            ShowWindow(hwnd, 9); // SW_RESTORE
-                            SetForegroundWindow(hwnd);
-                        }
-                    }
-                    catch { }
-                    _splitStatus.Foreground = AccentGreen;
-                    _splitStatus.Text = "Friendzone уже запущен — окно выведено на передний план.";
-                    return;
-                }
-
-                string dir = Path.GetDirectoryName(exe) ?? "";
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = exe,
-                    WorkingDirectory = Directory.Exists(dir) ? dir : Environment.CurrentDirectory,
-                    UseShellExecute = true
-                });
-                _splitStatus.Foreground = AccentGreen;
-                _splitStatus.Text = "Friendzone запущен! Нажмите Play в окне Friendzone, затем F5 в игре → Co-op → Start Co-op.";
-                RefreshFriendzoneStatus();
-            }
-            catch (Exception ex)
-            {
-                _splitStatus.Foreground = AccentCoral;
-                _splitStatus.Text = "Ошибка запуска Friendzone: " + ex.Message;
-            }
-        }
-
-        private static string IndexToCharCode(int idx) { return idx == 1 ? "lucia" : (idx == 2 ? "auto" : "jason"); }
-        private static string IndexToDevCode(int idx) { return idx == 1 ? "pad0" : (idx == 2 ? "pad1" : (idx == 3 ? "pad2" : (idx == 4 ? "pad3" : "mnk"))); }
-
-        private void ReadSplitProfilesFromUi()
-        {
-            Func<TextBox, ComboBox, ComboBox, TextBox, TextBox, int, SplitControlProfile> readOne = (nb, cb, db, kb, bb, num) =>
-            {
-                var p = new SplitControlProfile
-                {
-                    PlayerName = (nb != null && !string.IsNullOrWhiteSpace(nb.Text)) ? nb.Text.Trim() : ("Player" + num),
-                    Character = IndexToCharCode(cb != null ? cb.SelectedIndex : (num == 1 ? 0 : 1)),
-                    Device = IndexToDevCode(db != null ? db.SelectedIndex : (num == 1 ? 0 : 1)),
-                    BindingsFile = bb != null ? (bb.Text ?? "").Trim() : ""
-                };
-                string rawKeys = kb != null ? (kb.Text ?? "") : "";
-                var parts = rawKeys.Split(new[] { ',', ';', '/' }, StringSplitOptions.RemoveEmptyEntries);
-                p.MenuKey = parts.Length > 0 ? parts[0].Trim() : (num == 1 ? "F8" : "F9");
-                p.PlayerListKey = parts.Length > 1 ? parts[1].Trim() : (num == 1 ? "Z" : "Tab");
-                p.ChatKey = parts.Length > 2 ? parts[2].Trim() : (num == 1 ? "T" : "Y");
-                return p;
-            };
-            _cfg.SplitP1Control = readOne(_splitP1Name, _splitP1Char, _splitP1Dev, _splitP1Keys, _splitP1Bind, 1);
-            _cfg.SplitP2Control = readOne(_splitP2Name, _splitP2Char, _splitP2Dev, _splitP2Keys, _splitP2Bind, 2);
-            if (string.Equals(_cfg.SplitP1Control.PlayerName, _cfg.SplitP2Control.PlayerName, StringComparison.OrdinalIgnoreCase))
-                _cfg.SplitP2Control.PlayerName += "_2";
-        }
-
-        private void RefreshSplitSnapshotsList()
-        {
-            if (_splitSnapBox == null) return;
-            _splitSnapshots = SplitScreenHelper.ListCoopSnapshots(_dataDir);
-            _splitSnapBox.Items.Clear();
-            if (_splitSnapshots.Count == 0)
-            {
-                _splitSnapBox.Items.Add("(точек восстановления пока нет)");
-                _splitSnapBox.SelectedIndex = 0;
-                return;
-            }
-            foreach (var s in _splitSnapshots)
-                _splitSnapBox.Items.Add(s.Name + " (" + s.FileCount + " ф.)");
-            _splitSnapBox.SelectedIndex = 0;
-        }
-
-        private void RestoreSelectedSplitSnapshot()
-        {
-            if (_splitSnapshots == null || _splitSnapshots.Count == 0 || _splitSnapBox == null || _splitSnapBox.SelectedIndex < 0 || _splitSnapBox.SelectedIndex >= _splitSnapshots.Count)
-                return;
-            var snap = _splitSnapshots[_splitSnapBox.SelectedIndex];
-            var confirm = MessageBox.Show(
-                "Восстановить общий прогресс Split Screen из точки «" + snap.Name + "»?\n\n" +
-                "• Текущее состояние кооп-сейва предварительно сохранится в отдельную резервную точку.\n" +
-                "• Ваше основное одиночное сохранение GTA VI затронуто не будет.",
-                "Восстановление общего прогресса", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
-
-            bool ok = SplitScreenHelper.RestoreCoopSnapshot(_dataDir, snap.FullPath);
-            RefreshSplitSnapshotsList();
-            RunSplitDiagnosticsAsync();
-            if (_splitStatus != null)
-            {
-                _splitStatus.Foreground = ok ? AccentGreen : AccentCoral;
-                _splitStatus.Text = ok ? ("Общий прогресс восстановлен из точки «" + snap.Name + "».") : "Не удалось восстановить точку сохранения.";
-            }
-        }
-
-        private void ImportSoloIntoCoopSave()
-        {
-            var confirm = MessageBox.Show(
-                "Скопировать прогресс из вашего основного одиночного сохранения в совместную сессию Split Screen?\n\n" +
-                "• Основное сохранение НЕ изменяется.\n" +
-                "• Предыдущий кооп-прогресс предварительно сохранится в точку восстановления.",
-                "Импорт сохранения в Split Screen", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
-
-            string p1Out, p2Out;
-            SplitScreenHelper.PrepareCoopSaveDirs(_dataDir, ResolveActiveDataDir(), true, out p1Out, out p2Out);
-            RefreshSplitSnapshotsList();
-            RunSplitDiagnosticsAsync();
-            if (_splitStatus != null)
-            {
-                _splitStatus.Foreground = AccentGreen;
-                _splitStatus.Text = "Основной сейв скопирован в изолированную кооп-сессию (оригинал не изменён).";
-            }
-        }
-
-        private void RunSplitDiagnosticsAsync()
-        {
-            if (_splitDiagPanel == null) return;
-            ReadSplitProfilesFromUi();
-            var p1 = _cfg.SplitP1Control;
-            var p2 = _cfg.SplitP2Control;
-            string forkDir = _setFork != null ? (_setFork.Text ?? "").Trim() : (_cfg.VodkaDir ?? "");
-            string gameDir = _setGame != null ? (_setGame.Text ?? "").Trim() : (_cfg.GameDir ?? "");
-            bool srvRunning = _splitServerProc != null && !_splitServerProc.HasExited;
-            int srvPort = _splitServerPortNum;
-
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                var items = SplitScreenHelper.RunSplitDiagnostics(forkDir, gameDir, _rootDir, _dataDir, p1, p2, srvRunning, srvPort);
-                Dispatcher.BeginInvoke(new Action(() => RenderSplitDiagnostics(items)));
-            });
-        }
-
-        private void RenderSplitDiagnostics(List<DiagnosticItem> items)
-        {
-            if (_splitDiagPanel == null) return;
-            _splitDiagPanel.Children.Clear();
-            int okCnt = 0, warnCnt = 0, errCnt = 0;
-            foreach (var it in items)
-            {
-                Brush badgeFg; string badgeText;
-                if (it.Status == DiagnosticStatus.Ok) { badgeFg = AccentGreen; badgeText = L.T("diag_st_ok"); okCnt++; }
-                else if (it.Status == DiagnosticStatus.Warning) { badgeFg = AccentWarn; badgeText = L.T("diag_st_warn"); warnCnt++; }
-                else if (it.Status == DiagnosticStatus.Error) { badgeFg = AccentCoral; badgeText = L.T("diag_st_err"); errCnt++; }
-                else { badgeFg = TextMuted; badgeText = L.T("diag_st_unk"); }
-
-                var box = new Border { Background = BgInput, CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 6) };
-                var sp = new StackPanel();
-                var top = new DockPanel();
-                var badge = new Border
-                {
-                    Background = BgCard, BorderBrush = badgeFg, BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = badgeText, Foreground = badgeFg, FontSize = 11, FontWeight = FontWeights.SemiBold }
-                };
-                DockPanel.SetDock(badge, Dock.Right);
-                top.Children.Add(badge);
-                top.Children.Add(new TextBlock { Text = it.Name + " — " + it.Summary, Foreground = TextMain, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                sp.Children.Add(top);
-                if (!string.IsNullOrWhiteSpace(it.Reason))
-                    sp.Children.Add(new TextBlock { Text = it.Reason, Foreground = TextSub, FontSize = 11, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap });
-                if (!string.IsNullOrWhiteSpace(it.Hint))
-                    sp.Children.Add(new TextBlock { Text = L.T("diag_hint_lbl") + it.Hint, Foreground = badgeFg, FontSize = 11, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
-                box.Child = sp;
-                _splitDiagPanel.Children.Add(box);
-            }
-            if (_splitDiagSummary != null)
-            {
-                _splitDiagSummary.Foreground = errCnt > 0 ? AccentCoral : (warnCnt > 0 ? AccentWarn : AccentGreen);
-                _splitDiagSummary.Text = "OK: " + okCnt + " • Внимание: " + warnCnt + " • Ошибки: " + errCnt;
-            }
-        }
-
-        private void GetSplitRects(int layoutMode, out System.Drawing.Rectangle r1, out System.Drawing.Rectangle r2)
-        {
-            var screens = System.Windows.Forms.Screen.AllScreens;
-            var primary = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
-            if (layoutMode == 2 && screens.Length >= 2)
-            {
-                r1 = screens[0].Bounds;
-                r2 = screens[1].Bounds;
-                return;
-            }
-            if (layoutMode == 1)
-            {
-                int hh = primary.Height / 2;
-                r1 = new System.Drawing.Rectangle(primary.X, primary.Y, primary.Width, hh);
-                r2 = new System.Drawing.Rectangle(primary.X, primary.Y + hh, primary.Width, primary.Height - hh);
-            }
-            else
-            {
-                int hw = primary.Width / 2;
-                r1 = new System.Drawing.Rectangle(primary.X, primary.Y, hw, primary.Height);
-                r2 = new System.Drawing.Rectangle(primary.X + hw, primary.Y, primary.Width - hw, primary.Height);
-            }
-        }
-
-        private static IntPtr FindMainWindowForPid(int pid)
-        {
-            IntPtr best = IntPtr.Zero;
-            long bestArea = 0;
-            EnumWindows((hWnd, lParam) =>
-            {
-                uint wpid;
-                GetWindowThreadProcessId(hWnd, out wpid);
-                if (wpid == (uint)pid && IsWindowVisible(hWnd))
-                {
-                    WIN32_RECT rc;
-                    if (GetWindowRect(hWnd, out rc))
-                    {
-                        long w = rc.Right - rc.Left;
-                        long h = rc.Bottom - rc.Top;
-                        if (w >= 200 && h >= 200)
-                        {
-                            long area = w * h;
-                            if (area > bestArea)
-                            {
-                                bestArea = area;
-                                best = hWnd;
-                            }
-                        }
-                    }
-                }
-                return true;
-            }, IntPtr.Zero);
-            return best;
-        }
-
-        private static bool ApplySplitWindowRect(Process proc, System.Drawing.Rectangle rect, bool borderless, bool force)
-        {
-            if (proc == null || proc.HasExited) return false;
-            IntPtr hWnd = FindMainWindowForPid(proc.Id);
-            if (hWnd == IntPtr.Zero) hWnd = proc.MainWindowHandle;
-            if (hWnd == IntPtr.Zero) return false;
-
-            if (IsIconic(hWnd)) ShowWindow(hWnd, 9 /* SW_RESTORE */);
-
-            if (!force)
-            {
-                WIN32_RECT cur;
-                if (GetWindowRect(hWnd, out cur))
-                {
-                    int cw = cur.Right - cur.Left;
-                    int ch = cur.Bottom - cur.Top;
-                    if (Math.Abs(cur.Left - rect.X) <= 2 && Math.Abs(cur.Top - rect.Y) <= 2 &&
-                        Math.Abs(cw - rect.Width) <= 2 && Math.Abs(ch - rect.Height) <= 2)
-                        return true;
-                }
-            }
-
-            const int GWL_STYLE = -16;
-            const long WS_CAPTION = 0x00C00000L;
-            const long WS_THICKFRAME = 0x00040000L;
-            const long WS_MINIMIZEBOX = 0x00020000L;
-            const long WS_MAXIMIZEBOX = 0x00010000L;
-            const long WS_SYSMENU = 0x00080000L;
-            const uint SWP_NOZORDER = 0x0004;
-            const uint SWP_NOACTIVATE = 0x0010;
-            const uint SWP_FRAMECHANGED = 0x0020;
-            const uint SWP_SHOWWINDOW = 0x0040;
-
-            if (borderless)
-            {
-                long style = GetWindowLongPtr(hWnd, GWL_STYLE).ToInt64();
-                style &= ~(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU);
-                SetWindowLongPtr(hWnd, GWL_STYLE, new IntPtr(style));
-            }
-            SetWindowPos(hWnd, IntPtr.Zero, rect.X, rect.Y, rect.Width, rect.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-            return true;
-        }
-
-        private void RetileSplitWindows()
-        {
-            int layoutMode = _splitLayout != null ? _splitLayout.SelectedIndex : 0;
-            bool borderless = _splitBorderless == null || _splitBorderless.IsChecked == true;
-            System.Drawing.Rectangle r1, r2;
-            GetSplitRects(layoutMode, out r1, out r2);
-            bool ok1 = ApplySplitWindowRect(_splitProc1, r1, borderless, true);
-            bool ok2 = ApplySplitWindowRect(_splitProc2, r2, borderless, true);
-            if (_splitStatus != null)
-            {
-                _splitStatus.Foreground = (ok1 || ok2) ? AccentGreen : AccentWarn;
-                _splitStatus.Text = "Выравнивание окон: Игрок 1 = " + (ok1 ? (r1.Width + "×" + r1.Height) : "ожидание окна") +
-                                    " | Игрок 2 = " + (ok2 ? (r2.Width + "×" + r2.Height) : "ожидание окна");
-            }
-        }
-
-        private void EnsureEqualSplitPerformance(Process proc)
+        private void ApplyGamePriority(Process proc)
         {
             if (proc == null || proc.HasExited) return;
             try { proc.PriorityClass = _cfg.EnableGameBoost?ProcessPriorityClass.High:ProcessPriorityClass.AboveNormal; } catch { }
             try
             {
-                // Disable Windows EcoQoS background window throttling so both Split Screen windows keep equal FPS
                 var state = new PROCESS_POWER_THROTTLING_STATE
                 {
                     Version = 1,
@@ -9001,162 +7810,9 @@ namespace ReVIvedRadmin
             catch { }
         }
 
-        private string StartSplitLocalServer(string password, out string err)
-        {
-            err = null;
-            string srvExe = Path.Combine(_rootDir, "server", "revived-server.exe");
-            if (!File.Exists(srvExe))
-            {
-                err = "Не найден локальный сервер: " + srvExe;
-                return null;
-            }
-
-            if (_splitServerProc != null && !_splitServerProc.HasExited && SplitScreenHelper.IsUdpPortListening(_splitServerPortNum))
-                return "127.0.0.1:" + _splitServerPortNum;
-
-            try { if (_splitServerProc != null && !_splitServerProc.HasExited) _splitServerProc.Kill(); } catch { }
-            _splitServerProc = null;
-
-            int port = SplitScreenHelper.FindFreeLocalUdpPort(7790, 7810);
-            _splitServerPortNum = port;
-            string tomlPath = Path.Combine(_dataDir, "split-local-server.toml");
-            File.WriteAllText(tomlPath, SplitScreenHelper.BuildLocalLoopbackToml(port, password ?? ""), new UTF8Encoding(false));
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = srvExe,
-                Arguments = "--config \"" + tomlPath + "\"",
-                WorkingDirectory = Path.GetDirectoryName(srvExe),
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            ApplyVideo(psi);
-            _splitServerProc = Process.Start(psi);
-            try { if (_splitServerProc != null && !_splitServerProc.HasExited) _splitServerProc.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
-
-            // Wait up to 2.5s until 127.0.0.1:<port> is actively bound so both game windows connect on first try
-            var deadline = DateTime.UtcNow.AddMilliseconds(2500);
-            while (DateTime.UtcNow < deadline)
-            {
-                if (_splitServerProc == null || _splitServerProc.HasExited)
-                {
-                    err = "Локальный сервер Split Screen завершился сразу после запуска.";
-                    return null;
-                }
-                if (SplitScreenHelper.IsUdpPortListening(port))
-                    return "127.0.0.1:" + port;
-                Thread.Sleep(50);
-            }
-            return "127.0.0.1:" + port;
-        }
-
-        private void StopSplitScreen()
-        {
-            _splitKeepAlive = false;
-            int stopped = 0;
-            try { if (_splitProc1 != null && !_splitProc1.HasExited) { _splitProc1.Kill(); stopped++; } } catch { }
-            try { if (_splitProc2 != null && !_splitProc2.HasExited) { _splitProc2.Kill(); stopped++; } } catch { }
-            try { if (_splitServerProc != null && !_splitServerProc.HasExited) { _splitServerProc.Kill(); } } catch { }
-            _splitProc1 = null;
-            _splitProc2 = null;
-            _splitServerProc = null;
-            if (_splitStatus != null)
-            {
-                _splitStatus.Foreground = TextSub;
-                _splitStatus.Text = stopped > 0 ? ("Остановлено окон Split Screen: " + stopped + " (локальный сервер остановлен)") : "Активных окон Split Screen нет.";
-            }
-        }
-
-        private Process StartSplitInstance(string forkExe, string forkDir, string gameExe, string consoleProfile, int vramMb, int fps, int width, int height, string serverAddr, string playerName, string password, string customDataDir, string customCacheDir, string splitInputMode, string sessionDir, SplitControlProfile profile)
-        {
-            // Align render width/height to multiples of 16 px for VODKA reflection buffers
-            int rw = Math.Max(640, (width / 16) * 16);
-            int rh = Math.Max(480, (height / 16) * 16);
-            bool isVodka = IsVodkaExe(forkExe);
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = forkExe,
-                WorkingDirectory = forkDir,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            string dataDir = !string.IsNullOrEmpty(customDataDir) ? customDataDir : Path.Combine(_cfg.AppDataDir, "data");
-            string cacheDir = !string.IsNullOrEmpty(customCacheDir) ? customCacheDir : Path.Combine(_cfg.AppDataDir, "cache");
-            string noSdlDir = Path.Combine(_dataDir, "revived-split-no-sdl");
-            Directory.CreateDirectory(dataDir);
-            Directory.CreateDirectory(cacheDir);
-            Directory.CreateDirectory(noSdlDir);
-
-            string presets = Path.Combine(_rootDir, "presets", "locations.tsv");
-            var env = SplitScreenHelper.BuildSplitInstanceEnv(
-                rw, rh, fps, serverAddr, playerName, password,
-                splitInputMode, presets, sessionDir, dataDir, cacheDir, noSdlDir, forkDir, profile);
-            // Dedicated MFG Unlocker toggle (overrides launcher-config.json so user controls it directly)
-            if (_cfg.EnableMfgUnlocker)
-            {
-                string[] mfgCandidates = {
-                    Path.Combine(forkDir, "mfg", "MFGUnlocker.dll"),
-                    Path.Combine(_rootDir, "assets", "mfg", "MFGUnlocker.dll"),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VODKA", "mfg", "MFGUnlocker.dll")
-                };
-                foreach (string mp in mfgCandidates)
-                {
-                    if (File.Exists(mp)) { psi.EnvironmentVariables["LARP_MFG_UNLOCKER"] = mp; break; }
-                }
-            }
-            else
-            {
-                if (psi.EnvironmentVariables.ContainsKey("LARP_MFG_UNLOCKER"))
-                    psi.EnvironmentVariables.Remove("LARP_MFG_UNLOCKER");
-            }
-
-            ApplyVideo(psi);
-            foreach (var kv in env)
-                psi.EnvironmentVariables[kv.Key] = kv.Value;
-
-            string budgetArg = (isVodka && vramMb > 0) ? (" --card-budget " + vramMb) : "";
-            psi.Arguments = "run \"" + gameExe + "\" --execute --console " + consoleProfile + budgetArg + " -- -skipToIIS";
-
-            var proc = Process.Start(psi);
-            EnsureEqualSplitPerformance(proc);WatchGame(proc);
-            return proc;
-        }
-
-        private static void SyncSharedSaveDir(string srcDataDir, string dstDataDir)
-        {
-            if (string.IsNullOrEmpty(srcDataDir) || !Directory.Exists(srcDataDir)) return;
-            Directory.CreateDirectory(dstDataDir);
-            foreach (string dir in Directory.GetDirectories(srcDataDir, "*", SearchOption.AllDirectories))
-            {
-                string rel = dir.Substring(srcDataDir.Length).TrimStart('\\', '/');
-                if (rel.IndexOf("temp", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                try { Directory.CreateDirectory(Path.Combine(dstDataDir, rel)); } catch { }
-            }
-            foreach (string file in Directory.GetFiles(srcDataDir, "*", SearchOption.AllDirectories))
-            {
-                string fn = Path.GetFileName(file);
-                // Never copy lock/owner or crash log files so Player 2 opens cleanly without lock collisions
-                if (fn.Equals("nr-session.owner", StringComparison.OrdinalIgnoreCase) ||
-                    fn.EndsWith(".lock", StringComparison.OrdinalIgnoreCase) ||
-                    fn.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) continue;
-                string rel = file.Substring(srcDataDir.Length).TrimStart('\\', '/');
-                if (rel.IndexOf("temp", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                try
-                {
-                    string dst = Path.Combine(dstDataDir, rel);
-                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
-                    File.Copy(file, dst, true);
-                }
-                catch { }
-            }
-        }
-
-        private string ResolveActiveDataDir(){return SaveDir();}
         private string VodkaData()
         {
-            string fallback = String.IsNullOrWhiteSpace(_cfg.AppDataDir)?Local(@"larp\data"):Path.Combine(_cfg.AppDataDir, "data");
+            string fallback = String.IsNullOrWhiteSpace(_cfg.AppDataDir)?Local(@"app.skuza.vodka\data"):Path.Combine(_cfg.AppDataDir, "data");
             try
             {
                 string vodkaCfgPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
@@ -9178,205 +7834,6 @@ namespace ReVIvedRadmin
             return fallback;
         }
 
-        private void LaunchSplitScreen(){PrepareLaunch(null,LaunchSplitReady);}
-        private void LaunchSplitReady()
-        {
-            if (string.IsNullOrEmpty(FindForkExe(_cfg.VodkaDir)) ||
-                string.IsNullOrWhiteSpace(_cfg.GameDir) || !File.Exists(Path.Combine(_cfg.GameDir, "game_scarlett_master.exe")))
-            {
-                AutoDetectPaths(false);
-            }
-            string forkExe = FindForkExe(_cfg.VodkaDir);
-            string forkDir = !string.IsNullOrEmpty(forkExe) ? Path.GetDirectoryName(forkExe) : "";
-            string gameExe = Path.Combine(_cfg.GameDir ?? "", "game_scarlett_master.exe");
-            if (string.IsNullOrEmpty(forkExe) || !File.Exists(forkExe))
-            {
-                _splitStatus.Foreground = AccentCoral;
-                _splitStatus.Text = "Форк (vodka.exe / larp.exe) не найден. Выберите папку форка во вкладке «Настройки».";
-                SelectPage(7);
-                return;
-            }
-            if (!File.Exists(gameExe))
-            {
-                _splitStatus.Foreground = AccentCoral;
-                _splitStatus.Text = "GTA VI (game_scarlett_master.exe) не найдена. Укажите путь во вкладке «Настройки».";
-                SelectPage(7);
-                return;
-            }
-
-            // Ensure ReVIved LAN mod is installed (and remove any leftover split_input.dll so ReVIved's native REVIVED_PAD owns XInput)
-            string modsDir = Path.Combine(forkDir, "mods");
-            Directory.CreateDirectory(modsDir);
-            string oldSplitDll = Path.Combine(modsDir, "split_input.dll");
-            if (File.Exists(oldSplitDll)) try { File.Delete(oldSplitDll); } catch { }
-            string mSrc = Path.Combine(_rootDir, "mods", "revived-0.1.173-lan.dll");
-            string mDst = Path.Combine(modsDir, "revived-0.1.173-lan.dll");
-            if (File.Exists(mSrc) && (!File.Exists(mDst) || new FileInfo(mSrc).Length != new FileInfo(mDst).Length))
-                try { File.Copy(mSrc, mDst, true); } catch { }
-
-            int mpMode = _splitMpMode != null ? _splitMpMode.SelectedIndex : 0;
-            string serverAddr = "";
-            string serverPass = "";
-            string mpLabel = "";
-            if (mpMode == 0)
-            {
-                // Dedicated local loopback server (127.0.0.1) — zero ping, shared world on this PC only!
-                string srvErr;
-                serverAddr = StartSplitLocalServer("", out srvErr);
-                if (string.IsNullOrEmpty(serverAddr))
-                {
-                    _splitStatus.Foreground = AccentCoral;
-                    _splitStatus.Text = srvErr ?? "Не удалось запустить локальный сервер Split Screen (127.0.0.1).";
-                    return;
-                }
-                mpLabel = "Локальный сервер " + serverAddr + " (0 мс)";
-            }
-            else if (mpMode == 1)
-            {
-                if (_serverProc == null || _serverProc.HasExited)
-                    StartServer();
-                int hp = _cfg.HostPort > 0 ? _cfg.HostPort : 7777;
-                string bindHost = (_hostBind != null && !string.IsNullOrWhiteSpace(_hostBind.Text)) ? _hostBind.Text.Trim() : _radminIp;
-                if (string.IsNullOrWhiteSpace(bindHost)) bindHost = "127.0.0.1";
-                serverAddr = bindHost + ":" + hp;
-                serverPass = _hostPass != null ? _hostPass.Password : "";
-                mpLabel = "Хост Radmin " + serverAddr;
-            }
-            else
-            {
-                string ip = _splitServerIp != null ? _splitServerIp.Text.Trim() : "";
-                string pt = _splitServerPort != null ? _splitServerPort.Text.Trim() : "7777";
-                if (string.IsNullOrWhiteSpace(ip)) ip = _joinIp != null ? _joinIp.Text.Trim() : "127.0.0.1";
-                if (string.IsNullOrWhiteSpace(pt)) pt = "7777";
-                serverAddr = ip + ":" + pt;
-                serverPass = _splitServerPass != null ? _splitServerPass.Password : "";
-                mpLabel = "Сервер друга " + serverAddr;
-            }
-
-            // Read & persist per-player control & character profiles (no 2 accounts needed)
-            ReadSplitProfilesFromUi();
-            SaveConfig();
-            var p1Prof = _cfg.SplitP1Control;
-            var p2Prof = _cfg.SplitP2Control;
-            string p1Input = p1Prof.Device;
-            string p2Input = p2Prof.Device;
-            string p1Name = p1Prof.PlayerName;
-            string p2Name = p2Prof.PlayerName;
-
-            if (string.Equals(p1Input, p2Input, StringComparison.OrdinalIgnoreCase))
-            {
-                _splitStatus.Foreground = AccentCoral;
-                _splitStatus.Text = "Конфликт управления: оба игрока выбрали одно устройство (" + p1Input.ToUpperInvariant() + "). Выберите разные устройства ввода.";
-                RunSplitDiagnosticsAsync();
-                return;
-            }
-
-            int layoutMode = _splitLayout != null ? _splitLayout.SelectedIndex : 0;
-            bool borderless = _splitBorderless == null || _splitBorderless.IsChecked == true;
-            string consoleProfile = (_splitConsole != null && _splitConsole.SelectedIndex == 1) ? "series-x" : "series-s";
-            int vramMb = 6500;
-            if (_splitVram != null)
-            {
-                if (_splitVram.SelectedIndex == 1) vramMb = 5000;
-                else if (_splitVram.SelectedIndex == 2) vramMb = 8000;
-                else if (_splitVram.SelectedIndex == 3) vramMb = 0;
-            }
-            int fps = 60;
-            if (_splitFps != null) int.TryParse((_splitFps.SelectedItem ?? "60").ToString(), out fps);
-
-            System.Drawing.Rectangle r1, r2;
-            GetSplitRects(layoutMode, out r1, out r2);
-
-            string sessionDir = Path.Combine(_dataDir, "sessions", "split-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-            Directory.CreateDirectory(sessionDir);
-            string soloDataDir = ResolveActiveDataDir();
-            string p1DataDir, p2DataDir;
-            bool useCoopSave = _splitSyncSave == null || _splitSyncSave.IsChecked == true;
-            if (useCoopSave)
-            {
-                // Isolated shared co-op save with automatic restore point — never overwrites solo save!
-                SplitScreenHelper.PrepareCoopSaveDirs(_dataDir, soloDataDir, false, out p1DataDir, out p2DataDir);
-                RefreshSplitSnapshotsList();
-            }
-            else
-            {
-                p1DataDir = soloDataDir;
-                p2DataDir = Path.Combine(_dataDir, "split-p2", "data");
-                Directory.CreateDirectory(p2DataDir);
-            }
-            string p2CacheDir = Path.Combine(_dataDir, "split-p2", "cache");
-            Directory.CreateDirectory(p2CacheDir);
-
-            _splitStatus.Foreground = AccentGreen;
-            _splitStatus.Text = "Запускаются сразу оба окна (" + r1.Width + "×" + r1.Height + " @ " + fps + " FPS) → " + mpLabel + "...";
-
-            _splitKeepAlive = true;
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                try
-                {
-                    // Launch BOTH game windows immediately (tiny 350 ms stagger to prevent DXGI/init collision)
-                    _splitProc1 = StartSplitInstance(forkExe, forkDir, gameExe, consoleProfile, vramMb, fps, r1.Width, r1.Height, serverAddr, p1Name, serverPass, p1DataDir, "", p1Input, sessionDir, p1Prof);
-                    Thread.Sleep(350);
-                    if (!_splitKeepAlive) return;
-                    _splitProc2 = StartSplitInstance(forkExe, forkDir, gameExe, consoleProfile, vramMb, fps, r2.Width, r2.Height, serverAddr, p2Name, serverPass, p2DataDir, p2CacheDir, p2Input, sessionDir, p2Prof);
-
-                    bool announced = false;
-                    bool initialFocusSet = false;
-                    while (_splitKeepAlive)
-                    {
-                        bool alive1 = _splitProc1 != null && !_splitProc1.HasExited;
-                        bool alive2 = _splitProc2 != null && !_splitProc2.HasExited;
-                        if (!alive1 && !alive2) break;
-
-                        if (alive1) EnsureEqualSplitPerformance(_splitProc1);
-                        if (alive2) EnsureEqualSplitPerformance(_splitProc2);
-
-                        bool ok1 = alive1 && ApplySplitWindowRect(_splitProc1, r1, borderless, false);
-                        bool ok2 = alive2 && ApplySplitWindowRect(_splitProc2, r2, borderless, false);
-
-                        // Simultaneous input focus routing:
-                        // Whichever window uses Keyboard+Mouse MUST hold foreground focus while the other
-                        // receives XInput gamepad in background via REVIVED_PAD.
-                        if (ok1 && ok2 && (p1Input == "mnk" || p2Input == "mnk"))
-                        {
-                            IntPtr hMnk = FindMainWindowForPid(p1Input == "mnk" ? _splitProc1.Id : _splitProc2.Id);
-                            IntPtr hPad = FindMainWindowForPid(p1Input == "mnk" ? _splitProc2.Id : _splitProc1.Id);
-                            if (hMnk != IntPtr.Zero)
-                            {
-                                IntPtr fg = GetForegroundWindow();
-                                if (!initialFocusSet || (hPad != IntPtr.Zero && fg == hPad))
-                                {
-                                    BringWindowToTop(hMnk);
-                                    SetForegroundWindow(hMnk);
-                                    initialFocusSet = true;
-                                }
-                            }
-                        }
-
-                        if (ok1 && ok2 && !announced)
-                        {
-                            announced = true;
-                            Dispatcher.BeginInvoke(new Action(() =>
-                            {
-                                _splitStatus.Foreground = AccentGreen;
-                                _splitStatus.Text = "Split Screen активен (" + fps + " FPS × 2): " + p1Name + " [" + p1Prof.Character + ", " + p1Input.ToUpper() + "] + " + p2Name + " [" + p2Prof.Character + ", " + p2Input.ToUpper() + "] • " + mpLabel;
-                            }));
-                        }
-                        Thread.Sleep(350);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        _splitStatus.Foreground = AccentCoral;
-                        _splitStatus.Text = "Ошибка Split Screen: " + ex.Message;
-                    }));
-                }
-            });
-        }
-
         // ---- LAUNCH GAME (VODKA + REVIVED) ----
         private void LaunchGame(string ip,string portStr,string password){
             if(_me==null||!_me.Ok||!IsAllowedRadminOrLanIp(ip)){LaunchReady(ip,portStr,password);return;}
@@ -9389,7 +7846,7 @@ namespace ReVIvedRadmin
             {
                 _playStatus.Foreground = AccentCoral;
                 _playStatus.Text = "Сначала войдите или создайте аккаунт во вкладке «Аккаунт».";
-                SelectPage(6);
+                SelectPage(5);
                 return;
             }
             if (!IsAllowedRadminOrLanIp(ip))
@@ -9415,15 +7872,15 @@ namespace ReVIvedRadmin
             if (string.IsNullOrEmpty(forkExe) || !File.Exists(forkExe))
             {
                 _playStatus.Foreground = AccentCoral;
-                _playStatus.Text = "Форк (vodka.exe / larp.exe) не найден. Выберите папку форка во вкладке «Настройки».";
-                SelectPage(7);
+                _playStatus.Text = "Форк (vodka.exe) не найден. Выберите папку форка во вкладке «Настройки».";
+                SelectPage(6);
                 return;
             }
             if (!File.Exists(gameExe))
             {
                 _playStatus.Foreground = AccentCoral;
                 _playStatus.Text = "GTA VI (game_scarlett_master.exe) не найдена. Укажите путь во вкладке «Настройки».";
-                SelectPage(7);
+                SelectPage(6);
                 return;
             }
 
@@ -9451,7 +7908,7 @@ namespace ReVIvedRadmin
             string sessionDir = Path.Combine(_dataDir, "sessions", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
             Directory.CreateDirectory(sessionDir);
 
-            // Launch vodka.exe (or larp.exe) DIRECTLY, automatically reading and applying all user settings from VODKA's launcher-config.json!
+            // Launch vodka.exe DIRECTLY, automatically reading and applying all user settings from VODKA's launcher-config.json!
             bool isVodka = IsVodkaExe(forkExe);
             string effectiveConsole = _cfg.ConsoleProfile;
             bool skipIntro = true;
