@@ -939,7 +939,14 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
-                    Version = "5.2.0",
+                    Version = "5.2.1",
+                Date = "2026-12-26",
+                Summary = "Обновлены баннеры вкладок из пакета VisionStudio",
+                Details = "• Встроены новые обложки всех 8 вкладок из VisionStudio.zip (vice-sunset.jpg, coast-pair.png, tab_host, tab_mods, tab_friends, tab_account, tab_settings, tab_monitor)"
+            },
+            new ReleaseNoteEntry
+            {
+                Version = "5.2.0",
                 Date = "2026-12-26",
                 Summary = "Полностью новые обложки и баннеры всех 8 вкладок в стиле ZexM Obsidian",
                 Details = "• Сгенерированы и встроены 8 новых фирменных баннеров в едином тёмно-обсидиановом стиле Vice City Neon-Noir для всех вкладок: «Играть», «Играть вдвоем», «Свой сервер», «Моды», «Друзья», «Аккаунт», «Настройки» и «Монитор»"
