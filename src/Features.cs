@@ -939,6 +939,13 @@ namespace ReVIvedRadmin
             {
                 new ReleaseNoteEntry
                 {
+                    Version = "5.2.15",
+                    Date = "2026-12-26",
+                    Summary = "Закруглённые края окна лаунчера (Windows 11 DWM + fallback для Windows 10)",
+                    Details = "• Добавлены аппаратно-сглаженные закруглённые углы окна через Windows 11 DWM (DWMWA_WINDOW_CORNER_PREFERENCE) с темой рамки и плавным fallback-скруглением для Windows 10\n• В развёрнутом на весь экран режиме углы автоматически выравниваются без зазоров"
+                },
+                new ReleaseNoteEntry
+                {
                     Version = "5.2.14",
                     Date = "2026-12-26",
                     Summary = "Кнопка меню «•••» доступна только пользователям с правами администратора",

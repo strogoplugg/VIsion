@@ -442,8 +442,65 @@ namespace ReVIvedRadmin
         private struct PROCESS_POWER_THROTTLING_STATE { public uint Version; public uint ControlMask; public uint StateMask; }
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
+        private Border _windowFrame;
+        private bool _dwmRoundingSupported;
         private IntPtr _appSmallHicon = IntPtr.Zero;
         private IntPtr _appBigHicon = IntPtr.Zero;
+
+        private void ApplyWindowRounding()
+        {
+            try
+            {
+                bool maximized = WindowState == WindowState.Maximized;
+                if (_windowFrame != null)
+                {
+                    _windowFrame.CornerRadius = maximized ? new CornerRadius(0) : new CornerRadius(12);
+                    _windowFrame.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
+                }
+                IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return;
+
+                // Windows 11 native DWM rounded corners (hardware-antialiased + native drop shadow)
+                int pref = maximized ? 1 : 2; // 1 = DWMWCP_DONOTROUND, 2 = DWMWCP_ROUND
+                int hr = DwmSetWindowAttribute(hwnd, 33, ref pref, 4);
+                if (hr == 0)
+                {
+                    _dwmRoundingSupported = true;
+                    var bc = Ink(BorderCol);
+                    int colorRef = maximized ? unchecked((int)0xFFFFFFFE) : (bc.R | (bc.G << 8) | (bc.B << 16));
+                    DwmSetWindowAttribute(hwnd, 34, ref colorRef, 4);
+                    return;
+                }
+
+                // Windows 10 fallback: SetWindowRgn rounded clip
+                if (!_dwmRoundingSupported)
+                {
+                    if (maximized)
+                    {
+                        SetWindowRgn(hwnd, IntPtr.Zero, true);
+                    }
+                    else if (ActualWidth > 1 && ActualHeight > 1)
+                    {
+                        var src = PresentationSource.FromVisual(this);
+                        double sx = src != null && src.CompositionTarget != null ? src.CompositionTarget.TransformToDevice.M11 : 1.0;
+                        double sy = src != null && src.CompositionTarget != null ? src.CompositionTarget.TransformToDevice.M22 : 1.0;
+                        int pw = (int)Math.Round(ActualWidth * sx);
+                        int ph = (int)Math.Round(ActualHeight * sy);
+                        int rx = (int)Math.Round(24 * sx);
+                        int ry = (int)Math.Round(24 * sy);
+                        IntPtr rgn = CreateRoundRectRgn(0, 0, pw + 1, ph + 1, rx, ry);
+                        if (rgn != IntPtr.Zero) SetWindowRgn(hwnd, rgn, true);
+                    }
+                }
+            }
+            catch { }
+        }
 
         private void ApplyWin32WindowIcons()
         {
@@ -614,13 +671,15 @@ namespace ReVIvedRadmin
             Title = "VIsion v" + SocialService.AppVersion;
             var appIcon = LoadEmbeddedImage("revi-icon.png");
             if (appIcon != null) Icon = appIcon;
-            SourceInitialized += (s, e) => ApplyWin32WindowIcons();
+            SourceInitialized += (s, e) => { ApplyWin32WindowIcons(); ApplyWindowRounding(); };
+            StateChanged += (s, e) => ApplyWindowRounding();
+            SizeChanged += (s, e) => { if (!_dwmRoundingSupported) ApplyWindowRounding(); };
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.CanResize;
             WindowChrome.SetWindowChrome(this, new WindowChrome
             {
                 CaptionHeight = 44,
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(14),
                 GlassFrameThickness = new Thickness(0),
                 ResizeBorderThickness = new Thickness(6),
                 UseAeroCaptionButtons = false
@@ -2485,13 +2544,17 @@ namespace ReVIvedRadmin
             windowRoot.Children.Add(new Border { Background=new LinearGradientBrush(Ink(BgSidebar),Ink(BgWindow),40),IsHitTestVisible=false });
             windowRoot.Children.Add(rootDock);
             AttachNewYearOverlays(windowRoot);
-            Content = new Border
+            _windowFrame = new Border
             {
                 Background = BgWindow,
                 BorderBrush = BorderCol,
-                BorderThickness = new Thickness(1),
+                BorderThickness = WindowState == WindowState.Maximized ? new Thickness(0) : new Thickness(1),
+                CornerRadius = WindowState == WindowState.Maximized ? new CornerRadius(0) : new CornerRadius(12),
+                ClipToBounds = true,
                 Child = InstallGlassMenu(windowRoot)
             };
+            Content = _windowFrame;
+            ApplyWindowRounding();
             UpdateAdminControls();
             ApplyStreamerModeUi();
         }
