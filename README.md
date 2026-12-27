@@ -26,15 +26,20 @@
 
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe">
-    <img src="https://img.shields.io/badge/Скачать-VIsion%20Setup-FF4769?style=for-the-badge&logo=windows" alt="Download VIsion Setup" />
-  </a>
+    <img src="assets/readme-badges/setup.svg" alt="Скачать VIsion Setup" width="206" height="32" />
+  </a>&nbsp;
   <a href="https://github.com/strogoplugg/VIsion/releases/latest">
-    <img src="https://img.shields.io/github/v/release/strogoplugg/VIsion?style=for-the-badge&label=%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=38bdf8" alt="Latest Version" />
-  </a>
+    <img src="assets/readme-badges/release.svg" alt="VIsion 5.3.32" width="152" height="32" />
+  </a>&nbsp;
   <a href="https://github.com/strogoplugg/VIsion/releases">
-    <img src="https://img.shields.io/github/downloads/strogoplugg/VIsion/total?style=for-the-badge&label=Downloads&color=3BE8B0" alt="Total Downloads" />
-  </a>
-  <img src="https://img.shields.io/badge/Платформа-Windows%2010%2F11%20x64-141925?style=for-the-badge" alt="Windows x64" />
+    <img src="assets/readme-badges/downloads.svg" alt="Все загрузки и релизы" width="160" height="32" />
+  </a>&nbsp;
+  <img src="assets/readme-badges/platform.svg" alt="Windows 10/11 x64" width="216" height="32" />
+</p>
+<p align="center">
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe">Скачать установщик</a> ·
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest">Последний релиз</a> ·
+  <a href="https://github.com/strogoplugg/VIsion/releases">Все версии</a>
 </p>
 
 ---
