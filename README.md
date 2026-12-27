@@ -28,9 +28,6 @@
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe">
     <img src="https://img.shields.io/badge/Скачать-VIsion%20Setup-FF4769?style=for-the-badge&logo=windows" alt="Download VIsion Setup" />
   </a>
-  <a href="https://github.com/strogoplugg/VIsion/releases/download/v5.3.13/VIsion-Setup.exe">
-    <img src="https://img.shields.io/badge/Direct%20Download-v5.3.13-38bdf8?style=for-the-badge&logo=windows" alt="Download VIsion v5.3.13" />
-  </a>
   <a href="https://github.com/strogoplugg/VIsion/releases/latest">
     <img src="https://img.shields.io/github/v/release/strogoplugg/VIsion?style=for-the-badge&label=%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=38bdf8" alt="Latest Version" />
   </a>
@@ -42,7 +39,18 @@
 
 ---
 
-## Что нового в v5.3.13 (Launcher Edition)
+## VIsion 5.3.32: адаптивные триггеры на мыши
+
+В зале и при сверлении контейнера теперь можно плавно менять усилие мышью не только на **VODKA Continued 1.1.2-beta.2**, но и на **стабильной 1.1.2** (Windows x64). Для каждой версии VIsion использует своё совместимое ядро. Заменять оригинальный файл или скачивать ядро отдельно не нужно.
+
+1. Если лаунчер уже установлен, нажми **«Проверить обновления»**. Для первой установки используй кнопку **«Скачать VIsion Setup»** вверху страницы.
+2. В настройках VIsion выбери **оригинальный `vodka-continued.exe`** нужной версии. До запуска игры нажми **Ctrl+M**, включи автоматическое определение мини-игр и выбери нужные режимы. Чтобы распознавать дрель по круглому индикатору ЛКМ, отдельно включи **«Распознавать дрель по индикатору ЛКМ»**. Папка VODKA должна быть доступна для записи: лаунчер разместит подходящее ядро рядом с оригиналом.
+3. Запусти игру через VIsion. Если мини-игра не распозналась автоматически, нажми **F7** у дрели или **Ctrl+F9** в зале. Повторное нажатие того же сочетания возвращает обычное управление.
+
+[Примечания к выпуску 5.3.32](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.32) · [Исходники обоих ядер VODKA Continued (GPLv3)](https://github.com/strogoplugg/VIsion/releases/download/v5.3.32/VODKA-Continued-VIsion-5.3.32-source.zip)
+
+<details>
+<summary>Ранее в v5.3.13 (Launcher Edition)</summary>
 
 - **Новая анимация запуска игры (`LaunchFeedback`)** — при подготовке и запуске игры (включая режим **ViceTwice**) отображается объёмная сборка фирменного знака **VI со звездой** и подсветкой в цветах активной темы.
 
@@ -98,6 +106,8 @@
 - **Новые баннеры всех 8 вкладок** — единый тёмно-обсидиановый стиль **ZexM Obsidian + Vice City Neon-Noir**.
 - **Перенос модов и плагинов между форками** — кнопка **«⇄ Перенести моды»** во вкладке «Моды» позволяет отдельно переносить `.dll` (`mods\`) и `.asi` (`plugins\`) с сопутствующими конфигами.
 - **Автообновление ViceTwice и апдейтер без лимитов API** — автоматическая проверка релизов `ViceTwice` на `git.gtahub.st`, транзакционное обновление лаунчера с SHA-256 без ошибки 403, автосинхронизация рантаймов `D3D12` / `DLSS` / `SDL3` для **VODKA Continued**.
+
+</details>
 
 > **О составе установщика:** чистая установка `VIsion-Setup.exe` (Launcher Edition) содержит сам Windows-лаунчер, его ресурсы и исходники, и не включает игру, игровой сервер или сторонние моды. Существующие пользовательские файлы, сейвы и моды при обновлении не удаляются.
 
