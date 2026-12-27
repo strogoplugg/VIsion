@@ -34,7 +34,7 @@
   <a href="https://github.com/strogoplugg/VIsion/releases">
     <img src="assets/readme-badges/downloads.svg" alt="Все загрузки и релизы" width="160" height="32" />
   </a>&nbsp;
-  <img src="assets/readme-badges/platform.svg" alt="Windows 10/11 x64" width="216" height="32" />
+  <img src="assets/readme-badges/platform.svg" alt="Windows 10/11 x64" width="248" height="32" />
 </p>
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe">Скачать установщик</a> ·
