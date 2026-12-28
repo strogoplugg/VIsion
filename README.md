@@ -26,7 +26,7 @@
 
 You'll need Windows x64, your GTA VI files and a compatible runtime. The installer includes VIsion, its resources and launcher source code. The game, standalone server and third-party mods are separate.
 
-Starting with VIsion 5.3.34, setup and first launch default to English. Select **EN**, **RU** or **UA** at the top of the launcher. VIsion remembers your choice when you reopen it.
+Starting with VIsion 5.3.34, setup and the launcher follow your Windows display language. English, Russian and Ukrainian are supported. Other languages fall back to English. Select **EN**, **RU** or **UA** at the top of the launcher. VIsion remembers your choice when you reopen it.
 
 1. Download and run **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe)**.
 2. Open **Settings**. If VIsion didn't find the game, select the folder containing `game_scarlett_master.exe`.
