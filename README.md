@@ -1,110 +1,106 @@
 <p align="center">
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest">
-    <img src="docs/screenshots/winter-5333.png" width="100%" alt="VIsion Launcher 5.3.33 — зимний выпуск для GTA VI" />
-  </a>
+  <strong>English</strong> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup.svg" height="32" alt="Скачать VIsion Setup" /></a>
-  <a href="https://github.com/strogoplugg/VIsion/releases"><img src="assets/readme-badges/downloads.svg" height="32" alt="Все загрузки" /></a>
-  <img src="assets/readme-badges/platform.svg" height="32" alt="Windows 10/11 x64" />
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="docs/screenshots/winter-en.png" width="100%" alt="VIsion Launcher · GTA VI" /></a>
 </p>
 
 <p align="center">
-  <a href="#первый-запуск">Первый запуск</a> ·
-  <a href="#адаптивные-триггеры">Зал и дрель</a> ·
-  <a href="#игра-с-друзьями">Кооператив</a> ·
-  <a href="#помощь">Помощь</a> ·
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest">Последний релиз</a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
+  <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
-**VIsion Launcher** помогает запустить GTA VI на ПК, подключиться к друзьям и настроить игру под мышь и клавиатуру. С главного экрана можно вернуться в прошлую сессию, открыть управление и графику или настроить плавное нажатие кнопок мыши для мини-игр.
+<p align="center"><sub>The counter includes all files downloaded from public releases. GitHub Actions checks it hourly.</sub></p>
 
-> **Уже пользуешься VIsion?** Нажми **«Проверить обновления»** в лаунчере. Список изменений откроется при первом запуске новой версии. Позже его можно перечитать на вкладке **«Играть» → «Что нового»**.
+<p align="center">
+  <a href="#getting-started">Getting started</a> · <a href="#adaptive-triggers">Adaptive triggers</a> · <a href="#playing-with-friends">Playing with friends</a> · <a href="#help">Help</a> · <a href="https://github.com/strogoplugg/VIsion/releases/latest">Latest release</a>
+</p>
 
-<p align="center"><sub>Счётчик «Все загрузки» суммирует скачивания файлов всех публичных релизов. GitHub Actions проверяет число раз в час.</sub></p>
+**VIsion Launcher** brings GTA VI co-op, mods and mouse controls together on Windows. From the Play tab you can resume your last session, change graphics settings or set up pressure-sensitive controls for the gym and the drill.
 
-## Первый запуск
+> **Already installed?** Select **Check for updates** in VIsion. After an update, the launcher shows the release notes once. Open **Play → What's new** to read them again.
 
-Для игры понадобятся Windows x64, файлы GTA VI и совместимый форк. Установщик VIsion содержит лаунчер, его ресурсы и исходники. Игру, отдельный сервер и сторонние моды нужно установить отдельно.
+## Getting started
 
-1. Скачай **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe)** и запусти установщик.
-2. Открой **«Настройки»**. Если автоматический поиск пропустил игру, укажи папку с `game_scarlett_master.exe`.
-3. Выбери папку **VODKA Continued** с оригинальным `vodka-continued.exe` или **VODKA** с `vodka.exe`. Проверь название в карточке **«Активный форк»**.
-4. Для игры на мыши сначала [настрой триггеры](#адаптивные-триггеры), если они тебе нужны. Затем нажми **«Играть сейчас»**.
+You'll need Windows x64, your GTA VI files and a compatible runtime. The installer includes VIsion, its resources and launcher source code. The game, standalone server and third-party mods are separate.
 
-Для следующего запуска подойдёт кнопка **«Быстрый запуск»**. Если игра уже открыта, VIsion покажет уведомление и не запустит вторую копию.
+Starting with VIsion 5.3.34, setup and first launch default to English. Select **EN**, **RU** or **UA** at the top of the launcher. VIsion remembers your choice when you reopen it.
 
-## Адаптивные триггеры
+1. Download and run **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe)**.
+2. Open **Settings**. If VIsion didn't find the game, select the folder containing `game_scarlett_master.exe`.
+3. Select the **VODKA Continued** folder containing the original `vodka-continued.exe`, or the **VODKA** folder containing `vodka.exe`. Check the **Active runtime** card.
+4. If you want [adaptive triggers](#adaptive-triggers), set them up before starting the game. Then select **Play now**.
 
-В зале можно плавно ослаблять хват, а при сверлении контейнера — удерживать усилие в розовой зоне. Для автоопределения подходят оригинальные сборки **VODKA Continued 1.1.2** и **1.1.2-beta.2** для Windows x64.
+Use **Quick Launch** next time. If the game is already running, VIsion displays a notice and prevents a second launch.
 
-**До запуска игры** нажми <kbd>Ctrl</kbd> + <kbd>M</kbd> или открой **«Настройки адаптивных триггеров (для ПК)»**. Включи **«Автоматическое определение мини-игр»** и выбери нужные режимы.
+## Adaptive triggers
 
-| Режим | Как играть | Ручное включение |
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VODKA Continued 1.1.3 requires VIsion 5.3.34 or later.** The first supported VIsion release for 1.1.2 is 5.3.32. The original 1.1.2-beta.2 build is also supported. Use Windows x64 builds.
+
+**Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
+
+| Mode | How to use it | Manual toggle |
 | --- | --- | --- |
-| **Зал** | Зажимай ЛКМ и ПКМ по подсказкам. Усилие каждой руки снижается независимо. Начни с **900 мс**. Для быстрого отпускания выбери 500 мс, для медленного — 1400 мс. | <kbd>Ctrl</kbd> + <kbd>F9</kbd> |
-| **Дрель у контейнера** | Удерживай ЛКМ до розовой зоны. Первые **30 %** набираются за **0,6 с**. Коротко отпусти кнопку, чтобы ослабить нажим. При повторном нажатии усилие продолжит расти с текущего уровня. | <kbd>F7</kbd> |
+| **Gym** | Hold the left and right mouse buttons as prompted. Each hand releases independently. Start with **900 ms**. Choose 500 ms for a faster release or 1400 ms for a slower one. | <kbd>Ctrl</kbd> + <kbd>F9</kbd> |
+| **Container drill** | Hold the left mouse button to build pressure. It reaches **30% in 0.6 seconds**. Release briefly to ease off, then press again to continue from the current level. | <kbd>F7</kbd> |
 
-**Если дрель не распознаётся**, включи **«Распознавать дрель по индикатору ЛКМ»**. Это дополнительный режим. Он проверяет область в центре активного окна игры, не сохраняет и не отправляет кадры.
+**If the drill isn't detected**, enable **Detect the drill by the mouse indicator**. This optional feature checks a small area in the centre of the active game window. It doesn't save or send screenshots.
 
-Если включил режим вручную, после мини-игры нажми ту же комбинацию ещё раз. Вернуться к инструкции можно кнопкой **«Как это работает»**.
+If you enabled a mode manually, press the same shortcut again when you're done. Select **How it works** to reopen the guide.
 
-## Игра с друзьями
+## Playing with friends
 
-- **Вдвоём через ViceTwice.** Открой **«Играть вдвоём»**. Проверь версию ViceTwice, выбери роль хоста или подключись к другу.
-- **На своём сервере.** Хост открывает **«Свой сервер»** и передаёт участникам адрес и UDP-порт. При игре через Radmin VPN или Tailscale все участники должны быть в одной сети.
-- **Подключение.** На вкладке **«Играть»** введи адрес хоста, порт и пароль, если он задан. Кнопка **«Пинг»** поможет проверить доступность хоста. Для повторного входа используй **«Продолжить прошлую сессию»**.
+- **Two-player co-op.** Open the co-op tab, check the ViceTwice version and choose whether to host or join a friend.
+- **Private server.** Start a server from the server tab and share the host address and UDP port with your friends. If you use Radmin VPN or Tailscale, join the same network.
+- **Joining a session.** On the Play tab, enter the host address, port and password if required. Select **Ping** to check connectivity. Use the last session card to reconnect later.
 
-## Что ещё можно настроить
+## Launcher features
 
-| Раздел | Возможности |
+| Section | What you can do |
 | --- | --- |
-| **Управление и графика** | Редактор `bindings.ini`, чувствительность мыши, разрешение, лимит FPS, масштабирование и генерация кадров. Доступные параметры зависят от форка. |
-| **Моды** | Установка из каталога или с ПК, выбор папок, перенос модов `.dll` и плагинов `.asi` между форками через **«Перенести моды»**. |
-| **Дополнения** | Синхронизация переключателей **Ultimate Edition** и **Vice City Pack** с настройками VODKA Continued. |
-| **Монитор** | Графики загрузки процессора и видеокарты, памяти, задержки и потери пакетов. |
-| **Оформление** | 10 тем, боковое или нижнее меню, русский, английский и украинский языки. Снег, гирлянду и шапки можно отключить отдельно. |
+| **Controls and graphics** | Edit `bindings.ini`, adjust mouse sensitivity, resolution and frame rate limits, and configure upscaling and frame generation. Available options depend on the runtime. |
+| **Mods** | Install mods from the catalogue or your PC, choose folders, and transfer `.dll` mods and `.asi` plugins between runtimes. |
+| **Add-ons** | Sync the Ultimate Edition and Vice City Pack toggles with VODKA Continued. |
+| **Monitor** | Track CPU, GPU and memory usage, latency and packet loss. |
+| **Appearance** | Choose from 10 themes, side or bottom navigation and three languages. Toggle snow, festive lights and hats separately. |
 
-### Зимний выпуск [5.3.33](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.33)
+### Winter intro
 
-В теме **«Новогодняя»** логотип въезжает слева на санях Деда Мороза. Из звезды вылетает подарок, и открывается главное окно. Шапка на кнопке **«Быстрый запуск»** теперь видна целиком.
+Choose the New Year theme and select **Preview intro** in Settings. The logo rides in on a sleigh and a gift flies out of its star. Click or press <kbd>Esc</kbd> to skip it.
 
-Чтобы повторить анимацию, выбери тему **«Новогодняя»** и нажми **«Посмотреть заставку»** в настройках. Пропустить её можно щелчком мыши или клавишей <kbd>Esc</kbd>.
-
-## Помощь
+## Help
 
 <details>
-<summary><b>Переключатель автоопределения недоступен</b></summary>
+<summary><b>Automatic detection is unavailable</b></summary>
 
-Проверь версию и путь к оригинальному `vodka-continued.exe`. Лаунчер сверяет контрольную сумму файла и размещает подходящее ядро рядом с ним. Для этого нужна запись в папку VODKA. Оригинальный файл остаётся на месте. Вручную выбирать `vodka-continued-vision-*.exe` не нужно.
+Check the VIsion and VODKA Continued versions and select the original `vodka-continued.exe`. The launcher verifies its checksum and places a compatible engine alongside it. VIsion needs write access to that folder. The original stays in place. Leave the `vodka-continued-vision-*.exe` files to VIsion.
 
 </details>
 
 <details>
-<summary><b>Друг не может подключиться</b></summary>
+<summary><b>A friend can't connect</b></summary>
 
-Проверь, запущен ли сервер и совпадают ли адрес, UDP-порт и пароль. Если используете VPN, сверьте адрес хоста с адресом в выбранной сети. На вкладке «Монитор» можно проверить задержку и потери пакетов.
+Check that the server is running and that the address, UDP port and password match. If you use a VPN, use the host's address on that network. Check latency and packet loss in Monitor.
 
 </details>
 
 <details>
-<summary><b>Как сообщить об ошибке</b></summary>
+<summary><b>Report a problem</b></summary>
 
-Открой [новое обращение](https://github.com/strogoplugg/VIsion/issues/new). Укажи версии VIsion и форка, шаги для повторения проблемы и ожидаемый результат. Перед отправкой скриншота или фрагмента журнала скрой IP-адреса, пароли, токены и личные пути.
+[Open an issue](https://github.com/strogoplugg/VIsion/issues/new) with the launcher and runtime versions, steps to reproduce the problem and the expected result. Remove IP addresses, passwords, tokens and personal paths from screenshots and logs.
 
 </details>
 
-## Исходники и сборка
+## Building from source
 
-Для сборки **VIsion 5.3.33** используй папку `source-5.3.33` из [установщика этой версии](https://github.com/strogoplugg/VIsion/releases/download/v5.3.33/VIsion-Setup.exe). В каталоге `src` основной ветки пока лежит более ранняя версия лаунчера.
+Use the `source-<version>` folder provided by the [installer for your release](https://github.com/strogoplugg/VIsion/releases). The default branch contains an older launcher in `src`.
 
-Скопируй папку `source-5.3.33` в рабочий каталог. Открой PowerShell внутри копии на Windows с .NET Framework 4.8 и запусти скрипт сборки.
+Copy the entire versioned folder to a writable location on Windows with .NET Framework 4.8. Open PowerShell in the copy and run
 
 ```powershell
 .\src\Build.cmd
 ```
 
-Готовый `VIsion.exe` появится рядом с каталогами `src` и `assets`.
-
-[Исходники обоих ядер VODKA Continued и лицензия GPLv3](https://github.com/strogoplugg/VIsion/releases/download/v5.3.33/VODKA-Continued-VIsion-5.3.33-source.zip) · [Все версии VIsion](https://github.com/strogoplugg/VIsion/releases)
+You'll find `VIsion.exe` next to the `src` and `assets` folders. For the modified VODKA Continued engines and the GPLv3 licence, download the **source.zip** archive attached to the [matching release](https://github.com/strogoplugg/VIsion/releases).
