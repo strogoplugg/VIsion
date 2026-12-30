@@ -37,7 +37,7 @@ Use **Quick Launch** next time. If the game is already running, VIsion displays 
 
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.4 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.4.1 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
