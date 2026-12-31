@@ -37,7 +37,7 @@ Use **Quick Launch** next time. If the game is already running, VIsion displays 
 
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.4.1 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.4.2 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
@@ -53,8 +53,9 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 ## Playing with friends
 
 - **Two-player co-op.** Open the co-op tab, check the ViceTwice version and choose whether to host or join a friend.
-- **Private server.** Start a server from the server tab and share the host address and UDP port with your friends. If you use Radmin VPN or Tailscale, join the same network.
-- **Joining a session.** On the Play tab, enter the host address, port and password if required. Select **Ping** to check connectivity. Use the last session card to reconnect later.
+- **FasterMP servers.** Open **FasterMP**, enter your player name and search the server list. Choose **Join** next to a server with a free slot.
+- **LAN / VPN.** On **Play**, enter your name, the host address and UDP port to connect directly. The main **Play** button starts single-player.
+- **Hosting.** Only VIsion administrators can create a server from the launcher. Other players can still browse servers and join.
 
 ## Launcher features
 
@@ -82,7 +83,7 @@ Check the VIsion and VODKA Continued versions and select the original `vodka-con
 <details>
 <summary><b>A friend can't connect</b></summary>
 
-Check that the server is running and that the address, UDP port and password match. If you use a VPN, use the host's address on that network. Check latency and packet loss in Monitor.
+Check that the server is running and that the address and UDP port match. If you use a VPN, use the host's address on that network. Check latency and packet loss in Monitor.
 
 </details>
 
