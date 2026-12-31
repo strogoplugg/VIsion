@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
   <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.5" /></a>
   <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
@@ -30,14 +31,24 @@ Starting with VIsion 5.3.34, setup and the launcher follow your Windows display 
 
 1. Download and run **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe)**.
 2. Open **Settings**. If VIsion didn't find the game, select the folder containing `game_scarlett_master.exe`.
-3. Select the **VODKA Continued** folder containing the original `vodka-continued.exe`, or the **VODKA** folder containing `vodka.exe`. Check the **Active runtime** card.
+3. Select the **VODKA Continued** folder containing the original `vodka-continued.exe`, or the **VODKA** folder containing `vodka.exe`. For LMB, see the section below.
 4. If you want [adaptive triggers](#adaptive-triggers), set them up before starting the game. Then select **Play now**.
 
 Use **Quick Launch** next time. If the game is already running, VIsion displays a notice and prevents a second launch.
 
+## LARP More Better and shared saves
+
+**VIsion 5.5** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
+
+Graphics, controls, HUD and audio are in the normal settings for the selected runtime. Complete presets and device selection use the native editor. The runtime, configuration and caches are separate. FasterMP and ViceTwice remain available on VODKA Continued.
+
+**Shared saves (optional):** in Settings → Shared saves, confirm which existing progress should be used. Both copies must be yours and for the same supported title build. VIsion synchronizes the matching save profile of VODKA Continued 1.1.4 / 1.1.4-beta.2 ↔ LMB 0.9.1 before launch and after both runtimes exit while VIsion remains open; otherwise it checks at the next launch. If both copies change, choose the intended source. Backups are kept. Graphics, accounts, slots and caches are not merged.
+
+LMB's optional drill/gym HUD recognition displays notifications only; gym recognition needs calibration. Analog pressure in stock LMB remains manual. Live gameplay and real save migration have not been tested.
+
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.4.2 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.5 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
@@ -54,7 +65,7 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 
 - **Two-player co-op.** Open the co-op tab, check the ViceTwice version and choose whether to host or join a friend.
 - **FasterMP servers.** Open **FasterMP**, enter your player name and search the server list. Choose **Join** next to a server with a free slot.
-- **LAN / VPN.** On **Play**, enter your name, the host address and UDP port to connect directly. The main **Play** button starts single-player.
+- **Direct LAN / IP.** In FasterMP, enter your name, the host address and UDP port for direct LAN connection. The main **Play** button starts single-player.
 - **Hosting.** Only VIsion administrators can create a server from the launcher. Other players can still browse servers and join.
 
 ## Launcher features
@@ -83,7 +94,7 @@ Check the VIsion and VODKA Continued versions and select the original `vodka-con
 <details>
 <summary><b>A friend can't connect</b></summary>
 
-Check that the server is running and that the address and UDP port match. If you use a VPN, use the host's address on that network. Check latency and packet loss in Monitor.
+Check that the server is running and that the address and UDP port match. Check latency and packet loss in Monitor.
 
 </details>
 
