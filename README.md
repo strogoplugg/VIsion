@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
   <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.5" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.6.1" /></a>
   <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
@@ -22,6 +22,8 @@
 **VIsion Launcher** brings GTA VI co-op, mods and mouse controls together on Windows. From the Play tab you can resume your last session, change graphics settings or set up pressure-sensitive controls for the gym and the drill.
 
 > **Already installed?** Select **Check for updates** in VIsion. After an update, the launcher shows the release notes once. Open **Play → What's new** to read them again.
+
+**New in 5.6.1:** FasterMP downloads use the official signed file list; package downloads show real progress in the active theme. Supported graphics settings synchronize in both directions with the selected runtime. Local split-screen is no longer available; two-player ViceTwice co-op uses separate PCs and VODKA Continued.
 
 ## Getting started
 
@@ -38,17 +40,17 @@ Use **Quick Launch** next time. If the game is already running, VIsion displays 
 
 ## LARP More Better and shared saves
 
-**VIsion 5.5** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
+**VIsion 5.6.1** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
 
 Graphics, controls, HUD and audio are in the normal settings for the selected runtime. Complete presets and device selection use the native editor. The runtime, configuration and caches are separate. FasterMP and ViceTwice remain available on VODKA Continued.
 
-**Shared saves (optional):** in Settings → Shared saves, confirm which existing progress should be used. Both copies must be yours and for the same supported title build. VIsion synchronizes the matching save profile of VODKA Continued 1.1.4 / 1.1.4-beta.2 ↔ LMB 0.9.1 before launch and after both runtimes exit while VIsion remains open; otherwise it checks at the next launch. If both copies change, choose the intended source. Backups are kept. Graphics, accounts, slots and caches are not merged.
+**Shared saves (optional):** in Settings → Shared saves, confirm which existing progress should be used. Both copies must be yours and for the same supported title build. VIsion synchronizes the matching save profile of VODKA Continued 1.1.4 / 1.1.4-beta.2 / 1.1.5 / 1.1.6-beta.1 ↔ LMB 0.9.1 before launch and after both runtimes exit while VIsion remains open; otherwise it checks at the next launch. If both copies change, choose the intended source. Backups are kept. Graphics, accounts, slots and caches are not merged.
 
 LMB's optional drill/gym HUD recognition displays notifications only; gym recognition needs calibration. Analog pressure in stock LMB remains manual. Live gameplay and real save migration have not been tested.
 
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.5 supports automatic detection on VODKA Continued 1.1.4 and 1.1.4-beta.2 for Windows x64.** Automatic detection for 1.1.3 has been removed. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.6.1 supports automatic detection on verified VODKA Continued 1.1.5 and 1.1.6-beta.1 for Windows x64.** Automatic detection is disabled for earlier builds. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
