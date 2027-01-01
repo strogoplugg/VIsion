@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
   <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.7" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.7.1" /></a>
   <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
@@ -19,7 +19,7 @@
   <a href="#getting-started">Getting started</a> · <a href="#adaptive-triggers">Adaptive triggers</a> · <a href="#playing-with-friends">Playing with friends</a> · <a href="#help">Help</a> · <a href="https://github.com/strogoplugg/VIsion/releases/latest">Latest release</a>
 </p>
 
-**VIsion Launcher** brings GTA VI co-op, mods and mouse controls together on Windows. Select **Play** to start single-player or **Adjust graphics** next to it to change how the game looks. Open **FasterMP** to join a server.
+**VIsion Launcher** puts FasterMP multiplayer, mods and mouse controls for GTA VI in one Windows app. Select **Play** to start single-player or **Adjust graphics** next to it to change how the game looks. Open **FasterMP** to join a server.
 
 > **Already installed?** Select **Check for updates** in VIsion. After updating, press **Ctrl+K** and search for **Version history** to see earlier release notes.
 
@@ -32,6 +32,8 @@
 **New in 5.6.4:** the exact verified original VISE 1.1.0 input shim is accepted with VISE initialization disabled during FasterMP; unknown or chained proxies remain blocked. The main Play banner fade follows the selected theme.
 
 **New in 5.7:** graphics options are grouped and searchable, with explanations and an **Apply** button. Single-player readiness now checks the game files it actually needs. The starting screen stays open until the game window appears; press **Esc** on that screen to cancel the current launch.
+
+**New in 5.7.1:** The **Play together** tab and the ViceTwice integration have been removed. VIsion ignores old ViceTwice invites and leaves existing `.asi` files alone. Use **FasterMP** to play on a server. The header now shows just the version, and FasterMP has a symmetrical globe icon.
 
 ## Getting started
 
@@ -48,9 +50,9 @@ The **Play** button starts the selected runtime. You can still use **Quick launc
 
 ## LARP More Better and shared saves
 
-**VIsion 5.7** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
+**VIsion 5.7.1** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
 
-Graphics, controls, HUD and audio are in the normal settings for the selected runtime. Complete presets and device selection use the native editor. The runtime, configuration and caches are separate. FasterMP and ViceTwice remain available on VODKA Continued.
+Graphics, controls, HUD and audio are in the normal settings for the selected runtime. Complete presets and device selection use the native editor. The runtime, configuration and caches are separate. FasterMP is available on VODKA Continued.
 
 **Shared saves (optional):** in Settings → Shared saves, confirm which existing progress should be used. Both copies must be yours and for the same supported title build. VIsion synchronizes the matching save profile of VODKA Continued 1.1.4 / 1.1.4-beta.2 / 1.1.5 / 1.1.6-beta.1 ↔ LMB 0.9.1 before launch and after both runtimes exit while VIsion remains open; otherwise it checks at the next launch. If both copies change, choose the intended source. Backups are kept. Graphics, accounts, slots and caches are not merged.
 
@@ -58,7 +60,7 @@ LMB's optional drill/gym HUD recognition displays notifications only; gym recogn
 
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.7 supports automatic detection on verified VODKA Continued 1.1.5 and 1.1.6-beta.1 for Windows x64.** Automatic detection is disabled for earlier builds. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.7.1 supports automatic detection on verified VODKA Continued 1.1.5 and 1.1.6-beta.1 for Windows x64.** Automatic detection is disabled for earlier builds. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
@@ -73,7 +75,6 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 
 ## Playing with friends
 
-- **Two-player co-op.** Open the co-op tab, check the ViceTwice version and choose whether to host or join a friend.
 - **FasterMP servers.** Open **FasterMP**, enter your player name and search the server list. Choose **Join** next to a server with a free slot.
 - **Direct LAN / IP.** In FasterMP, enter your name, the host address and UDP port for direct LAN connection. The main **Play** button starts single-player.
 - **Hosting.** Only VIsion administrators can create a server from the launcher. Other players can still browse servers and join.
