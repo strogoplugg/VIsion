@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
   <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.7.1" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.7.8" /></a>
   <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
@@ -19,9 +19,11 @@
   <a href="#getting-started">Getting started</a> · <a href="#adaptive-triggers">Adaptive triggers</a> · <a href="#playing-with-friends">Playing with friends</a> · <a href="#help">Help</a> · <a href="https://github.com/strogoplugg/VIsion/releases/latest">Latest release</a>
 </p>
 
-**VIsion Launcher** puts FasterMP multiplayer, mods and mouse controls for GTA VI in one Windows app. Select **Play** to start single-player or **Adjust graphics** next to it to change how the game looks. Open **FasterMP** to join a server.
+**VIsion Launcher** runs your selected GTA VI runtime on Windows. Select **Play** for single-player or **Adjust graphics** to change its settings. On a supported VODKA Continued build, open **FasterMP** to play on a server.
 
 > **Already installed?** Select **Check for updates** in VIsion. After updating, press **Ctrl+K** and search for **Version history** to see earlier release notes.
+
+**New in 5.7.8:** Original CNF 2.0 replaces LARP More Better. Set its folder once, adjust graphics in VIsion and choose whether to share saves with VODKA Continued. The experimental HUD mod is not included; ReShade is not required.
 
 **New in 5.6.1:** FasterMP downloads use the official signed file list; package downloads show real progress in the active theme. Supported graphics settings synchronize in both directions with the selected runtime. Local split-screen is no longer available; two-player ViceTwice co-op uses separate PCs and VODKA Continued.
 
@@ -43,24 +45,26 @@ Starting with VIsion 5.3.34, setup and the launcher follow your Windows display 
 
 1. Download and run **[VIsion-Setup.exe](https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe)**.
 2. Open **Settings**. If VIsion didn't find the game, select the folder containing `game_scarlett_master.exe`.
-3. Select the **VODKA Continued** folder containing the original `vodka-continued.exe`, or the **VODKA** folder containing `vodka.exe`. For LMB, see the section below.
+3. Select **VODKA Continued** (`vodka-continued.exe`), **VODKA** (`vodka.exe`), or **CNF**. For CNF, select the extracted runtime folder and your game executable separately in **Settings**.
 4. If you want [adaptive triggers](#adaptive-triggers), set them up before starting the game. Then select **Play**.
 
 The **Play** button starts the selected runtime. You can still use **Quick launch** from other tabs when the window has room. If the game is already running, VIsion prevents a second launch.
 
-## LARP More Better and shared saves
+## CNF 2.0 and shared saves
 
-**VIsion 5.7.1** supports the official [LARP More Better 0.9.1 runtime](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.9.1) in a separate profile. Choose LARP More Better in Play or Settings → Runtime and fork. Download / verify the official package or select its existing complete folder. VIsion verifies the archive and all 46 files and saves the path. Use Set up game with your own lawfully obtained game files. No game files are included.
+**Set up CNF.** Use a separate folder for Original CNF 2.0, build `ee424ca0e9`. In **Settings → CNF runtime folder**, select the extracted folder containing `launch.cmd` and `bin/cnf.exe` (its enclosing folder is also accepted if unambiguous). Select your own game executable, then choose CNF on the Play screen. The game and CNF runtime are not bundled. VIsion no longer offers LARP More Better; it does not delete your old installation.
 
-Graphics, controls, HUD and audio are in the normal settings for the selected runtime. Complete presets and device selection use the native editor. The runtime, configuration and caches are separate. FasterMP is available on VODKA Continued.
+**Graphics and controls.** Change CNF's resolution, FOV and other native options from the launcher. Desktop, custom and 21:9/32:9 sizes keep the world wide; stock menus and HUD remain centered. For keyboard and mouse controls, install the matching [FiveNine TrueKeys game module](https://github.com/FiveNine/truekeys/releases/tag/v0.7.1) and CNF adapter separately. VIsion checks them before editing the active mapping. After calibration, drill/gym recognition in CNF identifies the on-screen prompt; it does not supply analog trigger pressure.
 
-**Shared saves (optional):** in Settings → Shared saves, confirm which existing progress should be used. Both copies must be yours and for the same supported title build. VIsion synchronizes the matching save profile of VODKA Continued 1.1.4 / 1.1.4-beta.2 / 1.1.5 / 1.1.6-beta.1 ↔ LMB 0.9.1 before launch and after both runtimes exit while VIsion remains open; otherwise it checks at the next launch. If both copies change, choose the intended source. Backups are kept. Graphics, accounts, slots and caches are not merged.
+**Mods and multiplayer.** CNF has its own compatibility page. **Transfer mods from VODKA** checks the source first: only compatible TrueKeys mouse settings can be copied to a new target configuration with confirmation. It does not copy DLLs, ASIs or loaders. FasterMP is not available on CNF. Ultimate Edition and Vice City Pack are shown as compatibility information, not switches.
 
-LMB's optional drill/gym HUD recognition displays notifications only; gym recognition needs calibration. Analog pressure in stock LMB remains manual. Live gameplay and real save migration have not been tested.
+**Shared saves are optional.** Close the game and both runtimes. In **Settings → Shared saves**, choose **Use VODKA saves** or **Use CNF saves** and confirm the source. Use your own matching profile and supported game build. VIsion copies game progress in either direction, backs up slots before replacing them and asks which copy to keep if both have changed. Mod-specific records and graphics settings stay separate. After the first import, load the intended slot in-game before continuing.
+
+**Previously installed the experimental add-on?** VIsion 5.7.8 does not include, require or automatically remove it. Close CNF and remove only the old `VI-CNF2-Ultrawide.addon64` from its add-on folder. If ReShade was installed solely for it, use ReShade Setup's **Uninstall** for the same `cnf.exe`. Leave other mods and loaders in place.
 
 ## Adaptive triggers
 
-Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.7.1 supports automatic detection on verified VODKA Continued 1.1.5 and 1.1.6-beta.1 for Windows x64.** Automatic detection is disabled for earlier builds. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
+Use the mouse buttons to ease off each trigger at the gym or keep the drill in the pink zone. **VIsion 5.7.8 supports automatic detection on verified VODKA Continued 1.1.5 and 1.1.6-beta.1 for Windows x64.** Automatic detection is disabled for earlier builds. If you still use 1.1.2 or 1.1.2-beta.2, [VIsion 5.3.35](https://github.com/strogoplugg/VIsion/releases/tag/v5.3.35) is the last release with automatic detection for those builds.
 
 **Before launching the game**, press <kbd>Ctrl</kbd> + <kbd>M</kbd> or select **Adaptive trigger settings (PC)**. Enable **Detect minigames automatically** and choose the modes you want.
 
@@ -75,6 +79,8 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 
 ## Playing with friends
 
+The options below apply to supported VODKA Continued installations, not CNF.
+
 - **FasterMP servers.** Open **FasterMP**, enter your player name and search the server list. Choose **Join** next to a server with a free slot.
 - **Direct LAN / IP.** In FasterMP, enter your name, the host address and UDP port for direct LAN connection. The main **Play** button starts single-player.
 - **Hosting.** Only VIsion administrators can create a server from the launcher. Other players can still browse servers and join.
@@ -84,7 +90,7 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 | Section | What you can do |
 | --- | --- |
 | **Controls and graphics** | Edit `bindings.ini`, adjust mouse sensitivity, resolution and frame rate limits, and configure upscaling and frame generation. Available options depend on the runtime. |
-| **Mods** | Install mods from the catalogue or your PC, choose folders, and transfer `.dll` mods and `.asi` plugins between runtimes. |
+| **Mods** | VODKA uses its own catalogue. In CNF, inspect compatibility first; only verified TrueKeys mouse settings can be transferred. |
 | **Add-ons** | Sync the Ultimate Edition and Vice City Pack toggles with VODKA Continued. |
 | **Monitor** | Track CPU, GPU and memory usage, latency and packet loss. |
 | **Appearance** | Choose from 10 themes, side or bottom navigation and three languages. Toggle snow, festive lights and hats separately. |
