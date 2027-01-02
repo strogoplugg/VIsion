@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/strogoplugg/VIsion/releases/latest/download/VIsion-Setup.exe"><img src="assets/readme-badges/setup-en.svg" height="32" alt="Download setup" /></a>
   <a href="https://github.com/strogoplugg/VIsion/releases" title="All downloads"><img src="assets/readme-badges/total-en.svg" height="32" alt="All downloads" /><img src="assets/readme-badges/downloads.svg" height="32" alt="↓" /></a>
-  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.8" /></a>
+  <a href="https://github.com/strogoplugg/VIsion/releases/latest"><img src="assets/readme-badges/release.svg" height="32" alt="VIsion 5.8.1" /></a>
   <img src="assets/readme-badges/platform-en.svg" height="32" alt="Windows 10/11 x64" />
 </p>
 
@@ -22,6 +22,8 @@
 **VIsion Launcher** runs your selected GTA VI runtime on Windows. Select **Play** for single-player or **Adjust graphics** to change its settings. On a supported VODKA Continued build, open **FasterMP** to play on a server.
 
 > **Already installed?** Select **Check for updates** in VIsion. After updating, press **Ctrl+K** and search for **Version history** to see earlier release notes.
+
+**New in 5.8.1:** FasterMP clean mode now recognizes the official Windows x64 build of VODKA Continued 1.1.6 Beta 2. New official stable and beta builds can also be verified automatically before starting FasterMP when their release layout and online code remain compatible.
 
 **New in 5.8:** **Benchmark** now sits beside **Settings** in both navigation layouts. Run the same route before and after a graphics change, then compare the results. The benchmark is optional; ordinary play needs no extra download.
 
@@ -96,6 +98,7 @@ If you enabled a mode manually, press the same shortcut again when you're done. 
 The options below apply to supported VODKA Continued installations, not CNF.
 
 - **FasterMP servers.** Open **FasterMP**, enter your player name and search the server list. Choose **Join** next to a server with a free slot.
+- **VODKA Continued versions.** Select the original Windows x64 core from the [official releases](https://git.gtahub.st/ClemEsBot1/vodka-continued/releases). Known builds are checked against pinned hashes. For a new, unrecognized build, VIsion needs internet access to download the official archive for verification only, check its published SHA-256 checksum and compare the core, shaders and stock native helpers. This can take up to two minutes and may repeat after restarting VIsion or after a temporary verification expires. VIsion does not install or overwrite your core. If verification fails or the expected release layout or online code changes, launch remains blocked. The game may prepare shaders again on the first launch after a core or graphics driver update.
 - **Direct LAN / IP.** In FasterMP, enter your name, the host address and UDP port for direct LAN connection. The main **Play** button starts single-player.
 - **Hosting.** Only VIsion administrators can create a server from the launcher. Other players can still browse servers and join.
 
